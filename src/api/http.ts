@@ -119,11 +119,15 @@ function sessionExpired(): ApiError {
 
 /**
  * Un token de sesión (el de la cuenta o el del administrador) que ya ha caducado no sale: la sesión se cierra aquí y la
- * petición falla con el mismo 401 que daría la API, pero sin hacerla, y sin un error en la consola del navegador.
+ * petición falla con el mismo 401 que daría la API, pero sin hacerla, y sin un error en la consola del navegador. Igual
+ * sin token mientras la web sale de la página de una sesión que acaba de terminar: lo suyo ya no se pide como visitante.
  */
-export function ensureFreshToken(token: string | null) {
-  if (!token) return;
+export function ensureFreshToken(token: string | null, anonymous = false) {
   const auth = useAuthStore();
+  if (!token) {
+    if (!anonymous && auth.ending) throw sessionExpired();
+    return;
+  }
   if (token === auth.token && auth.isExpired()) {
     auth.expire();
     throw sessionExpired();
@@ -241,7 +245,7 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   const viewerToken = options.anonymous || options.token ? null : adminViewerToken();
   const token = options.anonymous ? null : options.token ?? auth.token ?? viewerToken;
-  ensureFreshToken(token);
+  ensureFreshToken(token, options.anonymous);
   if (token) headers.Authorization = `Bearer ${token}`;
   // Todos los datos se leen de la temporada elegida (sin cabecera, la actual).
   const season = useSeasonStore().selectedId;

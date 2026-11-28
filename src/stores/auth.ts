@@ -12,6 +12,8 @@ export const TOKEN_UNTIL_KEY = 'tt.token-until';
 // Un token se deja de usar medio minuto antes de que caduque: ninguna petición sale con uno que la API ya no acepta.
 const EXPIRY_MARGIN_MS = 30_000;
 const CHECK_WAIT_MS = 3_000;
+// Lo más que espera un setTimeout del navegador; con más, salta en el momento.
+const MAX_TIMER_MS = 0x7fffffff;
 
 function readAccount(): AccountDto | null {
   try {
@@ -56,15 +58,22 @@ function readUntil(token: string): number {
  * Entrar con una cuenta cierra la sesión de administrador (ver sessionSync).
  *
  * Nada que necesite la sesión se pide sin una que valga: la guardada se comprueba al abrir la web (sessionChecked, que
- * espera la primera navegación), un token caducado no llega a salir (http.ts lo mira antes de cada petición) y, si la API
- * deja de aceptar la sesión (otra contraseña, cuenta borrada), se olvida (expire) y no se le vuelve a pedir nada con ella.
+ * espera la primera navegación), la sesión caduca a su hora aunque la página no pida nada, un token caducado no llega a
+ * salir (http.ts lo mira antes de cada petición) y, si la API deja de aceptar la sesión (otra contraseña, cuenta borrada),
+ * se olvida (expire) y no se le vuelve a pedir nada con ella. Al terminar así, la web sale de lo privado (sessionSync).
  */
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null);
   const account = ref<AccountDto | null>(null);
   let until = Number.POSITIVE_INFINITY;
+  let expiryTimer: ReturnType<typeof setTimeout> | null = null;
   /** La sesión caducó o dejó de valer sin pulsar «Salir»: «Entrar» lo explica. */
   const expired = ref(false);
+  /**
+   * La sesión acaba de terminar sin «Salir» (caducada, rechazada por la API o cerrada en otra pestaña) y la web aún no ha
+   * salido de la página que la usaba: lo que esa página pida no sale sin token (http.ts), sería un 401 de la API.
+   */
+  const ending = ref(false);
 
   const isAuthenticated = computed(() => token.value !== null);
   const isCoach = computed(() => account.value?.type === 'Coach');
@@ -129,6 +138,8 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = session.accessToken;
     localStorage.setItem(TOKEN_KEY, session.accessToken);
     expired.value = false;
+    ending.value = false;
+    scheduleExpiry();
     setAccount(session.account);
   }
 
@@ -137,16 +148,30 @@ export const useAuthStore = defineStore('auth', () => {
     return token.value !== null && Date.now() >= until - EXPIRY_MARGIN_MS;
   }
 
+  /** La sesión caduca a su hora aunque la página no pida nada (una pestaña abierta sin tocar): se sale de lo privado. */
+  function scheduleExpiry() {
+    if (expiryTimer) clearTimeout(expiryTimer);
+    expiryTimer = null;
+    if (!token.value || !Number.isFinite(until)) return;
+    expiryTimer = setTimeout(() => {
+      expiryTimer = null;
+      if (isExpired()) expire();
+      else scheduleExpiry();
+    }, Math.min(Math.max(0, until - EXPIRY_MARGIN_MS - Date.now()), MAX_TIMER_MS));
+  }
+
   function restore() {
     token.value = localStorage.getItem(TOKEN_KEY);
     until = token.value ? readUntil(token.value) : Number.POSITIVE_INFINITY;
     account.value = token.value ? readAccount() : null;
+    scheduleExpiry();
   }
 
   function clear() {
     token.value = null;
     account.value = null;
     until = Number.POSITIVE_INFINITY;
+    scheduleExpiry();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(TOKEN_UNTIL_KEY);
     localStorage.removeItem(ACCOUNT_KEY);
@@ -177,6 +202,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (token.value && !isExpired()) void api.presence.end(token.value).catch(() => undefined);
     clear();
     expired.value = false;
+    ending.value = false;
   }
 
   /**
@@ -187,12 +213,27 @@ export const useAuthStore = defineStore('auth', () => {
     if (!token.value || (found !== undefined && found !== token.value)) return;
     clear();
     expired.value = true;
+    ending.value = true;
   }
 
-  /** Otra pestaña ha entrado o salido: se toma lo que haya guardado. */
+  /** Otra pestaña ha entrado o salido: se toma lo que haya guardado. Si allí se ha cerrado la sesión, aquí también termina. */
   function reloadFromStorage() {
+    const had = token.value !== null;
+    const wasExpired = isExpired();
     restore();
-    if (token.value) expired.value = false;
+    if (token.value) {
+      expired.value = false;
+      ending.value = false;
+    } else if (had) {
+      // Era la misma sesión y aquí también había caducado: «Entrar» lo explica igual que en la otra pestaña.
+      if (wasExpired) expired.value = true;
+      ending.value = true;
+    }
+  }
+
+  /** La web ya ha salido de lo privado (o no hacía falta): se vuelve a pedir como visitante. */
+  function settled() {
+    ending.value = false;
   }
 
   async function login(request: LoginRequest) {
@@ -241,6 +282,7 @@ export const useAuthStore = defineStore('auth', () => {
     token,
     account,
     expired,
+    ending,
     isAuthenticated,
     isCoach,
     isPlayer,
@@ -266,6 +308,7 @@ export const useAuthStore = defineStore('auth', () => {
     isExpired,
     sessionChecked,
     reloadFromStorage,
+    settled,
     setAccount,
     setPlayer,
     setCoachSquads,

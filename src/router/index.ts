@@ -6,6 +6,11 @@ import { useLoadingStore } from '@/stores/loading';
 declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean;
+    /**
+     * Lo interno de una plantilla: se ve sin sesión si es pública, pero con ella enseña y pide lo de su gente. Si la sesión
+     * termina sin «Salir» (caducada, rechazada o cerrada en otra pestaña), se va a «Entrar», como en lo que pide sesión.
+     */
+    internal?: boolean;
     /** Hace algo con la cuenta propia (club, técnico o jugador): el administrador, que solo mira, no entra. */
     profileOnly?: boolean;
     guestOnly?: boolean;
@@ -72,6 +77,7 @@ const router = createRouter({
       path: '/plantillas/:squadId',
       component: () => import('@/views/squad/SquadLayoutView.vue'),
       props: true,
+      meta: { internal: true },
       children: [
         { path: '', name: 'squad', component: () => import('@/views/squad/SquadPlayersView.vue') },
         { path: 'partidos', name: 'squad-matches', component: () => import('@/views/squad/SquadMatchesView.vue') },
@@ -98,6 +104,7 @@ const router = createRouter({
       name: 'sheet',
       component: () => import('@/views/squad/MatchSheetView.vue'),
       props: true,
+      meta: { internal: true },
     },
     { path: '/partidos/:matchId', name: 'match', component: () => import('@/views/MatchDetailView.vue'), props: true },
     { path: '/arbitros', name: 'referees', component: () => import('@/views/referees/RefereesView.vue'), meta: { root: true } },
@@ -139,6 +146,8 @@ router.beforeEach(async (to) => {
   // Con una sesión guardada, la primera navegación espera a que la API diga si aún vale: así ninguna página pide nada con
   // un token que ya no vale y, si la página necesita sesión, se va a «Entrar».
   await auth.sessionChecked();
+  // Una sesión que ha caducado con la web abierta se cierra aquí, antes de montar la página de destino.
+  if (auth.isExpired()) auth.expire();
 
   // Los parámetros *Id van tal cual a las rutas de la API: uno que no sea un GUID (con %2F, ?, ..) podría cambiar la
   // petición, así que esa dirección no existe.
@@ -154,6 +163,8 @@ router.beforeEach(async (to) => {
     if (useAdminSessionStore().isActive) return to.meta.profileOnly ? { name: 'home' } : true;
     return { name: 'login', query: { redirect: to.fullPath } };
   }
+  // La sesión acaba de terminar (caducada o rechazada al abrir la web): lo interno de una plantilla, también a «Entrar».
+  if (to.meta.internal && auth.ending) return { name: 'login', query: { redirect: to.fullPath } };
 
   if (to.meta.guestOnly && auth.isAuthenticated) {
     return { name: 'home' };
