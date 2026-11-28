@@ -79,7 +79,7 @@ defineExpose({ load });
               <SortHeader class="px-2 py-2 text-right" label="Ventas" v-bind="state('sales')" @sort="sortBy('sales')" />
               <SortHeader class="px-2 py-2 text-right" label="Total" v-bind="state('gross')" @sort="sortBy('gross')" />
               <SortHeader class="px-2 py-2 text-right" label="Club" title="Parte del club" v-bind="state('clubShare')" @sort="sortBy('clubShare')" />
-              <SortHeader class="py-2 pl-2 text-right" label="Plataforma" title="Parte de la plataforma" v-bind="state('platform')" @sort="sortBy('platform')" />
+              <SortHeader class="py-2 pl-2 pr-1 text-right" label="Plataforma" title="Parte de la plataforma" v-bind="state('platform')" @sort="sortBy('platform')" />
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -88,7 +88,7 @@ defineExpose({ load });
               <td class="px-2 py-2 text-right tabular-nums">{{ row.salesCount }}</td>
               <td class="px-2 py-2 text-right tabular-nums">{{ formatMoney(row.grossCents, data.currency) }}</td>
               <td class="px-2 py-2 text-right tabular-nums text-slate-600">{{ formatMoney(row.clubShareCents, data.currency) }}</td>
-              <td class="py-2 pl-2 text-right tabular-nums font-semibold text-slate-900">{{ formatMoney(row.platformShareCents, data.currency) }}</td>
+              <td class="py-2 pl-2 pr-1 text-right tabular-nums font-semibold text-slate-900">{{ formatMoney(row.platformShareCents, data.currency) }}</td>
             </tr>
           </tbody>
         </table>

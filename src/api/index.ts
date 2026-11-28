@@ -3,6 +3,8 @@ import type {
   ApprovePassRequest,
   ClubPassPricesDto,
   ClubPassRequestDto,
+  ClubPayoutsDto,
+  PayoutOnboardingDto,
   CreateMatchPassRequest,
   MatchPassDto,
   MatchPassesDto,
@@ -554,6 +556,11 @@ export const api = {
     setMatchPrice: (squadId: string, matchId: string, sheetPriceCents: number | null, videoPriceCents: number | null) =>
       http<MatchPassPriceDto>(`/api/clubs/me/passes/prices/squads/${squadId}/matches/${matchId}`, { method: 'PUT', body: { sheetPriceCents, videoPriceCents } }),
     earnings: () => http<PassEarningsDto>('/api/clubs/me/passes/earnings'),
+    /** Saldo del club con los pases: lo acumulado, sus cobros y los movimientos. */
+    payouts: () => http<ClubPayoutsDto>('/api/clubs/me/payouts'),
+    startPayoutAccount: () => http<PayoutOnboardingDto>('/api/clubs/me/payouts/account', { method: 'POST' }),
+    /** «Cobrar»: todo el saldo a la cuenta de cobro del club. */
+    requestPayout: () => http<ClubPayoutsDto>('/api/clubs/me/payouts', { method: 'POST' }),
   },
   stats: {
     // Previsor de resultados: público, va sin token.

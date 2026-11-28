@@ -1,3 +1,55 @@
+import type { ClubPayoutStatus, PassTransactionKind, PayoutAccountStatus } from '@/types/api';
+import { formatMoney, type Tone } from '@/utils/format';
+
+export const payoutStatusLabels: Record<ClubPayoutStatus, string> = {
+  Requested: 'Pedido',
+  InTransit: 'De camino',
+  Paid: 'En el banco',
+  Failed: 'Devuelto al saldo',
+};
+
+export const payoutStatusTone: Record<ClubPayoutStatus, Tone> = {
+  Requested: 'slate',
+  InTransit: 'blue',
+  Paid: 'green',
+  Failed: 'red',
+};
+
+export const payoutAccountLabels: Record<PayoutAccountStatus, string> = {
+  Pending: 'En revisión',
+  Active: 'Activa',
+  Restricted: 'Faltan datos',
+};
+
+export const payoutAccountTone: Record<PayoutAccountStatus, Tone> = {
+  Pending: 'amber',
+  Active: 'green',
+  Restricted: 'red',
+};
+
+export const movementKindLabels: Record<PassTransactionKind, string> = {
+  Sale: 'Venta',
+  Payout: 'Cobro',
+  PayoutReturned: 'Cobro devuelto',
+};
+
+export const movementKindTone: Record<PassTransactionKind, Tone> = {
+  Sale: 'green',
+  Payout: 'blue',
+  PayoutReturned: 'amber',
+};
+
+/** «la cuenta •••• 0000»: de la cuenta bancaria solo se ven los últimos cuatro dígitos. */
+export const bankAccount = (last4: string | null) => (last4 ? `la cuenta •••• ${last4}` : 'la cuenta del club');
+
+/** Importe con signo para el libro de movimientos: «+6,00 €», «−24,00 €». */
+export const signedMoney = (cents: number, currency = 'EUR') =>
+  `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${formatMoney(Math.abs(cents), currency)}`;
+
+/** Pasarela de una venta o un cobro para el administrador; la de pruebas, en claro. */
+export const providerLabel = (provider: string | null) =>
+  !provider ? '—' : provider === 'fake' ? 'Simulada' : provider.charAt(0).toUpperCase() + provider.slice(1);
+
 /** Enlace para canjear un pase dentro de la app: /pase/CÓDIGO (pide entrar con una cuenta). */
 export const passLink = (code: string) => `${window.location.origin}/pase/${code}`;
 

@@ -14,19 +14,22 @@ import { confirmDialog } from '@/composables/useConfirm';
 import { useSort } from '@/composables/useSort';
 import { useAlertsStore } from '@/stores/alerts';
 import { useAuthStore } from '@/stores/auth';
-import type { ClubPassPricesDto, ClubPassRequestDto, MatchDto, MatchPassPriceDto, MatchPassRequestStatus, PassEarningsDto, PassSaleDto } from '@/types/api';
+import type { ClubPassPricesDto, ClubPassRequestDto, ClubPayoutsDto, MatchDto, MatchPassPriceDto, MatchPassRequestStatus, PassEarningsDto, PassSaleDto } from '@/types/api';
 import { formatKickoff, formatMoney, passContents, passPrice, passRequestStatusLabels } from '@/utils/format';
-import { centsToEuros, eurosToCents } from '@/components/passes/passes';
+import { bankAccount, centsToEuros, eurosToCents } from '@/components/passes/passes';
+import ClubBalanceCard from '@/components/passes/ClubBalanceCard.vue';
+import ClubPayoutsTab from '@/components/passes/ClubPayoutsTab.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
-type Tab = 'solicitudes' | 'precios' | 'ventas';
+type Tab = 'solicitudes' | 'precios' | 'ventas' | 'cobros';
 const tabs: { id: Tab; label: string }[] = [
   { id: 'solicitudes', label: 'Solicitudes' },
   { id: 'precios', label: 'Precios' },
   { id: 'ventas', label: 'Ventas' },
+  { id: 'cobros', label: 'Cobros' },
 ];
 const tab = computed<Tab>(() => tabs.find((t) => t.id === route.query.tab)?.id ?? 'solicitudes');
 const selectTab = (id: Tab) => void router.replace({ query: { ...route.query, tab: id === 'solicitudes' ? undefined : id } });
@@ -202,14 +205,73 @@ const { sorted: sortedSales, sortBy: sortSales, state: saleSortState } = useSort
   { ascendingFirst: ['buyer'] },
 );
 
+// --- Saldo y cobros ---
+const payouts = shallowRef<ClubPayoutsDto | null>(null);
+const payoutBusy = ref<'cobrar' | 'onboard' | null>(null);
+const payoutNotice = ref<string | null>(null);
+
+async function loadPayouts() {
+  payouts.value = await api.passes.payouts();
+}
+
+async function onboard() {
+  payoutBusy.value = 'onboard';
+  error.value = null;
+  try {
+    const { url } = await api.passes.startPayoutAccount();
+    // La pasarela de verdad abre su propia página de alta (y vuelve aquí al acabar); la de prueba vuelve directa a «Cobros».
+    if (/^https?:\/\//i.test(url)) {
+      window.location.assign(url);
+      return;
+    }
+    await router.push(url);
+    await loadPayouts();
+  } catch (e) {
+    error.value = errorMessage(e);
+  } finally {
+    payoutBusy.value = null;
+  }
+}
+
+async function cobrar() {
+  const data = payouts.value;
+  if (!data?.account) return;
+  const amount = formatMoney(data.balanceCents, data.currency);
+  const to = bankAccount(data.account.bankLast4);
+  const confirmed = await confirmDialog({
+    title: 'Cobrar lo acumulado',
+    message: `Se mandarán ${amount} a ${to} del club. Suele llegar en unos días laborables y lo verás en «Cobros».${
+      data.simulated ? ' Es la pasarela de prueba: no se mueve dinero de verdad.' : ''
+    }`,
+    confirmLabel: `Cobrar ${amount}`,
+  });
+  if (!confirmed) return;
+  payoutBusy.value = 'cobrar';
+  error.value = null;
+  payoutNotice.value = null;
+  try {
+    payouts.value = await api.passes.requestPayout();
+    payoutNotice.value = `Cobro pedido: ${amount} van de camino a ${to}.`;
+  } catch (e) {
+    error.value = errorMessage(e);
+    // Un rechazo devuelve el importe al saldo: se vuelve a leer para que se vea tal cual quedó.
+    void loadPayouts().catch(() => undefined);
+  } finally {
+    payoutBusy.value = null;
+  }
+}
+
 async function load() {
   if (!auth.isClub) return;
   loading.value = true;
   error.value = null;
   try {
+    // El saldo va arriba en todas las pestañas: se carga con la primera que se abre y se refresca al entrar en «Cobros».
+    const balance = tab.value === 'cobros' || !payouts.value ? loadPayouts() : null;
     if (tab.value === 'solicitudes') await loadRequests();
     else if (tab.value === 'precios') fillPrices(await api.passes.prices());
-    else earnings.value = await api.passes.earnings();
+    else if (tab.value === 'ventas') earnings.value = await api.passes.earnings();
+    await balance;
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
@@ -222,7 +284,7 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
 
 <template>
   <div>
-    <PageHeader title="Pases del club" subtitle="Quién ve el acta interna y el vídeo de vuestros partidos sin ser de la plantilla, a qué precio y lo que habéis vendido." />
+    <PageHeader title="Pases del club" subtitle="Quién ve el acta interna y el vídeo de vuestros partidos sin ser de la plantilla, a qué precio, lo que habéis vendido y lo que tenéis por cobrar." />
     <div class="-mt-2 mb-4 flex justify-end">
       <RouterLink :to="{ name: 'my-passes' }" class="btn-ghost btn-sm"><Icon icon="ticket" class="mr-1.5 h-3 w-3" />Pases que habéis canjeado de otros clubes</RouterLink>
     </div>
@@ -230,6 +292,18 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
     <Alert v-if="!auth.isClub" kind="warning">Solo las cuentas de club gestionan los pases y sus precios.</Alert>
 
     <template v-else>
+      <ClubBalanceCard
+        v-if="payouts"
+        :data="payouts"
+        :busy="payoutBusy"
+        :show-details="tab !== 'cobros'"
+        class="mb-4"
+        @cobrar="cobrar"
+        @onboard="onboard"
+        @details="selectTab('cobros')"
+      />
+      <Alert v-if="payoutNotice" kind="success" class="mb-4">{{ payoutNotice }}</Alert>
+
       <ResponsiveTabs
         :items="tabs.map((item) => ({ key: item.id, label: item.label, count: item.id === 'solicitudes' && pending.length ? pending.length : null }))"
         :model-value="tab"
@@ -395,7 +469,7 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
                   <SortHeader class="px-2 py-2 text-left" label="Comprador" v-bind="saleSortState('buyer')" @sort="sortSales('buyer')" />
                   <SortHeader class="px-2 py-2 text-right" label="Importe" v-bind="saleSortState('amount')" @sort="sortSales('amount')" />
                   <SortHeader class="px-2 py-2 text-right" label="Club" title="Parte del club" v-bind="saleSortState('club')" @sort="sortSales('club')" />
-                  <SortHeader class="py-2 pl-2 text-right" label="Plataforma" title="Parte de la plataforma" v-bind="saleSortState('platform')" @sort="sortSales('platform')" />
+                  <SortHeader class="py-2 pl-2 pr-1 text-right" label="Plataforma" title="Parte de la plataforma" v-bind="saleSortState('platform')" @sort="sortSales('platform')" />
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -408,13 +482,16 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
                   <td class="px-2 py-2 text-slate-700">{{ sale.buyer ?? '—' }}</td>
                   <td class="px-2 py-2 text-right tabular-nums">{{ formatMoney(sale.amountCents, sale.currency) }}</td>
                   <td class="px-2 py-2 text-right tabular-nums text-success">{{ formatMoney(sale.clubShareCents, sale.currency) }}</td>
-                  <td class="py-2 pl-2 text-right tabular-nums text-slate-500">{{ formatMoney(sale.platformShareCents, sale.currency) }}</td>
+                  <td class="py-2 pl-2 pr-1 text-right tabular-nums text-slate-500">{{ formatMoney(sale.platformShareCents, sale.currency) }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </section>
       </template>
+
+      <!-- Cobros -->
+      <ClubPayoutsTab v-else-if="tab === 'cobros' && payouts" :data="payouts" :busy="payoutBusy !== null" @onboard="onboard" />
     </template>
   </div>
 </template>

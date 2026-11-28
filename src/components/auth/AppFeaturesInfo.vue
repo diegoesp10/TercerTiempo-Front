@@ -35,6 +35,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Tus equipos y su cuerpo técnico, temporada a temporada.',
       'La licencia del club.',
       'Los pases de partido: abres el acta interna y el vídeo a quien tú decidas, gratis o con precio.',
+      'El saldo de lo que ganáis con los pases, con el botón «Cobrar» para pasarlo a la cuenta bancaria del club y cada venta y cada cobro apuntados.',
     ],
   },
   {

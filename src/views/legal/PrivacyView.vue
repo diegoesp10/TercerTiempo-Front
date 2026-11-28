@@ -100,9 +100,9 @@ import { dataSources, legalEntity } from '@/legal/entity';
             <td data-label="Base jurídica">Ejecución del contrato con quien lo sube; respecto de las personas que aparecen, el consentimiento o la base que haya obtenido el club. El análisis no usa reconocimiento facial: identifica a cada jugador por su dorsal y el acta oficial y, cuando no se le ve el número, por su aspecto en la imagen (la equipación y la figura), comparado solo con los momentos de ese mismo partido en los que sí se le leyó. Esa comparación se hace durante el análisis y no se guarda ni se usa para nada más.</td>
           </tr>
           <tr>
-            <td data-label="Datos"><strong>Licencias y pases</strong>: importe, fecha y referencia del pago; cuenta que canjea cada pase. Los datos de la tarjeta los trata exclusivamente la pasarela de pago.</td>
-            <td data-label="Origen">El club o el usuario que paga.</td>
-            <td data-label="Finalidad">Prestar lo contratado, repartir el importe de los pases con el club, facturar y cumplir obligaciones fiscales.</td>
+            <td data-label="Datos"><strong>Licencias y pases</strong>: importe, fecha y referencia del pago; cuenta que canjea cada pase; del club, su saldo con los pases, cada cobro a su cuenta bancaria (importe, fecha, estado y referencia) y los cuatro últimos dígitos de esa cuenta. Los datos de la tarjeta, y los datos fiscales y el número de cuenta del club, los trata exclusivamente la pasarela de pago.</td>
+            <td data-label="Origen">El club o el usuario que paga; el estado de la cuenta de cobro del club y de cada cobro, la pasarela de pago.</td>
+            <td data-label="Finalidad">Prestar lo contratado, repartir el importe de los pases con el club y pagarle su parte, facturar y cumplir obligaciones fiscales.</td>
             <td data-label="Base jurídica">Ejecución del contrato y obligación legal (art. 6.1.b y c).</td>
           </tr>
           <tr>
@@ -189,7 +189,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <p>No vendemos ni cedemos datos personales a terceros. Acceden a ellos, como encargados del tratamiento y con contrato conforme al artículo 28 del RGPD:</p>
       <ul>
         <li><strong>Alojamiento</strong>: {{ legalEntity.hosting }}.</li>
-        <li><strong>Pagos</strong>: {{ legalEntity.payments }}, que trata los datos de pago como responsable propio conforme a su política.</li>
+        <li><strong>Pagos</strong>: {{ legalEntity.payments }}, que trata los datos de pago, y los datos fiscales y bancarios con los que cada club da de alta su cuenta de cobro, como responsable propio conforme a su política.</li>
       </ul>
       <p>
         El análisis de los vídeos se hace en nuestros propios equipos o en los del proveedor de alojamiento, sin enviar las
@@ -224,7 +224,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Posibles lesiones de las crónicas: la frase y el enlace que se leen de la crónica se borran a los 60 días; la posible lesión que nadie registra, también a los 60 días (antes, si la crónica deja de contarlo), y la registrada se queda con su lesión mientras esta exista (si se borra la lesión, o si la lesión pasa a decir que fue en otro sitio, queda descartada y se borra con las demás).</li>
         <li>Vídeos y su análisis: hasta que los elimine quien los subió o se cierre la plantilla.</li>
         <li>Notas a los árbitros: mientras la temporada esté disponible en la plataforma.</li>
-        <li>Datos de compras: los exigidos por la normativa fiscal y contable (en general, 4 a 6 años).</li>
+        <li>Datos de compras, y los movimientos del saldo de cada club con sus cobros: los exigidos por la normativa fiscal y contable (en general, 4 a 6 años).</li>
         <li>Datos deportivos de fuentes públicas: mientras se mantengan publicados y la temporada esté disponible en la plataforma.</li>
         <li>Analítica propia: 13 meses. Registros técnicos del servidor: 12 meses.</li>
       </ul>

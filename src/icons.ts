@@ -112,6 +112,8 @@ import {
   faWandMagicSparkles,
   faBrush,
   faDrawPolygon,
+  faBuildingColumns,
+  faMoneyBillTransfer,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -235,6 +237,8 @@ library.add(
   faWandMagicSparkles,
   faBrush,
   faDrawPolygon,
+  faBuildingColumns,
+  faMoneyBillTransfer,
 );
 
 export { FontAwesomeIcon as Icon };

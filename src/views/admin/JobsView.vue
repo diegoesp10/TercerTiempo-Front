@@ -8,6 +8,7 @@ import ClubInvitationsPanel from '@/components/admin/ClubInvitationsPanel.vue';
 import FootballSyncPanel from '@/components/admin/FootballSyncPanel.vue';
 import LicensesPanel from '@/components/admin/LicensesPanel.vue';
 import PassEarningsPanel from '@/components/admin/PassEarningsPanel.vue';
+import PassHistoryPanel from '@/components/admin/PassHistoryPanel.vue';
 import ModerationPanel from '@/components/admin/ModerationPanel.vue';
 import LicensingSettingsPanel from '@/components/admin/LicensingSettingsPanel.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -41,12 +42,13 @@ const admin = useAdminSessionStore();
 const auth = useAuthStore();
 const session = computed(() => admin.session);
 
-type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'invitations' | 'moderation' | 'analytics' | 'cookies' | 'injuries';
+type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'passes' | 'invitations' | 'moderation' | 'analytics' | 'cookies' | 'injuries';
 const tabs: { value: AdminTab; label: string }[] = [
   { value: 'jobs', label: 'Trabajos y scrapeos' },
   { value: 'live', label: 'Descargas en directo' },
   { value: 'presence', label: 'Gente en sesión' },
   { value: 'licenses', label: 'Licencias y cobros' },
+  { value: 'passes', label: 'Histórico de pases' },
   { value: 'invitations', label: 'Invitaciones de clubes' },
   { value: 'moderation', label: 'Moderación' },
   { value: 'analytics', label: 'Uso de la web' },
@@ -335,6 +337,7 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
       <LicensesPanel ref="licensesPanel" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
       <PassEarningsPanel :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     </div>
+    <PassHistoryPanel v-else-if="tab === 'passes'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <div v-else-if="tab === 'live'" class="space-y-4">
       <Alert v-if="launchMessage" kind="success">{{ launchMessage }}</Alert>
       <LiveDownloadsPanel :token="session.token" :focus="focus" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />

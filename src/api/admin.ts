@@ -23,6 +23,9 @@ import type {
   LicensesOverviewDto,
   LiveDownloadsDto,
   PresenceOverviewDto,
+  PassHistoryDto,
+  PassHistoryFilters,
+  PassTransactionsDto,
   PaymentEventDto,
   PlatformPassEarningsDto,
   SimulatedLicenseEvent,
@@ -31,6 +34,15 @@ import type {
   UpdateFootballSyncRequest,
   UpdateLicensingSettingsRequest,
 } from '@/types/api';
+
+function historyQuery(filters: PassHistoryFilters) {
+  const query = new URLSearchParams();
+  if (filters.clubId) query.set('clubId', filters.clubId);
+  if (filters.from) query.set('from', filters.from);
+  if (filters.to) query.set('to', filters.to);
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
 
 /** Administración (/jobs): cada llamada lleva el token del administrador, aparte de la sesión normal. */
 export const adminApi = {
@@ -80,6 +92,12 @@ export const adminApi = {
   licenses: (token: string) => http<LicensesOverviewDto>('/api/admin/licenses', { token }),
   /** Pases vendidos en toda la plataforma: total, parte de los clubes y parte de la plataforma, por club. */
   passEarnings: (token: string) => http<PlatformPassEarningsDto>('/api/admin/pass-earnings', { token }),
+  /** Histórico de pases: todos los generados, cómo se hicieron y cómo se pagaron. */
+  passHistory: (token: string, filters: PassHistoryFilters) =>
+    http<PassHistoryDto>(`/api/admin/pass-history${historyQuery(filters)}`, { token }),
+  /** Histórico interno de transacciones: ventas, cobros de los clubes y cobros devueltos, con el saldo tras cada línea. */
+  passTransactions: (token: string, filters: PassHistoryFilters) =>
+    http<PassTransactionsDto>(`/api/admin/pass-transactions${historyQuery(filters)}`, { token }),
   paymentEvents: (token: string, licenseId: string | null = null) =>
     http<PaymentEventDto[]>(`/api/admin/payment-events?max=100${licenseId ? `&licenseId=${licenseId}` : ''}`, { token, silent: true }),
   retryPaymentEvent: (token: string, id: string) => http<boolean>(`/api/admin/payment-events/${id}/retry`, { method: 'POST', token }),
