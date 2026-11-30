@@ -66,7 +66,7 @@ const callUpTarget = computed(() => nextCallUpOf(upcoming.value, (m) => m.match)
 function dueBadge(matchId: string): CallUpBadge | null {
   if (!canReview.value || !callUps.data.value || callUpTarget.value?.match.id !== matchId) return null;
   const callUp = callUpOf(matchId);
-  return callUp?.status === 'Published' ? null : { tone: 'amber', label: callUpDueLabel(callUp?.status), icon: 'triangle-exclamation' };
+  return callUp?.status === 'Published' ? null : { tone: 'amber', label: callUpDueLabel(callUp?.status, !canManage.value), icon: 'triangle-exclamation' };
 }
 
 const nextBadge = computed<CallUpBadge | null>(() => {

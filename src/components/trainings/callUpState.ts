@@ -37,6 +37,9 @@ export function daysToGo(at: string, now = new Date()): string {
   return `dentro de ${days} días`;
 }
 
-/** El aviso del próximo partido mientras su convocatoria no está enviada: sin empezar o en borrador. */
-export const callUpDueLabel = (status: CallUpStatus | null | undefined) =>
-  status === 'Draft' ? 'Convocatoria en borrador, sin enviar' : 'Convocatoria por hacer';
+/**
+ * El aviso del próximo partido mientras su convocatoria no está enviada: sin empezar o en borrador. Al club, que solo la
+ * consulta, no se le pide hacerla: la prepara su cuerpo técnico.
+ */
+export const callUpDueLabel = (status: CallUpStatus | null | undefined, readonly = false) =>
+  status === 'Draft' ? 'Convocatoria en borrador, sin enviar' : readonly ? 'Convocatoria sin enviar' : 'Convocatoria por hacer';

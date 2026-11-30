@@ -221,7 +221,7 @@ function onCreated() {
         <p class="mb-2 text-xs text-slate-500">Entrenamientos y partidos por orden, con lo último ya realizado delante.</p>
         <p v-if="windowAgenda.loading.value && !windowAgenda.data.value" class="text-sm text-slate-500">Cargando…</p>
         <p v-else-if="next.length === 0" class="text-sm text-slate-500">Nada en las próximas semanas.</p>
-        <AgendaList v-else :items="next" :squad-id="squadId" :team-id="teamId" :can-manage="canSupervise" @training="openSession" />
+        <AgendaList v-else :items="next" :squad-id="squadId" :team-id="teamId" :can-manage="canSupervise" :readonly="!canManage" @training="openSession" />
       </section>
     </aside>
   </div>

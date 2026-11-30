@@ -22,9 +22,11 @@ const props = withDefaults(
     squadId: string;
     teamId: string;
     canManage?: boolean;
+    /** Quien mira solo consulta (el club): ve el mismo estado, pero el aviso no le pide preparar nada. */
+    readonly?: boolean;
     compact?: boolean;
   }>(),
-  { canManage: false, compact: false },
+  { canManage: false, readonly: false, compact: false },
 );
 const emit = defineEmits<{ training: [session: TrainingSummaryDto] }>();
 
@@ -58,6 +60,7 @@ const key = (item: SquadAgendaItemDto) => (item.kind === 'Match' ? `m:${item.mat
 const closedWithout = (item: SquadAgendaItemDto) => callUpClosed(item.match!) && item.callUp?.status !== 'Published';
 // La del próximo partido, mientras no esté enviada, es la que hay que hacer: en ámbar para quien la prepara.
 const due = (item: SquadAgendaItemDto) => props.canManage && !!item.isNext && item.callUp?.status !== 'Published';
+const dueLabel = (item: SquadAgendaItemDto) => callUpDueLabel(item.callUp?.status, props.readonly);
 </script>
 
 <template>
@@ -90,8 +93,8 @@ const due = (item: SquadAgendaItemDto) => props.canManage && !!item.isNext && it
               <Badge tone="slate">Ya realizado<template v-if="score(item)"> · {{ score(item) }}</template></Badge>
             </template>
             <Badge v-else-if="closedWithout(item)" tone="slate"><Icon icon="lock" class="mr-1 h-2.5 w-2.5" />Sin convocatoria</Badge>
-            <Badge v-else-if="due(item)" tone="amber" title="Es el próximo partido: prepara la convocatoria y envíala">
-              <Icon icon="triangle-exclamation" class="mr-1 h-2.5 w-2.5" />{{ callUpDueLabel(item.callUp?.status) }}
+            <Badge v-else-if="due(item)" tone="amber" :title="readonly ? 'Es el próximo partido y su cuerpo técnico aún no ha enviado la convocatoria' : 'Es el próximo partido: prepara la convocatoria y envíala'">
+              <Icon icon="triangle-exclamation" class="mr-1 h-2.5 w-2.5" />{{ dueLabel(item) }}
             </Badge>
             <Badge v-else-if="!item.callUp" tone="slate">{{ canManage ? 'Convocatoria sin preparar' : 'Convocatoria sin enviar' }}</Badge>
             <Badge v-else-if="item.callUp.status === 'Draft'" tone="amber">Convocatoria en borrador</Badge>

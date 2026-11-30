@@ -71,7 +71,7 @@ function openTraining(session: TrainingSummaryDto) {
       <p v-if="agenda.loading.value && !agenda.data.value" class="py-2 text-sm text-slate-500">Cargando…</p>
       <p v-else-if="agenda.error.value" class="py-2 text-sm text-slate-500">No se ha podido cargar la agenda.</p>
       <p v-else-if="!(agenda.data.value ?? []).some((i) => !i.done)" class="py-2 text-sm text-slate-500">Ni entrenamientos ni partidos en las próximas tres semanas.</p>
-      <AgendaList v-else compact :items="(agenda.data.value ?? []).filter((i) => !i.done).slice(0, 4)" :squad-id="squadId" :team-id="teamId" can-manage @training="openTraining" />
+      <AgendaList v-else compact :items="(agenda.data.value ?? []).filter((i) => !i.done).slice(0, 4)" :squad-id="squadId" :team-id="teamId" can-manage :readonly="readonly" @training="openTraining" />
     </section>
 
     <!-- Los tres en fila solo si cada uno cabe en una línea («Partidos y actas» pide unos 165 px): mira el ancho de la

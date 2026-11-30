@@ -47,6 +47,15 @@ const rows = computed(() => inFilter.value.filter((m) => m.started));
 const upcoming = computed(() => inFilter.value.length - rows.value.length);
 const recorded = computed(() => rows.value.filter((m) => m.recorded));
 const pendingHome = computed(() => rows.value.filter((m) => m.isHome && !m.recorded).length);
+const filterSummary = computed(() =>
+  [
+    `Temporada ${attendance.value?.seasonLabel ?? 'actual'}.`,
+    pendingHome.value ? `${pendingHome.value} ${pendingHome.value === 1 ? 'partido en casa jugado está' : 'partidos en casa jugados están'} sin apuntar.` : '',
+    upcoming.value ? `${upcoming.value} ${upcoming.value === 1 ? 'partido está' : 'partidos están'} por jugar: se apuntan cuando empiecen.` : '',
+  ]
+    .filter(Boolean)
+    .join(' '),
+);
 
 const totals = computed(() => {
   const withCount = recorded.value.filter((m) => m.spectators !== null);
@@ -258,11 +267,7 @@ async function exportCsv() {
             <span class="label">Partidos</span>
             <ChoiceToggle v-model="where" :options="whereOptions" label="Qué partidos contar" />
           </div>
-          <p class="min-w-0 basis-full text-xs text-slate-500">
-            Temporada {{ attendance.seasonLabel ?? 'actual' }}.
-            <template v-if="pendingHome">{{ pendingHome }} {{ pendingHome === 1 ? 'partido en casa jugado está' : 'partidos en casa jugados están' }} sin apuntar.</template>
-            <template v-if="upcoming">{{ upcoming }} {{ upcoming === 1 ? 'partido está' : 'partidos están' }} por jugar: se apuntan cuando empiecen.</template>
-          </p>
+          <p class="min-w-0 basis-full text-xs text-slate-500">{{ filterSummary }}</p>
         </section>
 
         <!-- Totales de la temporada con los filtros -->
