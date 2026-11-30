@@ -10,7 +10,8 @@ import TeamCrest from '@/components/teams/TeamCrest.vue';
 /**
  * Datos del equipo en el partido que no trae el acta pública (posesión, córners, saques de banda y de puerta, tiros,
  * fueras de juego, faltas, penaltis y goles a balón parado, con los de penalti aparte). El cuerpo técnico los rellena; el resto de
- * quien ve la plantilla los consulta. Cada valor va bajo el escudo y el nombre de su equipo.
+ * quien ve la plantilla los consulta, y quien tiene el pase del acta los ve sin las notas del partido. Cada valor va bajo el
+ * escudo y el nombre de su equipo.
  */
 const props = defineProps<{
   squadId: string;
@@ -21,6 +22,10 @@ const props = defineProps<{
   opponentName: string;
   teamCrestUrl?: string | null;
   opponentCrestUrl?: string | null;
+  /** Dentro de otra tarjeta (el acta interna de la página del partido): sin marco propio y con título de apartado. */
+  embedded?: boolean;
+  /** Sin las notas del partido, que son del cuerpo técnico: con el pase del acta no llegan. */
+  hideNotes?: boolean;
 }>();
 
 const emit = defineEmits<{ saved: [stats: TeamMatchStatsDto] }>();
@@ -118,10 +123,10 @@ async function save() {
 </script>
 
 <template>
-  <section class="card">
+  <section :class="embedded ? '' : 'card'">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 class="font-semibold text-slate-900">Datos del equipo</h2>
+        <component :is="embedded ? 'h3' : 'h2'" class="font-semibold text-slate-900">Datos del equipo</component>
         <p class="text-xs text-slate-500">
           Lo que no trae el acta pública: posesión, córners, saques de banda y de puerta, tiros, fueras de juego, faltas, penaltis y goles a balón parado.
           <template v-if="saved"> Actualizado el {{ formatKickoff(saved.updatedAt) }}.</template>
@@ -156,7 +161,7 @@ async function save() {
 
     <template v-else>
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[30rem] table-fixed text-sm">
+        <table class="w-full table-fixed text-sm" :class="canEdit ? 'min-w-[30rem]' : ''">
           <colgroup>
             <col class="w-[34%]" />
             <col class="w-[33%]" />
@@ -220,7 +225,7 @@ async function save() {
         balón parado.
       </p>
 
-      <label class="mt-4 block">
+      <label v-if="!hideNotes" class="mt-4 block">
         <span class="label">Notas del partido</span>
         <textarea
           v-if="canEdit"

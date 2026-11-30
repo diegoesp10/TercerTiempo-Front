@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api';
 import TeamMatchStatsCard from '@/components/sheet/TeamMatchStatsCard.vue';
 import VideoProposalPanel from '@/components/sheet/VideoProposalPanel.vue';
+import { sheetStatColumns, videoActionsTitle } from '@/components/sheet/internalSheet';
 import { callUpClosed } from '@/components/trainings/callUpState';
 import { useLazyMount } from '@/composables/useLazyMount';
 import { ApiError, errorMessage } from '@/api/http';
@@ -383,7 +384,6 @@ function grouped(list: Row[]) {
 const editGroups = computed(() => grouped(sortedRows.value.filter(inSheet)));
 const playedGroups = computed(() => grouped(sortedRows.value.filter((r) => r.played)));
 const withVideoActions = computed(() => playedRows.value.filter((r) => r.actionsFromVideo).length);
-const videoActionsTitle = 'La nota aún no cuenta sus tiros, pases, paradas, recuperaciones ni pérdidas: los puso el vídeo, que solo los ve mientras lo identifica. Cuentan cuando el cuerpo técnico guarda el acta.';
 const outcome =computed(() => (data.value ? outcomeFor(data.value.match, teamId.value) : null));
 
 // Notas de cada línea en un modal: en la tabla solo cabe un trozo y la casilla cortaba lo escrito.
@@ -440,21 +440,8 @@ async function save() {
   }
 }
 
-const numericColumns: { key: keyof Pick<Row, 'goals' | 'assists' | 'shots' | 'shotsOnTarget' | 'keyPasses' | 'passesCompleted' | 'passesAttempted' | 'ballLosses' | 'recoveries' | 'clearances' | 'tackles' | 'interceptions' | 'saves' | 'fouls'>; label: string; title: string }[] = [
-  { key: 'goals', label: 'G', title: 'Goles' },
-  { key: 'assists', label: 'A', title: 'Asistencias de gol' },
-  { key: 'shots', label: 'T', title: 'Tiros' },
-  { key: 'shotsOnTarget', label: 'TP', title: 'Tiros a puerta' },
-  { key: 'passesCompleted', label: 'PasC', title: 'Pases completados' },
-  { key: 'passesAttempted', label: 'PasI', title: 'Pases intentados' },
-  { key: 'ballLosses', label: 'Pér', title: 'Pérdidas de balón' },
-  { key: 'recoveries', label: 'Rec', title: 'Recuperaciones de balón' },
-  { key: 'clearances', label: 'Desp', title: 'Despejes' },
-  { key: 'tackles', label: 'Ent', title: 'Entradas' },
-  { key: 'interceptions', label: 'Int', title: 'Intercepciones' },
-  { key: 'saves', label: 'Par', title: 'Paradas' },
-  { key: 'fouls', label: 'F', title: 'Faltas cometidas' },
-];
+// Las mismas columnas que la tabla de solo lectura de la página del partido.
+const numericColumns = sheetStatColumns;
 
 // La fila de cada jugador cabe siempre en el ancho del acta (FitBox mide de verdad): primero la tabla con aire, luego
 // apretada (tight) y, si ni así, una ficha por jugador con sus casillas en rejilla (stacked).

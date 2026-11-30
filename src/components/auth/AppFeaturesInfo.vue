@@ -25,6 +25,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
     items: [
       'El buscador (también con Ctrl+F) y la ficha de cada jugador con sus actas oficiales.',
       'El perfil de cada técnico: sus equipos, su balance, la posición de cada equipo que ha tenido y sus tarjetas de la temporada.',
+      'Con el pase de un partido, su acta interna entera, como la ve el cuerpo técnico pero sin poder cambiarla ni leer sus notas: cada jugador con todas sus casillas, ordenable y agrupable por posición, y los datos del equipo; y el vídeo, si el pase lo incluye.',
     ],
   },
   {
@@ -45,6 +46,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Tus cifras y los dorsales que has llevado, con los partidos que llevas frente a los de tu equipo.',
       'Tus estadísticas y tu comparador, contigo delante: en qué puesto quedas en la plantilla y frente a quien elijas.',
       'Tu resumen en cualquier puesto: en la cabecera eliges portero, defensa, centrocampista o delantero y ves tus cifras con el dato de ese puesto.',
+      'En la página de cada partido, el acta interna de tu equipo entera, con tu línea resaltada y, si el técnico te dejó una nota, la tuya.',
       'Tus entrenamientos y tu asistencia.',
       'Tus lesiones: los días de baja que llevas desde el parte (aunque venga de la temporada anterior), qué te pasó y en qué parte del cuerpo (con el lado y el grado), dónde te lesionaste (el partido o el entrenamiento) y tu historial de lesiones superadas.',
       'Tus convocatorias, con el campo en el mapa y quién ha firmado al momento; si estás sancionado o apercibido (4 amarillas), te lo dicen, también en tu panel.',

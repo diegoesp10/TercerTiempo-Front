@@ -1735,9 +1735,12 @@ export interface MatchSquadSheetDto {
   visible: boolean;
   /** Es de dentro (club, cuerpo técnico, jugadores o administrador): puede abrir la plantilla y el comparador. */
   insider: boolean;
+  /** Las líneas del acta, con todos sus datos; las notas del técnico, solo para el club, su cuerpo técnico y el administrador (cada jugador, la suya). */
   entries: PerformanceDto[];
   /** Para los de fuera: lo que le abren sus pases y cómo pedir el acceso; null para los de dentro. */
   access: MatchSheetAccessDto | null;
+  /** Datos del equipo en el partido para quien ve el acta, si están apuntados; con un pase, sin sus notas. */
+  teamStats?: TeamMatchStatsDto | null;
 }
 
 export interface MatchSheetAccessDto {

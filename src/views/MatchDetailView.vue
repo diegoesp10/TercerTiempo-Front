@@ -7,22 +7,23 @@ import OfficialSheetPanel from '@/components/sheet/OfficialSheetPanel.vue';
 import MatchOfficialsPanel from '@/components/referees/MatchOfficialsPanel.vue';
 import MatchVideos from '@/components/videos/MatchVideos.vue';
 import RequestAccessModal from '@/components/passes/RequestAccessModal.vue';
+import InternalSheetTable from '@/components/sheet/InternalSheetTable.vue';
+import RatingInfo from '@/components/sheet/RatingInfo.vue';
+import TeamMatchStatsCard from '@/components/sheet/TeamMatchStatsCard.vue';
+import { sheetStatColumns, type SheetLineSortKey } from '@/components/sheet/internalSheet';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
-import CardMarks from '@/components/sheet/CardMarks.vue';
-import GoalMarks from '@/components/sheet/GoalMarks.vue';
-import RatingBadge from '@/components/ui/RatingBadge.vue';
-import SortHeader from '@/components/ui/SortHeader.vue';
+import GroupByPositionToggle from '@/components/ui/GroupByPositionToggle.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useAsync } from '@/composables/useAsync';
+import { useGroupByPosition } from '@/composables/usePositionGrouping';
 import { useSort, type SortValue } from '@/composables/useSort';
 import { useAuthStore } from '@/stores/auth';
 import { useViewer } from '@/composables/useViewer';
-import { awaitingResultHint, formatKickoff, matchDisplayLabels, matchDisplayStatus, passPrice, positionShortLabels, visibilityLabels } from '@/utils/format';
+import { opponentOf } from '@/utils/crests';
+import { awaitingResultHint, formatKickoff, matchDisplayLabels, matchDisplayStatus, opponentLabel, passPrice, visibilityLabels } from '@/utils/format';
 import type { MatchSquadSheetDto, PerformanceDto } from '@/types/api';
 import TeamName from '@/components/teams/TeamName.vue';
-import PlayerName from '@/components/players/PlayerName.vue';
-import StarterMark from '@/components/sheet/StarterMark.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 
 const props = defineProps<{ matchId: string }>();
@@ -72,30 +73,32 @@ watch(data, async (detail) => {
   }
 }, { immediate: true });
 
-// Las actas internas de los dos equipos comparten el orden: se ordenan todas las líneas juntas y cada tabla se queda
-// con las suyas. `lineup` no tiene columna: es el orden del acta (titulares, minutos, dorsal) y el de partida.
+// El acta interna se ve entera, con todas las columnas del editor del cuerpo técnico y sin poder tocarla: la ven sus
+// jugadores, el administrador y quien tiene el pase del acta de ese equipo (Diego, 30-11). Las actas de los dos equipos
+// comparten el orden: se ordenan todas las líneas juntas y cada tabla se queda con las suyas. `lineup` no tiene columna:
+// es el orden del acta (titulares, minutos, dorsal) y el de partida.
 interface EntryRow { entry: PerformanceDto; squadId: string; order: number }
 const entryRows = computed<EntryRow[]>(() =>
   (data.value?.sheets ?? []).flatMap((s) => s.entries.map((entry) => ({ entry, squadId: s.squadId }))).map((row, order) => ({ ...row, order })));
-type EntrySortKey = 'lineup' | 'player' | 'minutes' | 'goals' | 'assists' | 'shots' | 'tackles' | 'interceptions' | 'saves' | 'cards' | 'rating';
-const entryGetters: Record<EntrySortKey, (r: EntryRow) => SortValue> = {
-  lineup: (r) => r.order,
-  player: (r) => r.entry.playerName,
-  minutes: (r) => r.entry.minutesPlayed,
-  goals: (r) => r.entry.goals,
-  assists: (r) => r.entry.assists,
-  shots: (r) => r.entry.shotsOnTarget * 1000 + r.entry.shots,
-  tackles: (r) => r.entry.tackles,
-  interceptions: (r) => r.entry.interceptions,
-  saves: (r) => r.entry.saves,
-  cards: (r) => (r.entry.redCard ? 10 : 0) + r.entry.yellowCards,
-  rating: (r) => r.entry.rating,
-};
-const { sorted: sortedEntries, sortBy, state } = useSort<EntryRow, EntrySortKey>(entryRows, entryGetters, 'lineup', {
+const entryGetters = {
+  lineup: (r: EntryRow) => r.order,
+  dorsal: (r: EntryRow) => r.entry.matchShirtNumber,
+  player: (r: EntryRow) => r.entry.playerName,
+  started: (r: EntryRow) => Number(r.entry.started),
+  minutes: (r: EntryRow) => r.entry.minutesPlayed,
+  ...Object.fromEntries(sheetStatColumns.map((column) => [column.key, (r: EntryRow) => r.entry[column.key] ?? 0])),
+  yellowCards: (r: EntryRow) => r.entry.yellowCards,
+  redCard: (r: EntryRow) => Number(r.entry.redCard),
+  rating: (r: EntryRow) => r.entry.rating,
+} as Record<SheetLineSortKey, (r: EntryRow) => SortValue>;
+const { sorted: sortedEntries, sortKey, sortDesc, sortBy } = useSort<EntryRow, SheetLineSortKey>(entryRows, entryGetters, 'lineup', {
   desc: false,
-  ascendingFirst: ['lineup', 'player'],
+  ascendingFirst: ['lineup', 'dorsal', 'player'],
 });
 const entriesOf = (sheet: MatchSquadSheetDto) => sortedEntries.value.filter((r) => r.squadId === sheet.squadId).map((r) => r.entry);
+// Como en el editor del acta: la misma casilla, recordada en este navegador para las dos.
+const groupByPosition = useGroupByPosition('match-sheet');
+const fromVideo = (sheet: MatchSquadSheetDto) => sheet.entries.some((e) => e.actionsFromVideo);
 </script>
 
 <template>
@@ -223,44 +226,55 @@ const entriesOf = (sheet: MatchSquadSheetDto) => sortedEntries.value.filter((r) 
       <p v-else-if="!sheet.visible" class="text-sm text-slate-500">
         Acta privada: solo su club, su cuerpo técnico y sus jugadores vinculados pueden verla.
       </p>
-      <p v-else-if="sheet.entries.length === 0" class="text-sm text-slate-500">El cuerpo técnico todavía no ha registrado el acta de este partido.</p>
 
-      <div v-else class="overflow-x-auto">
-        <table class="table-sticky min-w-full text-sm">
-          <thead class="text-xs text-slate-500">
-            <tr>
-              <SortHeader class="py-2 pl-2 pr-3 text-left" label="Jugador" v-bind="state('player')" @sort="sortBy('player')" />
-              <SortHeader class="px-2 py-2 text-center" label="Min" title="Minutos" v-bind="state('minutes')" @sort="sortBy('minutes')" />
-              <SortHeader class="px-2 py-2 text-center" label="G" title="Goles" v-bind="state('goals')" @sort="sortBy('goals')" />
-              <SortHeader class="col-sm px-2 py-2 text-center" label="A" title="Asistencias" v-bind="state('assists')" @sort="sortBy('assists')" />
-              <SortHeader class="col-sm px-2 py-2 text-center" label="Tiros" title="Tiros a puerta / tiros" v-bind="state('shots')" @sort="sortBy('shots')" />
-              <SortHeader class="col-md px-2 py-2 text-center" label="Ent" title="Entradas" v-bind="state('tackles')" @sort="sortBy('tackles')" />
-              <SortHeader class="col-md px-2 py-2 text-center" label="Int" title="Intercepciones" v-bind="state('interceptions')" @sort="sortBy('interceptions')" />
-              <SortHeader class="col-md px-2 py-2 text-center" label="Par" title="Paradas" v-bind="state('saves')" @sort="sortBy('saves')" />
-              <SortHeader class="px-2 py-2 text-center" label="TA/TR" title="Tarjetas (la roja pesa más)" v-bind="state('cards')" @sort="sortBy('cards')" />
-              <SortHeader class="px-2 py-2 text-center" label="Nota" v-bind="state('rating')" @sort="sortBy('rating')" />
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <tr v-for="p in entriesOf(sheet)" :key="p.id" :class="p.squadPlayerId === auth.playerSquad?.squadPlayerId ? 'bg-brand-500/10' : p.started ? '' : 'bg-slate-500/[0.06]'">
-              <td class="py-2 pl-2 pr-3 lg:whitespace-nowrap" :class="p.started ? 'shadow-[inset_3px_0_0_var(--color-starter-solid)]' : ''">
-                <PlayerName :name="p.playerName" :photo-url="p.playerPhotoUrl" class="font-medium text-slate-800" />
-                <span v-if="p.position" class="ml-1 text-xs text-slate-400">{{ positionShortLabels[p.position] }}</span>
-                <StarterMark :started="p.started" class="ml-1.5" />
-              </td>
-              <td class="px-2 py-2 text-center tabular-nums">{{ p.minutesPlayed }}</td>
-              <td class="px-2 py-2 text-center"><GoalMarks :goals="p.goals" /></td>
-              <td class="col-sm px-2 py-2 text-center tabular-nums">{{ p.assists }}</td>
-              <td class="col-sm px-2 py-2 text-center tabular-nums">{{ p.shotsOnTarget }}/{{ p.shots }}</td>
-              <td class="col-md px-2 py-2 text-center tabular-nums">{{ p.tackles }}</td>
-              <td class="col-md px-2 py-2 text-center tabular-nums">{{ p.interceptions }}</td>
-              <td class="col-md px-2 py-2 text-center tabular-nums">{{ p.saves }}</td>
-              <td class="px-2 py-2 text-center"><CardMarks :yellow-cards="p.yellowCards" :red-card="p.redCard" /></td>
-              <td class="px-2 py-2 text-center"><RatingBadge :rating="p.rating" size="sm" /></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <template v-else>
+        <p v-if="sheet.entries.length === 0" class="text-sm text-slate-500">El cuerpo técnico todavía no ha registrado el acta de este partido.</p>
+        <template v-else>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p class="min-w-0 flex-1 basis-60 text-xs text-slate-500">
+              {{ sheet.entries.length === 1 ? '1 jugador' : `${sheet.entries.length} jugadores` }} en el acta.
+              <template v-if="!sheet.insider">Con tu pase la ves entera, como el cuerpo técnico pero sin poder cambiarla; sus notas son privadas.</template>
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <RatingInfo />
+              <GroupByPositionToggle v-model="groupByPosition" />
+            </div>
+          </div>
+          <InternalSheetTable
+            :lines="entriesOf(sheet)"
+            :sort-key="sortKey"
+            :sort-desc="sortDesc"
+            :grouped="groupByPosition"
+            :own-line-id="auth.playerSquad?.squadPlayerId ?? null"
+            :note-context="`Jornada ${data.match.matchday} · ${opponentLabel(data.match, sheet.teamId)}`"
+            @sort="sortBy"
+          />
+          <p class="content-note mt-3">
+            Dorsal, el del acta oficial · Tit = titular (T, con la franja verde) o suplente (S, la fila sombreada) · Min minutos · G goles ·
+            A asistencias de gol · T tiros · TP tiros a puerta · PasC pases completados · PasI pases intentados · Pér pérdidas de balón ·
+            Rec recuperaciones · Desp despejes · Ent entradas · Int intercepciones · Par paradas · F faltas · TA amarillas · TR roja.
+            <template v-if="fromVideo(sheet)">
+              Las acciones con <Icon icon="video" class="text-2xs text-warning" /> las puso el vídeo y aún no cuentan en la nota: cuentan cuando el cuerpo técnico guarda el acta.
+            </template>
+          </p>
+        </template>
+
+        <!-- Datos del equipo: con el acta y, para quien tiene el pase, sin las notas del partido del cuerpo técnico -->
+        <TeamMatchStatsCard
+          v-if="data.match.status === 'Played' && (sheet.teamStats || sheet.entries.length > 0)"
+          embedded
+          :hide-notes="!sheet.insider"
+          class="mt-6 border-t border-line pt-5"
+          :squad-id="sheet.squadId"
+          :match-id="data.match.id"
+          :stats="sheet.teamStats"
+          :can-edit="false"
+          :team-name="sheet.teamName"
+          :team-crest-url="(data.match.homeTeam.id === sheet.teamId ? data.match.homeTeam : data.match.awayTeam).crestUrl"
+          :opponent-name="opponentOf(data.match, sheet.teamId).name"
+          :opponent-crest-url="opponentOf(data.match, sheet.teamId).crestUrl"
+        />
+      </template>
     </section>
 
     <RequestAccessModal
