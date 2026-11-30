@@ -1,206 +1,371 @@
 # Tercer Tiempo · Frontend
 
-SPA de **Tercer Tiempo**, plataforma de seguimiento del rendimiento de cada jugador, partido a partido. El **club** nombra a los
-técnicos de sus equipos cada temporada y les entrega un código de acceso. El **cuerpo técnico** gestiona la plantilla
-de su equipo, genera un código personal para cada jugador y, tras cada partido, rellena el acta interna
-(minutos, goles, asistencias, tiros, tarjetas; la nota se calcula sola), la compara con el **acta oficial de la
-federación** (asturfutbol.es) y puede subir el **vídeo del partido**, que su plantilla ve gratis y el resto de técnicos
-previo pago. Cada **jugador** se vincula a su ficha y ve en su panel cuánto aporta a nivel individual, a su equipo y
-frente al resto de la liga. Los datos de cada plantilla son privados salvo que su cuerpo técnico la haga pública.
+SPA de **Tercer Tiempo**, plataforma de seguimiento del rendimiento de cada jugador, partido a partido, para equipos de
+categoría absoluta (amateur, regional y nacional). El **club** nombra a los técnicos de sus equipos cada temporada y les
+entrega un código de acceso; lleva su licencia, los pases y la taquilla, y consulta las plantillas, que lleva su cuerpo
+técnico. El **cuerpo técnico** gestiona la plantilla de su equipo (fichas, lesiones, agenda de entrenamientos y
+convocatorias), genera un código personal para cada jugador y, tras cada partido, rellena el acta interna (minutos,
+goles, asistencias, tiros, pases, paradas, tarjetas…; la nota se calcula sola), la compara con el **acta oficial de la
+federación** (asturfutbol.es) y puede subir el **vídeo del partido** y pedir su análisis automático, que propone datos
+para el acta. Cada **jugador** se vincula a su ficha, ve en su panel cuánto aporta a nivel individual, a su equipo y
+frente al resto de la liga, y firma sus convocatorias. Jugadores y técnicos también pueden darse de alta **sin club**,
+con una licencia individual; con club o sin él, tienen sus herramientas propias: el seguimiento de equipos y jugadores
+y, el técnico, su biblioteca de ejercicios y su planificación. Lo interno de cada plantilla es privado: alguien de
+fuera solo ve el acta interna o el vídeo de un partido con un **pase** que le da el club.
 
 La API vive en su propio repositorio: [TercerTiempo-Back](https://github.com/diegoesp10/TercerTiempo-Back).
 
 ## Stack
 
-- Vue 3 (`<script setup>`) + TypeScript estricto
-- Vite 8
+- Vue 3.5 (`<script setup>`) + TypeScript estricto (`vue-tsc -b`)
+- Vite 8 (Rolldown), con dos complementos propios en `vite.config.ts`: precarga de la fuente y un `.gz` de cada archivo
+  de texto del build, que Nginx sirve tal cual
 - Tailwind CSS 4 (configuración CSS-first en `src/style.css`)
-- Pinia (sesión) y Vue Router (guardas `requiresAuth` / `guestOnly`, rutas anidadas para la plantilla)
+- Pinia (sesión, temporada, avisos, ajustes, consentimiento…), Vue Router (guardas `requiresAuth`, `guestOnly` y
+  `profileOnly`, rutas anidadas para la plantilla) y VueUse
 - [Apache ECharts 6](https://echarts.apache.org) con [vue-echarts 8](https://vue-echarts.dev) para los gráficos: solo
-  se registran los tipos que se usan (`src/charts/setup.ts`), con un tema propio alineado con Tailwind
+  se registran los tipos que se usan (`src/charts/setup.ts`), con un tema por cada tema de la interfaz
   (`src/charts/theme.ts`) y en un chunk aparte que solo se descarga en las páginas con gráficos
-- [Three.js](https://threejs.org) usado directamente (sin wrapper, para que el tree-shaking deje solo el renderer, la
-  esfera, el material y las luces: ~130 kB gzip) para el balón 3D de la portada y de las pantallas de acceso: geometría
-  y textura generadas en código (`src/three/ballTexture.ts`, los doce pentágonos en los vértices de un icosaedro),
-  luces de estadio en azul y cian, se descarga cuando el navegador está ocioso (`utils/idle.ts`), se pausa fuera de
-  pantalla y cae a un balón estático en SVG si no hay WebGL o el usuario prefiere menos animación
-- [GSAP 3](https://gsap.com) para las animaciones: balón que bota en los loaders (`BallLoader`), líneas del campo que
-  se dibujan al cargar (`PitchBackground`) y entrada escalonada de la portada
+- [FullCalendar 7](https://fullcalendar.io) (`@fullcalendar/vue3`, con `temporal-polyfill`) para la agenda de la
+  plantilla, también en su propio chunk
+- [Three.js](https://threejs.org) usado directamente y solo para mover con el viento el césped del fondo (`GrassField`)
+- [Plyr](https://plyr.io) para el reproductor de vídeo, jsPDF para el acta en papel y `qrcode` para el QR del segundo
+  factor del administrador
+- MediaPipe Tasks Vision (`@mediapipe/tasks-vision`) para recortar en el navegador la foto de la ficha: modelo en
+  `public/models` y motor WASM en `public/vendor/mediapipe`, servidos desde la propia web
+- Font Awesome 7 (`src/icons.ts` registra solo los que se usan; `<Icon icon="chevron-down" />`) y la tipografía
+  **Archivo**, también servida desde la propia web (`@fontsource-variable/archivo`)
+
+Solo dependencias con licencia libre para publicar y vender el servicio: MIT o Apache 2.0 (la fuente, OFL 1.1; los
+iconos, CC BY 4.0). Nada de pago ni copyleft.
 
 ## Diseño
 
-Sincronización: `stores/sync.ts` sondea `GET /api/sync/status` (cada minuto; cada 5 s mientras corre) y `SyncBanner`
-muestra bajo la cabecera «Actualizando partidos…» con el logo animado, la liga en curso y la barra de progreso, y un
-aviso breve de «Datos actualizados» al terminar. Navegación: toda página que no es principal (`meta.root`) muestra un botón **Atrás** (`BackButton`, historial del
-router o la ruta padre si se entró por URL). Errores: `useAsync` lleva a `/error/servidor` cuando la API no responde o
-falla (5xx) y a la página 404 cuando el recurso no existe; ambas (`ErrorPage`) usan el logotipo animado y ofrecen
-reintentar, volver o ir al inicio. Iconos de **Font Awesome** (`src/icons.ts` registra solo los que se usan; `<Icon icon="chevron-down" />`). Todos los
-desplegables son `SearchSelect` (botón + panel con buscador por nombre, grupos y teclado); el indicador de carga es el
-logotipo animado (`BrandMark animated`).
+Tema **claro y oscuro** (`src/style.css`): todos los colores son variables CSS (`--t-*`) con un valor por tema, y las
+utilidades de Tailwind apuntan a ellas (`@theme inline`), así que las vistas no saben de temas. El tema lo elige el
+usuario en *Ajustes* (claro, oscuro o el del sistema; el jugador, en *Mi perfil*) o con el icono de la barra superior;
+se guarda en el dispositivo (`stores/settings.ts`, atributo `data-theme` en `<html>`, fijado antes de pintar desde
+`public/theme-init.js` para evitar parpadeos) y, sin elección, es el oscuro. La escala `slate` es la escala de grises de
+la interfaz (slate-900 texto principal, slate-500 secundario, slate-200 líneas, slate-50 relleno sutil), `brand-*` es el
+azul de la marca y `surface`/`line`/`canvas` las superficies. Lo que tiene significado va siempre por su token y nunca
+por un tono de Tailwind: estados (`danger`, `warning`, `success`, `info`, con sus variantes `-strong`, `-soft` y
+`-line`), resultados (`win`, `draw`, `loss`), lo tuyo (`own`), el titular (`starter`), `gold` y `scrim`.
+`scripts/check-palette.mjs` hace fallar el build si aparece otro tono: los colores de categoría (tipos de ejercicio,
+local y visitante…) se justifican allí uno a uno.
 
-Tema **claro y oscuro** (`src/style.css`): todos los colores son variables CSS con un valor por tema, y las utilidades de
-Tailwind apuntan a ellas (`@theme inline`), así que las vistas no saben de temas. El tema lo elige el usuario en
-*Ajustes* (claro, oscuro o el del sistema) o con el icono de la barra superior; se guarda en el dispositivo
-(`stores/settings.ts`, atributo `data-theme` en `<html>`, fijado antes de pintar desde `index.html` para evitar
-parpadeos). La escala `slate` es la escala de grises de la interfaz (slate-900 texto principal, slate-500 secundario,
-slate-200 líneas, slate-50 relleno sutil) y `emerald`/`sky`/`amber`/`red` los tonos semánticos; `brand-*` es el azul de
-la marca y `surface`/`line`/`canvas` las superficies. Tipografía deportiva: **Barlow** para el texto y **Barlow
-Condensed** para titulares, cifras y cabeceras de tabla. Fondo fijo con un campo de césped en perspectiva (bandas de
-siega, líneas que se dibujan al cargar, haz de luz de los focos) en `components/backgrounds/PitchBackground.vue`, más
-tenue en el tema claro. Los gráficos tienen un tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
+Tipografía: **Archivo** (variable) para todo; titulares y etiquetas la estrechan (`font-display`) y las cifras grandes
+usan números tabulares (`font-figures`). La letra más pequeña es `text-2xs` (11 px). Hay tres anchos de página:
+`max-w-narrow` (formularios y listas de una columna), `max-w-medium` (páginas de dos columnas, como el buscador o el
+pago) y `max-w-page` (el marco de todo lo demás: en una pantalla de 2560 px el contenido no pasa de 1536 px).
+
+La regla es que nada se desborde ni se corte con «…», de 280 a 2560 px de ancho: la cabecera (`AppShell`) mide lo que
+cabe con `useFit` y pasa de buscador ancho a lupa y de menú a hamburguesa; las pestañas son `ResponsiveTabs` (se pliegan
+en un menú) y las tablas que tienen que caber, `FitBox`. Para elegir: `SearchSelect` es el desplegable con buscador
+(grupos y teclado) que sustituye a los `<select>` nativos; `ChoiceToggle`, la opción entre pocas (en fila o en
+rejilla); `SearchCombobox`, el buscador que no toca la lista de debajo. Las tablas se ordenan con `useSort` +
+`SortHeader` y las listas de jugadores se pueden agrupar por posición (`GroupByPositionToggle`). Iconos de **Font
+Awesome** (`src/icons.ts`).
+
+Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
+la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en escritorio, se mueve con el viento con
+un shader de Three.js; se queda quieta con «reducir movimiento», en pantallas pequeñas o táctiles, con poca memoria o
+sin WebGL 2, se para con una ventana abierta o tras 20 s sin actividad, y con «ahorro de datos» no se carga. Las
+pantallas de acceso (`AuthPanel`) llevan la pizarra táctica de `AuthPitchPlay`, una jugada que se dibuja sola en bucle;
+lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo animado (`BrandMark`,
+el mismo dibujo que `public/favicon.svg`) hace de indicador de carga (`Spinner`, `LoadingBar`) y encabeza las páginas
+de error (`ErrorPage`); mientras llegan los datos, `Skeleton` pinta la forma de lo que viene. Los gráficos tienen un
+tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
+
+## Navegación y datos
+
+- **Volver**: toda página que no es principal (`meta.root`) ni de error muestra en el marco un único botón «Volver»
+  (`BackButton`): vuelve al estado anterior del historial del router o, si se entró por URL, a donde diga la página
+  (`useBackFallback`) o a la ruta padre. Al volver, el scroll espera a que la página llegue a donde estaba.
+- **Errores**: `useAsync` lleva a `/error/servidor` cuando la API no responde o falla (5xx) y a la página 404 cuando el
+  recurso no existe; las dos (`ErrorPage`) usan el logotipo animado y ofrecen reintentar, volver o ir al inicio. Una
+  dirección con un id que no es un GUID va directa al 404. Tras desplegar una versión nueva, una pestaña abierta con la
+  anterior se recarga una vez sola.
+- **Sesión**: JWT y cuenta guardados en el navegador. Al abrir la web, la primera navegación espera a que la API diga si
+  la sesión guardada aún vale; el token se deja de usar medio minuto antes de caducar y la sesión se cierra a su hora
+  aunque la pestaña no pida nada (no hay renovación: se vuelve a entrar). Una sola sesión por navegador
+  (`stores/sessionSync.ts`): la de una cuenta o la del administrador, nunca las dos, y las demás pestañas se enteran.
+- **Temporada**: la que se está viendo va en la cabecera (`SeasonSwitcher`) y en cada petición (cabecera `X-Season`);
+  cambiarla vuelve a montar la página, y una temporada pasada es de solo consulta.
+- **Peticiones**: `src/api/http.ts` comparte las lecturas en vuelo, guarda las respuestas por sesión y las revalida por
+  detrás, deja que una página adelante (`prefetch`) lo que va a pedir y dice en la barra de carga (`LoadingBar`) qué se
+  está cargando («Guardando el acta…»).
+- **En directo**: la convocatoria (cada 15 s), la compresión de los vídeos y su análisis se ponen al día solos:
+  preguntan solo por una huella o por el avance y piden lo entero cuando cambia (`useLivePoll`); con la pestaña oculta
+  no preguntan. La campanita (`AlertBell`) es de cualquier cuenta y el latido de presencia (`usePresenceHeartbeat`)
+  alimenta «Gente en sesión».
+- **Buscador**: `SearchPalette` busca ligas, equipos, clubes, jugadores, técnicos, partidos y tus plantillas; se abre
+  con Ctrl+F, ⌘F o «/» y tiene su página en `/buscar` (con cuenta).
 
 ## Textos legales
 
-La **política de privacidad** (`/privacidad`) y las **condiciones de uso** (`/condiciones`) están en
-`src/views/legal/` sobre `components/legal/LegalPage.vue`; se enlazan desde el pie y el registro exige aceptarlas. Los
-datos del titular (razón social, NIF, domicilio, alojamiento, pasarela de pago), la fecha de versión y las fuentes de
-datos con su atribución están en `src/legal/entity.ts`: los valores entre corchetes son marcadores que hay que rellenar
-antes de abrir el servicio al público. Los textos están redactados conforme al RGPD/LOPDGDD para el modelo actual
-(cuentas de club, cuerpo técnico y jugador; datos de fuentes públicas; nota calculada; vídeos de pago; menores) y
+La **política de privacidad** (`/privacidad`), las **condiciones de uso** (`/condiciones`) y la **política de cookies**
+(`/cookies`) están en `src/views/legal/` sobre `components/legal/LegalPage.vue`; se enlazan desde el pie y el registro
+exige aceptar las dos primeras. Los datos del titular (razón social, NIF, domicilio, correo, alojamiento, pasarela de
+pago), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
+valores entre corchetes son marcadores que hay que rellenar antes de abrir el servicio al público. El catálogo de
+cookies sale de la base de datos (se edita en `/jobs`, *Cookies*; publicar una versión nueva vuelve a pedir el
+consentimiento) y la política explica cada dato por lo que hace, sin su nombre técnico. `CookieBanner` pide la elección
+al entrar (aceptar y rechazar pesan lo mismo) y «Configurar cookies», en el pie, la cambia; la analítica propia
+(`utils/analytics.ts`) no crea ni envía nada sin consentimiento y nada sale a terceros. Los textos están redactados
+conforme al RGPD/LOPDGDD para el modelo actual (cuentas de club, cuerpo técnico y jugador, solo de mayores de edad;
+datos de fuentes públicas; nota calculada; pases por partido; vídeo y su análisis; lesiones con sus documentos) y
 conviene que los revise un abogado antes de comercializar la aplicación.
 
 ## Arranque rápido
 
-Requisitos: Node 22+ y la API arrancada en `http://localhost:5080` (ver repo del backend).
+Requisitos: Node 20.19+ o 22.12+ (lo que pide Vite 8; la imagen de Docker usa Node 24), pnpm y la API arrancada en
+`http://localhost:5080` (ver repo del backend). El lockfile es `pnpm-lock.yaml`, el mismo que instala la imagen.
 
 ```bash
-npm install
+pnpm install
 ```
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
-La aplicación queda en `http://localhost:5173`. Las URL de la API (`VITE_API_URL`, puerto 5080) y del servicio de
-vídeo del backend (`VITE_MEDIA_URL`, puerto 5081: subida, reproducción y descarga de los vídeos, rutas `/media`) se
-configuran en `.env.development`; `.env.example` documenta las variables disponibles.
+La aplicación queda en `http://localhost:5173` (el origen que admite el CORS de la API de desarrollo). Las URL de la
+API (`VITE_API_URL`, puerto 5080) y del servicio de vídeo del backend (`VITE_MEDIA_URL`, puerto 5081: subida,
+reproducción y descarga de los vídeos, rutas `/media`) se configuran en `.env.development`; `.env.example` documenta
+las variables disponibles. En desarrollo, `/login?backendTest=1` quita la validación del navegador en «Entrar» para
+probar la del backend.
 
-Flujo de prueba como **club**: *Darme de alta* (Club, eligiendo el club del desplegable: sus equipos quedan vinculados) →
-**«Nombrar a un técnico»** (equipo, nombre, rol y validez; por defecto hasta el final de la temporada) → aparece el
-**código de acceso** para entregárselo. Desde la tabla de nombramientos se prorroga, acorta o revoca cada uno.
+### Flujos de prueba
 
-Flujo de prueba como **cuerpo técnico**: *Darme de alta* (Cuerpo técnico) con el código de acceso del club → se crea
-la plantilla de tu equipo (se importan las fichas publicadas por futbolasturiano.es; el club o técnico genera después
-un código personal junto al nombre de cada jugador) → *Partidos y actas* → abrir un partido disputado → marcar quién jugó, rellenar sus líneas y
-**«Guardar acta»** (la nota de cada jugador se calcula sola con los datos) → pestaña **«Comparador con la
-federación»** (acta interna frente a la oficial, con las discrepancias marcadas y las líneas oficiales sin ficha; si la
-federación aún no la ha publicado, el backend comprueba los datos pendientes como máximo una vez al día) → pestaña **«Vídeo»** (subir el vídeo del partido; los técnicos
-de otras plantillas lo compran; cuando termina de comprimirse se analiza solo) → de vuelta en **«Acta interna»**, la
-sección **«Del vídeo»** (`VideoProposalPanel`): estado del análisis (en cola, analizando con su %, listo o fallido), la
-calidad (fotogramas con balón y con el campo calibrado, con aviso cuando es baja), cuál de los dos equipos detectados
-es el tuyo, los datos de equipo propuestos frente a los del acta con una casilla cada uno, los jugadores seguidos con
-su recorte y un `SearchSelect` para asignarlos a una ficha, y **«Volcar al acta»** (doble confirmación si cambia algo
-ya apuntado) →
-*Estadísticas* (gráficos del equipo: resultados y puntos, nota media por partido, reparto de goles, minutos y ranking de
-nota; cada nombre abre la ficha del jugador con su nota partido a partido, el desglose de la nota y su radar por 90') →
-*Comparador* (hasta 4 jugadores: radar superpuesto, cara a cara, nota por partido y acciones por 90'). En *Plantilla* se añaden o editan fichas, se regenera
-el código personal de cada jugador y se cambia la visibilidad.
+Ninguna cuenta ni contraseña de prueba está en este repositorio: las cuentas se crean en *Darme de alta* (`/registro`).
 
-Flujo de prueba como **jugador**: *Darme de alta* (Jugador, solo con el código personal que te generó el técnico: la cuenta se crea con el nombre de la ficha y ya vinculada) →
-pedir al club o entrenador su código personal → introducirlo → comprobar la única ficha que autoriza el código → **«Vincular mi ficha»** → *Mi panel*. El nombre de la cuenta debe coincidir con la ficha y el código solo se usa una vez. *Mi plantilla* y *Partidos* muestran
-la plantilla y las actas de tu equipo.
+**Club**: *Darme de alta* → «Club», eligiendo el club en el desplegable (`ClubPicker`: sus equipos quedan
+vinculados). Si la API pide invitación para la beta, el alta de un club necesita la del administrador (enlace
+`/registro?beta=CÓDIGO`, que deja el club elegido). → *Mi club*: «Gestión del club» (Taquilla, Pases, Licencias y
+Nombrar técnicos) y una tarjeta por equipo con su licencia y sus técnicos vigentes («Abrir plantilla» la crea si aún no
+la tiene esta temporada) → **«Nombrar a un técnico»** (equipo, nombre, rol y validez; por defecto hasta el final de la
+temporada) → **«Crear nombramiento y código»**: aparece el **código de acceso** para entregárselo. Desde
+«Nombramientos» se prorroga, acorta o revoca cada uno. El club consulta todo lo de sus plantillas («Tu club ·
+consulta») sin escribir en ellas. En *Licencias* (`/licencias`, también `/precios`) contrata la licencia de club y las
+de técnico (la prueba empieza con el alta del club) y paga en `/pago/:sessionId`: con la pasarela simulada, un
+formulario como el de Stripe con sus tarjetas de prueba (no se cobra nada); con Stripe, la vuelta desde su página. En
+*Pases* (`/club/pases`): solicitudes de acceso, precios, ventas y cobros (el saldo se pide con «Cobrar»; sin la cuenta
+de cobro del club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`): asistentes y entradas de
+sus partidos, con exportación a CSV (pide la licencia del club vigente). En la ficha de cada equipo suyo corrige la
+plantilla publicada (`ClubRosterEditor`) y apunta las medidas del terreno de juego (`TeamPitchEditor`, que usa el
+analizador de vídeo); el escudo se cambia en *Ajustes*.
 
-Sin cuenta se pueden consultar los equipos de cada liga, sus calendarios, la clasificación, el acta oficial de cada
-partido y las actas internas de las plantillas públicas. En *Liga* aparece la **jornada en curso** (o la próxima) de la liga elegida, con sus partidos por
-hora y resultado, y se puede navegar al resto de jornadas; la ficha de cada equipo destaca su próximo partido.
+**Cuerpo técnico**: *Darme de alta* → «Cuerpo técnico» → «Con código de mi club» y el código de acceso (con la cuenta
+ya creada, en `/codigo-acceso`) → *Mis plantillas* → la plantilla, con cinco pestañas:
+
+- *Plantilla*: fichas («Importar fichas de la federación» trae las que publica a través de futbolasturiano.es;
+  «Añadir jugador» crea una a mano, con su posición), cuerpo técnico, lesiones, visibilidad («Privada» o «Abierta a
+  solicitudes» de pases) y número de convocados. Junto a cada jugador, «Generar código» o «Enlace de alta»
+  (`/registro?invite=…`, con el código ya puesto); el que se va pasa a «De baja» y se puede reincorporar.
+- *Partidos y actas*: cada partido con el estado de su acta.
+- *Agenda*: calendario (Mes, Semana, Día y Lista) con entrenamientos y partidos; entrenamientos con ejercicios de la
+  biblioteca de la plantilla, jugadores a prueba y asistencia en cuatro vistas (Resumida, Ampliada, Por semana y Por
+  día).
+- *Estadísticas*: gráficos del equipo (resultados y puntos, nota media por partido, reparto de goles, minutos y ranking
+  de nota) y tabla ordenable; cada nombre abre la ficha del jugador con su nota partido a partido, el desglose de la
+  nota y su radar por 90'.
+- *Comparador*: hasta 4 jugadores (radar superpuesto, cara a cara, nota por partido y acciones por 90').
+
+Cada partido (`/plantillas/:squadId/partidos/:matchId`) tiene sus pestañas: **«Acta del partido»** (la oficial),
+**«Convocatoria»** (convocados, cita, envío y respuestas; se pone al día sola y lleva candado en cuanto empieza el
+partido) y **«Previa»** (la que se abre antes del partido: probabilidades con sus razones, forma de los dos equipos y
+jugadores en forma del rival). Cuando ya se ha jugado, además:
+
+- **«Acta interna»**: marcar quién jugó, rellenar sus líneas y **«Guardar acta»** (la nota de cada jugador se calcula
+  sola; el dorsal es el del acta oficial y no se escribe a mano). «Acta en papel» da un PDF para apuntar en directo. La
+  sección **«Del vídeo»** (`VideoProposalPanel`): «Analizar el vídeo» (en segundo plano), estado y calidad del
+  análisis, cuál de los dos equipos es el tuyo, los datos del equipo propuestos frente a los del acta con una casilla
+  cada uno, los jugadores seguidos con su recorte para asignarlos a una ficha, «Ver en el vídeo» cada acción en su
+  segundo, «Completar con el acta oficial» (si está cerrada) y **«Volcar al acta»** (doble confirmación si cambia algo
+  ya apuntado).
+- **«Comparador»**: acta interna frente a la oficial, con las discrepancias marcadas y las líneas oficiales sin ficha.
+- **«Vídeo»**: subida por trozos que se reanuda aunque se recargue la página; el servicio de vídeo lo comprime;
+  «Analizar el vídeo» lleva a «Del vídeo» y «Generar un pase», a «Pases». La API solo admite análisis donde tiene
+  `Analysis:Enabled` (hoy, Development y FakeDatos).
+- **«Pases»**: quién de fuera ve el acta interna o el vídeo de este partido. **«Árbitros»**: la nota al equipo arbitral.
+
+**Jugador**: el cuerpo técnico genera el código personal de su ficha (o le pasa el «Enlace de alta») → *Darme de alta*
+→ «Jugador» → «Con código de mi club» y el código: aparece la única ficha que autoriza → **«Crear mi cuenta y vincular
+mi ficha»** (la cuenta se crea con el nombre de la ficha y el código solo vale una vez) → *Mi panel*: convocatorias y
+entrenamientos pendientes, su temporada, sus dorsales, su aporte al equipo, frente a la liga, sus gráficos, sus
+sugerencias al acta y sus últimas actas. *Mi plantilla* y *Partidos* muestran la plantilla y las actas de su equipo;
+*Mis convocatorias*, las que tiene que firmar y los entrenamientos a los que puede avisar de que falta. En *Mi perfil*
+(icono de la cabecera): foto (asistente con recorte automático y editor a mano, todo en el navegador), quién ve su
+perfil, ajustes y desvincularse. Una cuenta de jugador sin plantilla se vincula luego en `/invitacion` («Vincular mi
+ficha»).
+
+**Sin club**: *Darme de alta* → «Jugador» o «Cuerpo técnico» → «Sin club, por mi cuenta» (`/registro?sinclub=1` lo deja
+elegido): sin código; el jugador da su nombre y su posición, el técnico su nombre, y la cuenta empieza con un mes de
+prueba de su licencia individual, con el precio a la vista antes de crearla (**«Crear mi cuenta sin club»**). Una banda
+bajo la cabecera (`LicenseBanner`) avisa cuando la prueba está a punto de acabar o la licencia ha caducado; al técnico
+sin club, el menú le lleva a *Mi panel*. La licencia individual se contrata en *Licencias* (`IndividualLicenseSection`),
+por meses o por años, y allí se ve también si ya la cubre la del club (sin sesión, esa página enseña los dos precios y
+lleva al alta sin club).
+
+**Herramientas propias** (jugador y técnico, con club o sin él; en el menú): *Seguimiento* (`/seguimiento`: «Seguir» en
+la ficha de un equipo o de un jugador, con sus próximos partidos, sus números según las actas oficiales y una nota que
+solo ve quien la escribe) y, el técnico, *Biblioteca* (`/biblioteca`: sus ejercicios, que puede copiar a la biblioteca
+de su plantilla o traerse los de ella) y *Planificación* (`/planificacion`: sus sesiones con sus ejercicios en un
+calendario propio, sin jugadores ni asistencia); además, el técnico ve la previa en la página de cualquier partido que
+no sea de su equipo. Sin una licencia que le cubra, cada herramienta dice lo que falta y dónde contratarla
+(`OwnToolsLocked`); lo guardado se conserva.
+
+**Sin cuenta**: *Liga*, con la **jornada en curso** (o la próxima) de la liga elegida y navegación al resto, la
+clasificación con las plazas reales de ascenso y descenso y el previsor de resultados (`/liga?vista=previsor`);
+*Equipos*, por ámbito y liga, y la ficha de cada uno (próximo partido, resultados, calendario, plantilla publicada,
+cuerpo técnico de las actas y dorsales usados); la página de cada partido, con el acta oficial, el equipo arbitral y las
+notas que le ponen los equipos; *Árbitros*, por categoría y función; *Licencias* y los textos legales. Con cualquier
+cuenta, además: el buscador, la ficha de cada jugador con sus actas oficiales y el perfil de cada técnico. Lo interno de
+otra plantilla solo se ve con un pase de su club (`/pase/CÓDIGO`; los canjeados, en *Mis pases*), que se le puede pedir
+desde el partido si su plantilla está «Abierta a solicitudes».
+
+**Administración**: `/jobs` (también `/cargatrabajo`), sin enlace en el menú. Entra con el usuario del administrador
+(ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
+vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
+pases, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Su sesión dura
+lo que la pestaña y nunca convive con la de una cuenta; sin cuenta abierta, con ella se recorre toda la web en solo
+lectura (banda «Modo administrador»).
+
+**FakeDatos**: `.\Start-Docker.ps1 -Environment FakeDatos` (o la API con su perfil `FakeDatos` y `pnpm dev`) trabaja
+sobre la base `tercertiempo_DatosFake`, con clubes, plantillas y actas internas inventados y sin segundo factor del
+administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 
 ## Scripts
 
 | Script | Qué hace |
 |---|---|
-| `npm run dev` | Servidor de desarrollo con HMR |
-| `npm run build` | Type-check (`vue-tsc`) + build de producción en `dist/`. Las librerías pesadas van en chunks propios y estables (`vite.config.ts` → `manualChunks`): `echarts` (solo en las páginas con gráficos), `three` (portada y acceso), `gsap` y `vue` |
-| `npm run preview` | Sirve el build de producción |
-| `npm run typecheck` | Solo type-check |
+| `pnpm dev` | Servidor de desarrollo con HMR |
+| `pnpm build` | Comprobación de la paleta (`scripts/check-palette.mjs`), type-check (`vue-tsc -b`) y build de producción en `dist/`, con un `.gz` de cada archivo de texto. Las librerías pesadas van en chunks propios y estables (`vite.config.ts` → `codeSplitting.groups`): `vue` (con `vue-router` y `pinia`), `echarts` (solo en las páginas con gráficos), `three` (el césped del fondo) y `fullcalendar` (la agenda) |
+| `pnpm preview` | Sirve el build de producción |
+| `pnpm typecheck` | Solo type-check |
+| `pnpm lint:colors` | Solo la comprobación de la paleta: falla con un tono de Tailwind sin token ni justificación |
 
 ## Docker
 
 La web se sirve con Nginx en un contenedor (`tercer-tiempo-web`) que reenvía `/api` a la API y `/media` al servicio de
 vídeo ([TercerTiempo-Back](https://github.com/diegoesp10/TercerTiempo-Back), contenedores `api` y `videos`) por la red
 `tercer-tiempo-net`: web, API y servicio de vídeo comparten origen, así que la imagen se construye con `VITE_API_URL` y
-`VITE_MEDIA_URL` vacíos. Con Docker Desktop en modo Linux:
+`VITE_MEDIA_URL` vacíos (con Node 24 y `pnpm install --frozen-lockfile`; los `.env` no entran en la imagen). Con Docker
+Desktop en modo Linux:
 
 ```powershell
-.\Start-Docker.ps1                          # web + API de desarrollo (con su SQL Server) en http://127.0.0.1:8180
-.\Start-Docker.ps1 -Environment Production  # web + API de publicación (secretos en .env.production del backend)
-.\Start-Docker.ps1 -SkipBuild               # reutiliza las imágenes
+.\Start-Docker.ps1                            # web + API de desarrollo en http://127.0.0.1:8180 (/jobs: administración)
+.\Start-Docker.ps1 -Environment FakeDatos     # web + API con datos inventados
+.\Start-Docker.ps1 -Environment Pilot         # web + API del piloto con clubes
+.\Start-Docker.ps1 -Environment Production    # web + API de publicación (secretos en .env.production del backend)
+.\Start-Docker.ps1 -SkipBuild                 # reutiliza las imágenes
 ```
 
-Si la API no está en marcha, el script la arranca antes con el `Start-Docker.ps1` del backend (carpeta `..\backend`).
-La imagen de la web es la misma en los dos entornos; lo que cambia es la API (ver el README del backend).
+Si la API no está en marcha, el script la arranca antes con el `Start-Docker.ps1` del backend y en el mismo entorno
+(carpeta `..\backend`, o la que diga `-BackendPath`). Si ya hay una API en marcha de otro entorno, solo avisa: la web
+habla con esa, y para cambiarla hay que lanzar el script del backend. La imagen de la web es la misma en todos los
+entornos; lo que cambia es la API (ver el README del backend). `TT_WEB_PORT` cambia el puerto (8180 por defecto).
 
-- `nginx.conf`: rutas de la SPA, proxy de `/api` (el vídeo por rangos sin búfer), subidas de hasta 20 MB y caché larga
-  de `/assets`. `nginx-security-headers.inc`: CSP (todo desde la propia web salvo Google Fonts), `X-Frame-Options`,
-  `Referrer-Policy` y `Permissions-Policy`.
+- `nginx.conf`: rutas de la SPA (el HTML siempre sin caché), proxy de `/api` (hasta 300 s, por la sincronización manual
+  de `/jobs`) y de `/media`: reproducción y descarga por rangos sin búfer (hasta 1 h) y subida en trozos de 16 MB que
+  pasan directos al servicio de vídeo, sin tocar el disco del contenedor (peticiones de hasta 20 MB). Sirve los `.gz`
+  del build tal cual y comprime al vuelo las respuestas de la API; caché de un año en `/assets` y de una semana en
+  `models/`, `textures/` y `vendor/`. Resuelve `api` y `videos` en cada petición, así que arranca aunque no estén.
+- `nginx-security-headers.inc`: CSP con todo desde la propia web, también la fuente (`'wasm-unsafe-eval'` y `blob:` solo
+  para el recorte de fotos y los vídeos; los pagos de Stripe son una navegación a su página), `X-Frame-Options`,
+  `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`.
 - Para cumplir la CSP sin scripts en línea, el tema claro/oscuro se aplica desde `public/theme-init.js`, y los iconos
   del reproductor (Plyr) se sirven desde `public/vendor/plyr` en vez de su CDN.
-- Contenedor sin privilegios y de solo lectura; `GET /healthz` es su comprobación de salud.
+- Contenedor sin privilegios (`nginx-unprivileged`, sin capacidades, `no-new-privileges`), de solo lectura con `/tmp`
+  en memoria y 64 MB de memoria; el puerto solo escucha en `127.0.0.1` y `GET /healthz` es su comprobación de salud.
 
 ## Estructura
 
 ```
+public/           theme-init.js (tema antes de pintar), favicon, textures/grass (césped del fondo), models y
+                  vendor/mediapipe (recorte de fotos), vendor/plyr (iconos y vídeo vacío del reproductor)
+scripts/          check-palette.mjs: ningún tono de Tailwind sin token o sin justificar
 src/
-├── api/          cliente fetch con JWT y ApiError (ProblemDetails) + funciones por recurso
-├── types/api.ts  tipos espejo de los DTOs de la API
-├── stores/auth   token + cuenta (jugador con su plantilla / técnico con sus plantillas), persistidos en localStorage
-├── router/       rutas y guardas de autenticación
-├── composables/  useAsync (estado de carga/error), useSquad (contexto de la plantilla para sus pestañas)
-├── utils/        formato de fechas, etiquetas (posición, rol, visibilidad, estado), resultado por equipo
-├── three/        textura del balón generada en canvas
-├── legal/        datos del titular, fecha de versión y fuentes de datos para los textos legales
-├── charts/       ECharts: registro y tema, escala de color de las notas, perfil por 90' y constructores de opciones
-│                 (nota por partido, desglose de la nota, radar, comparador, resultados y nota del equipo, repartos)
-├── components/   layout (AppShell, BrandMark, AuthPanel: acceso con balón 3D), backgrounds (PitchBackground),
-│                 three (BallScene, Ball), ui (StatCard, Badge, Alert, Spinner y BallLoader,
-│                 PageHeader, PercentileBar, RatingBadge), charts (AppChart, ChartCard), competitions (CompetitionPicker:
-│                 nivel → liga/grupo), matches (MatchRow, MatchdayFixtures: jornada con navegación),
-│                 sheet (OfficialSheetPanel: acta oficial con estado y reintento; SheetComparison: comparador;
-│                 VideoProposalPanel: la propuesta «Del vídeo» del acta interna, con VideoCrop para los recortes de
-│                 los jugadores seguidos, que se piden con el token),
-│                 videos (MatchVideos: lista, reproductor con ticket, compra, subida), legal (LegalPage),
-│                 clubs (ClubPicker: desplegable con búsqueda sobre el catálogo de clubes del registro),
-│                 teams (TeamCrest: escudo servido por la API o insignia con iniciales; ClubRosterEditor: el club
-│                 corrige la plantilla publicada de sus equipos; TeamPitchEditor: el club apunta en la ficha de su
-│                 equipo las medidas del terreno de juego, que usa el analizador de vídeo), matches (MatchPreview: previa con probabilidades y
-│                 análisis del rival para el técnico), ui (SearchSelect: el desplegable único con buscador),
-│                 trainings (TrainingCalendar: mes con las sesiones, en el móvil rejilla compacta con un punto por
-│                 sesión y el día elegido debajo; TrainingPlanModal: nuevo entrenamiento o serie semanal;
-│                 TrainingSessionModal: datos, ejercicios y asistencia de una sesión, con los jugadores a prueba y
-│                 «Hacerle ficha»; TrainingItemsEditor: ejercicios de la biblioteca o sueltos, en orden;
-│                 ExerciseLibraryModal: biblioteca de la plantilla; TrialPlayersModal: los que vienen a prueba;
-│                 MatchCallUpPanel: la convocatoria de un partido —convocados, cita, publicar y respuestas—, en su
-│                 pestaña de MatchSheetView),
-│                 alerts (AlertBell: campanita de cualquier cuenta)
-└── views/        Home (landing / panel del club / panel del técnico / panel del jugador), Login, Registro (tres tipos
-                  de cuenta; el técnico con código de acceso), Invitación (jugadores), Equipos, Equipo, Partido (acta
-                  oficial, vídeos y actas internas), Liga, Ajustes, NotFound
-    ├── legal/    PrivacyView (política de privacidad) y TermsView (condiciones de uso)
-    ├── club/     ClubHomeView (equipos del club con cambio de escudo, vincular otro, nombramientos y códigos de acceso)
-    ├── coach/    CoachHomeView (mis plantillas y nombramientos), RedeemView (canjear un código de acceso)
-    ├── player/   PlayerDashboardView (vínculo con la plantilla, convocatorias y entrenamientos pendientes, estadísticas),
-    │             MyCallUpsView (firmar las convocatorias y avisar de que falta a un entrenamiento; los avisos son solo
-    │             de entrenamientos: la convocatoria la emite el cuerpo técnico)
-    └── squad/    SquadLayoutView (cabecera + pestañas) con SquadPlayersView (fichas, staff, código, visibilidad),
-                  SquadMatchesView (partidos con estado del acta), SquadStatsView (gráficos del equipo + tabla
-                  ordenable), SquadCompareView (comparador de hasta 4 jugadores), SquadPlayerProfileView (ficha y
-                  gráficos de un jugador), SquadTrainingsView (calendario de entrenamientos, próximas sesiones y
-                  convocatorias) y MatchSheetView (pestañas: convocatoria, acta interna —con la sección «Del vídeo»—,
-                  comparador con la federación, vídeo); la antigua dirección de la convocatoria redirige a su pestaña
+├── api/          http.ts (fetch con JWT, X-Season, caché, prefetch y ApiError), index.ts (funciones por recurso),
+│                 admin.ts (administración), videoUpload.ts (subida por trozos), loadingLabels.ts (barra de carga)
+├── types/        espejo de los DTOs de la API (api.ts, más los de entrenamientos, asistencia y cuentas sin club)
+├── stores/       auth, adminSession, sessionSync (una sesión por navegador), season, alerts (campanita), search,
+│                 settings (tema), consent (cookies), loading y compareSelection
+├── router/       rutas y guardas (requiresAuth, guestOnly, profileOnly, internal; ids de la URL solo GUID)
+├── composables/  useAsync, useSquad, useLivePoll, useFit, useSort, useBackFallback, useConfirm, useModalStack,
+│                 usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
+├── directives/   v-busy (botón ocupado)
+├── utils/        formato y etiquetas, ámbitos, lesiones (sitio y ocasión), sanciones, dato de cada puesto, acta en
+│                 papel (jsPDF), recorte de la foto (MediaPipe), analítica propia y validación de formularios
+├── legal/        entity.ts: titular, fecha de versión y fuentes de datos de los textos legales
+├── charts/       ECharts: registro y tema, ejes, degradados, constructores de opciones y gráficos del previsor
+├── components/
+│   ├── layout/       AppShell (cabecera, «Volver» y pie), AuthPanel, BrandMark, LoadingBar, SeasonSwitcher
+│   ├── backgrounds/  GrassField (césped del fondo con viento)
+│   ├── auth/         AuthPitchPlay (pizarra de las pantallas de acceso), AppFeaturesInfo («Qué incluye»),
+│   │                 ChangePasswordCard
+│   ├── ui/           SearchSelect, ChoiceToggle, SearchCombobox, ResponsiveTabs, FitBox, SortHeader, BackButton,
+│   │                 Modal, ConfirmDialog, Skeleton, Spinner, ErrorPage, StatCard, Badge, Alert…
+│   ├── sheet/        InternalSheetTable (acta interna), OfficialSheetPanel, SheetComparison, SheetReferees,
+│   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal)
+│   ├── videos/       MatchVideos (lista, análisis y pases), VideoUploader (por trozos), VideoPlayer (Plyr)
+│   ├── trainings/    TrainingCalendar (FullCalendar), sesiones, ejercicios y biblioteca, jugadores a prueba,
+│   │                 MatchCallUpPanel (convocatoria) y attendance/ (asistencia en cuatro vistas)
+│   ├── squads/       SquadAccessCard, lesiones (InjuryPanel, InjuryFormModal, InjuryDocuments), DisciplineBadge,
+│   │                 SquadSeasonTable, AddSquadPlayerModal
+│   ├── players/      PlayerPhotoWizard y PhotoEditor (foto de la ficha), PlayerHeroCard, PlayerMatchLog…
+│   ├── teams/        TeamCrest, PlayerAvatar, ClubRosterEditor, TeamPitchEditor, TeamStaffCard, TeamShirtNumbers…
+│   ├── matches/      MatchPreview (previa), NextMatchCard, MatchResultPill, MatchdayFixtures, HeroMatchday…
+│   ├── league/       LeaguePredictor (previsor), PredictionList, TeamForecast
+│   ├── referees/     MatchOfficialsPanel y la nota al equipo arbitral (StarInput, StarRating…)
+│   ├── passes/       MatchPassesPanel, RequestAccessModal, ClubBalanceCard («Cobrar»), ClubPayoutsTab
+│   ├── licensing/    PlanCards, LicensePanel, LicenseBanner, IndividualLicenseSection (licencia individual),
+│   │                 MockCheckoutForm (pasarela simulada)
+│   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, PlannerCalendar,
+│   │                 PlannedSessionModal y ExerciseCopyModal (copiar ejercicios entre tu biblioteca y la plantilla)
+│   ├── admin/        paneles de /jobs y AdminMfaStep (segundo factor)
+│   ├── search/       SearchPalette, SearchTrigger, DashboardSearch
+│   └── alerts/ (AlertBell), charts/, clubs/ (ClubPicker, ClubCrestEditor), home/ (escaparates de la portada),
+│       legal/, privacy/ (CookieBanner), settings/ y suggestions/ (sugerencias de los jugadores al acta)
+└── views/        HomeView (portada o panel de cada cuenta), LoginView, RegisterView, JoinView (/invitacion),
+                  TeamsView, TeamDetailView, PlayerCardView, MatchDetailView, LeagueView, SearchView, SettingsView,
+                  ServerErrorView y NotFoundView
+    ├── club/     ClubHomeView, LicensePlansView (/licencias), LicenseCheckoutView (/pago), ClubPassesView,
+    │             ClubAttendanceView (/club/taquilla)
+    ├── coach/    CoachHomeView, CoachProfileView, RedeemView (/codigo-acceso)
+    ├── player/   PlayerDashboardView, MyCallUpsView, MyProfileView
+    ├── squad/    SquadLayoutView (cabecera y pestañas) con SquadPlayersView, SquadMatchesView, SquadTrainingsView
+    │             (agenda), SquadStatsView, SquadCompareView, SquadPlayerProfileView y MatchSheetView (el partido);
+    │             la antigua dirección de la convocatoria redirige a su pestaña
+    ├── personal/ FollowsView (/seguimiento), MyLibraryView (/biblioteca), PlannerView (/planificacion)
+    ├── passes/   PassRedeemView (/pase), MyPassesView
+    ├── referees/ RefereesView, RefereeView
+    ├── admin/    JobsView (/jobs)
+    └── legal/    PrivacyView, TermsView, CookiesView
 ```
 
 Convenciones:
 
-- Los tipos de `src/types/api.ts` deben mantenerse alineados con los DTOs del backend (los enums viajan como string).
-- Las llamadas a la API pasan siempre por `src/api/index.ts`; los errores llegan como `ApiError` con
-  `fieldErrors` (claves en camelCase) para pintarlos bajo cada campo.
+- Los tipos de `src/types/` deben mantenerse alineados con los DTOs del backend (los enums viajan como string).
+- Las llamadas a la API pasan siempre por `src/api/` (`index.ts`; la administración, `admin.ts`); los errores llegan
+  como `ApiError` con `fieldErrors` (claves en camelCase) para pintarlos bajo cada campo.
 - Las vistas usan `useAsync` para carga/error y los componentes de `ui/` para mantener el mismo lenguaje visual.
-- Lo que puede hacer cada cuenta lo decide la API (`canManage`, `canEdit`, `canView`, 403); la UI solo oculta lo que
-  no procede.
+- Lo que puede hacer cada cuenta lo decide la API (`canManage`, `canEdit`, `canSupervise`, `canView`, 403); la UI solo
+  oculta lo que no procede.
+- Colores solo con tokens (`pnpm lint:colors`), desplegables con `SearchSelect`, pocas opciones con `ChoiceToggle`,
+  tablas ordenables con `useSort` + `SortHeader`, y nada cortado con «…» de 280 a 2560 px.
+- Al usuario nunca se le enseña el nombre técnico de una cookie o de un dato guardado en el navegador: solo qué hace.
+- Cada función nueva tiene su línea en «Qué incluye» (`components/auth/AppFeaturesInfo.vue`) y su sitio en las
+  condiciones, la privacidad o la política de cookies, subiendo `legalVersion` (`src/legal/entity.ts`).
 
 ## Siguientes pasos sugeridos
 
-- Precargar el acta interna con las líneas del acta oficial (minutos, goles y tarjetas ya vienen de la federación).
-- Pasarela de pago real y retransmisión en directo de los partidos.
-- Comparativa por posición y entre jugadores de distintas plantillas públicas de la liga.
-- Refresco automático del token / manejo de expiración más fino.
-- PWA para rellenar el acta desde el móvil nada más terminar el partido.
+- Pasarela de pago real: la página de pago ya admite la vuelta de Stripe Checkout, pero la API usa la simulada en todos
+  los entornos; falta también la cuenta de cobro real de los clubes, sin la que los pases solo pueden ser gratis.
+- Recuperar la contraseña por correo y renovar la sesión sin volver a entrar.
+- Precargar el acta interna con las líneas del acta oficial sin pasar por el vídeo (hoy solo lo hace «Completar con el
+  acta oficial» al volcar el análisis).
+- Comparar jugadores de distintas plantillas (el comparador es de una sola).
+- PWA para rellenar el acta desde el móvil nada más terminar el partido (hoy, el acta en papel) y retransmisión en
+  directo de los partidos.
+- Rellenar los datos del titular en `src/legal/entity.ts` antes de abrir el servicio al público.
