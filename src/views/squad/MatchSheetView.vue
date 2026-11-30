@@ -99,8 +99,10 @@ const matchOver = computed(() =>
   !!data.value && data.value.match.status === 'Played' && new Date(data.value.match.kickoffAt).getTime() <= Date.now(),
 );
 const afterMatch: Tab[] = ['interna', 'comparador', 'video', 'pases', 'arbitros'];
-// La convocatoria, antes y después del partido, para los mismos que la agenda: la preparan el club y el cuerpo técnico,
-// la ven y la firman los jugadores de la plantilla y el administrador solo mira.
+// Lo que se escribe en la plantilla (subir el vídeo, pedir su análisis) es solo del cuerpo técnico vigente; el club lo consulta.
+const isStaff = computed(() => !!data.value && data.value.squad.myRole !== null && !isAdmin.value);
+// La convocatoria, antes y después del partido, para los mismos que la agenda: la prepara el cuerpo técnico, el club la
+// consulta, la ven y la firman los jugadores de la plantilla y el administrador solo mira.
 const seesCallUp = computed(() => canPrepare.value || auth.playerSquad?.squadId === props.squadId);
 // Al equipo arbitral lo puntúan el club y su cuerpo técnico; los jugadores no lo ven.
 const canRateReferees = computed(() => canPrepare.value && (auth.isClub || auth.isCoach) && !isAdmin.value);
@@ -610,9 +612,9 @@ const suggestMounted = useLazyMount(suggesting);
       <MatchVideos
         :match-id="matchId"
         :upload-squad-id="squadId"
-        :can-upload="canPrepare && !isAdmin"
+        :can-upload="isStaff"
         :requestable="rivalRequestable"
-        :analyzable="canPrepare && !isAdmin && data.match.status === 'Played'"
+        :analyzable="isStaff && data.match.status === 'Played'"
         @request="requestRival(true)"
         @share="shareVideo"
         @analyze="goToVideoProposal"

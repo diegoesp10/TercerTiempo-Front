@@ -35,7 +35,8 @@ const players = computed(() => [...(detail.value?.players ?? []), ...(detail.val
 const active = computed(() => players.value.filter((p) => p.status === 'Active'));
 // Las lesiones solo llegan al cuerpo técnico, a los jugadores vinculados y al administrador (que solo mira).
 const { isAdmin } = useViewer();
-const seesInjuries = computed(() => canManage.value || myEntryId.value !== null || isAdmin.value);
+// El club consulta las lesiones de su plantilla, como su cuerpo técnico, pero no las registra.
+const seesInjuries = computed(() => canManage.value || (detail.value?.canSupervise ?? false) || myEntryId.value !== null || isAdmin.value);
 // Los de baja siguen en la lista, en su último grupo «De baja»: ya no se convocan, alinean ni citan.
 const left = computed(() => players.value.filter((p) => p.status !== 'Active'));
 const isLeft = (p: SquadPlayerDto) => p.status !== 'Active';

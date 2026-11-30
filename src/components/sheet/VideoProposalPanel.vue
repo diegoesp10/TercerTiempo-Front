@@ -949,7 +949,7 @@ async function apply(overwrite = false) {
             Volcar al acta
           </button>
         </div>
-        <p v-else-if="!analysis.canManage" class="text-xs text-slate-500">Solo el club y su cuerpo técnico pueden volcar la propuesta al acta.</p>
+        <p v-else-if="!analysis.canManage" class="text-xs text-slate-500">Solo el cuerpo técnico puede volcar la propuesta al acta; el club la consulta.</p>
 
         <p class="content-note mt-3">
           El vídeo propone, tú decides: un dato que el vídeo no ha visto nunca borra lo apuntado, y si lo que vuelcas cambia algo que ya estaba en el

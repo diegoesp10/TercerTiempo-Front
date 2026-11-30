@@ -23,8 +23,9 @@ const { data, loading, error, run } = useAsync(() => api.squads.matches(squadId.
 
 const teamId = computed(() => detail.value?.summary.teamId ?? '');
 const canManage = computed(() => detail.value?.canManage ?? false);
-// El club propietario y el cuerpo técnico revisan las sugerencias de los jugadores y preparan los partidos (previa).
-const canReview = computed(() => detail.value?.canInvitePlayers ?? false);
+// El cuerpo técnico revisa las sugerencias de los jugadores y prepara los partidos (previa, convocatoria); el club lo
+// consulta todo sin poder cambiarlo.
+const canReview = computed(() => (detail.value?.canInvitePlayers ?? false) || (detail.value?.canSupervise ?? false));
 // El administrador las ve, pero no las resuelve.
 const { isAdmin } = useViewer();
 // Cuántas líneas tiene el acta interna es cosa de quien la lleva; al jugador no le dice nada.
@@ -80,7 +81,7 @@ const nextBadge = computed<CallUpBadge | null>(() => {
 });
 // El botón dice lo que falta: hacerla o enviarla; con ella enviada (o ya sin tiempo), solo verla.
 const nextCallUpLabel = computed(() => {
-  if (!nextMatch.value || !dueBadge(nextMatch.value.id)) return 'Convocatoria';
+  if (!nextMatch.value || !dueBadge(nextMatch.value.id) || !canManage.value) return 'Convocatoria';
   return callUpOf(nextMatch.value.id) ? 'Enviar la convocatoria' : 'Hacer la convocatoria';
 });
 const laterBadges = computed(() => new Map(laterMatches.value.map((m) => [m.match.id, dueBadge(m.match.id) ?? callUpBadge(m.match.id)])));
@@ -143,7 +144,7 @@ function downloadPaper(withNextMatch: boolean) {
       <strong>{{ pending }}</strong> {{ pending === 1 ? 'partido disputado sin acta' : 'partidos disputados sin acta' }}. Entra en cada uno para registrarla.
     </Alert>
 
-    <div v-if="canReview" class="card mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div v-if="canManage" class="card mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="file-pdf" class="h-4 w-4 text-accent-400" />Acta en papel</h2>
         <p class="text-xs text-slate-500">PDF para imprimir y apuntar el partido a mano (mismas columnas que el acta interna); después la pasas a la app.</p>
@@ -162,7 +163,7 @@ function downloadPaper(withNextMatch: boolean) {
       </div>
     </div>
 
-    <SuggestionsPanel v-if="canReview || isAdmin" class="mb-8" :squad-id="squadId" :team-id="teamId" :readonly="!canReview" @changed="run" />
+    <SuggestionsPanel v-if="canReview || isAdmin" class="mb-8" :squad-id="squadId" :team-id="teamId" :readonly="!canManage" @changed="run" />
 
     <section class="mb-8">
       <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Disputados</h2>

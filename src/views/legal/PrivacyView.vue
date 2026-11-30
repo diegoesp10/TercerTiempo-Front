@@ -106,6 +106,12 @@ import { dataSources, legalEntity } from '@/legal/entity';
             <td data-label="Base jurídica">Ejecución del contrato y obligación legal (art. 6.1.b y c).</td>
           </tr>
           <tr>
+            <td data-label="Datos"><strong>Taquilla de los partidos</strong>: por partido, cuántas personas asistieron, cada tipo de entrada con su precio y las vendidas, y unas notas libres del club. No recoge quién compró ni quién asistió.</td>
+            <td data-label="Origen">El club.</td>
+            <td data-label="Finalidad">Que el club lleve, consulte y exporte la asistencia y la recaudación de sus partidos.</td>
+            <td data-label="Base jurídica">Ejecución del contrato con el club (art. 6.1.b).</td>
+          </tr>
+          <tr>
             <td data-label="Datos"><strong>Analítica propia</strong>: páginas vistas, búsquedas y botones pulsados, con un identificador aleatorio y sin la IP.</td>
             <td data-label="Origen">Tu navegador, solo si lo aceptas.</td>
             <td data-label="Finalidad">Saber qué partes de la web se usan para mejorarla.</td>
@@ -171,6 +177,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Son públicos, como lo son en sus fuentes, los calendarios, resultados, clasificaciones y actas oficiales; también el perfil de cada técnico con su cuenta (sus equipos y su balance, sacados de las actas oficiales) y las notas a los árbitros.</li>
         <li>Las estadísticas comparativas «frente a la liga» de un jugador usan, solo de forma agregada (percentiles), las actas de su plantilla y las de las plantillas abiertas a solicitudes; nunca muestran los datos de otro jugador.</li>
         <li>El personal de administración de Tercer Tiempo puede consultar los datos en modo de solo lectura para dar soporte, garantizar la seguridad y atender requerimientos legales, con verificación en dos pasos y deber de confidencialidad. No puede abrir los documentos médicos.</li>
+        <li>La <strong>taquilla</strong> de los partidos solo la ve la cuenta del club, que es la que la lleva; ni su cuerpo técnico ni sus jugadores.</li>
         <li>Un jugador vinculado puede desvincularse de su ficha en cualquier momento desde su panel.</li>
       </ul>
     </section>
@@ -219,11 +226,12 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <h2>11. Conservación</h2>
       <ul>
         <li>Datos de la cuenta: mientras esté activa y, tras su baja, bloqueados durante los plazos de prescripción legales (hasta 5 años) y después eliminados.</li>
-        <li>Actas internas, notas, estadísticas, entrenamientos, asistencia y convocatorias: mientras exista la plantilla; el club y el cuerpo técnico pueden corregir o eliminar lo que anotaron. Lo de un jugador que causa baja se conserva como historial de la plantilla (en el grupo «De baja»), sin que se le pueda anotar nada nuevo salvo que se le reincorpore.</li>
-        <li>Lesiones y documentos médicos: mientras exista la plantilla de cada temporada (de ahí sale el historial de lesiones de cada jugador), hasta que el club o el cuerpo técnico los borren o hasta que el jugador retire su consentimiento. Borrar una lesión borra sus documentos; si tenía una recaída, esa se queda como una lesión más, y si había pasado a la temporada siguiente, la de allí se queda.</li>
+        <li>Actas internas, notas, estadísticas, entrenamientos, asistencia y convocatorias: mientras exista la plantilla; el cuerpo técnico puede corregir o eliminar lo anotado. Lo de un jugador que causa baja se conserva como historial de la plantilla (en el grupo «De baja»), sin que se le pueda anotar nada nuevo salvo que se le reincorpore.</li>
+        <li>Lesiones y documentos médicos: mientras exista la plantilla de cada temporada (de ahí sale el historial de lesiones de cada jugador), hasta que el cuerpo técnico los borre o hasta que el jugador retire su consentimiento. Borrar una lesión borra sus documentos; si tenía una recaída, esa se queda como una lesión más, y si había pasado a la temporada siguiente, la de allí se queda.</li>
         <li>Posibles lesiones de las crónicas: la frase y el enlace que se leen de la crónica se borran a los 60 días; la posible lesión que nadie registra, también a los 60 días (antes, si la crónica deja de contarlo), y la registrada se queda con su lesión mientras esta exista (si se borra la lesión, o si la lesión pasa a decir que fue en otro sitio, queda descartada y se borra con las demás).</li>
         <li>Vídeos y su análisis: hasta que los elimine quien los subió o se cierre la plantilla.</li>
         <li>Notas a los árbitros: mientras la temporada esté disponible en la plataforma.</li>
+        <li>Taquilla de los partidos: mientras exista la cuenta del club, que la corrige o la borra cuando quiera.</li>
         <li>Datos de compras, y los movimientos del saldo de cada club con sus cobros: los exigidos por la normativa fiscal y contable (en general, 4 a 6 años).</li>
         <li>Datos deportivos de fuentes públicas: mientras se mantengan publicados y la temporada esté disponible en la plataforma.</li>
         <li>Analítica propia: 13 meses. Registros técnicos del servidor: 12 meses.</li>

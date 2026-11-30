@@ -57,8 +57,9 @@ const links = computed<NavLink[]>(() => {
     }
   }
 
-  // Pases por partido: el club gestiona solicitudes, precios y ventas; el resto de cuentas, los que ha canjeado.
-  if (auth.isClub) items.push({ to: '/club/pases', label: 'Pases' });
+  // Pases por partido: el club gestiona solicitudes, precios y ventas; el resto de cuentas, los que ha canjeado. La
+  // taquilla (asistentes y entradas de sus partidos) es solo del club.
+  if (auth.isClub) items.push({ to: '/club/pases', label: 'Pases' }, { to: '/club/taquilla', label: 'Taquilla' });
   else if (auth.isAuthenticated) items.push({ to: '/mis-pases', label: 'Mis pases' });
 
   items.push({ to: '/equipos', label: 'Equipos' }, { to: '/liga', label: 'Liga' }, { to: '/arbitros', label: 'Árbitros' });

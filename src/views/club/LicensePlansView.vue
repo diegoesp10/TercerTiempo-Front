@@ -188,7 +188,7 @@ const faqs = computed(() => {
   return [
     {
       q: '¿Qué incluye la licencia de club?',
-      a: 'Todo, para el club: el primer equipo y todos sus filiales (el B, el C…), con actas internas, datos del equipo, lesiones, vídeos, previas y comparador. El club trabaja directamente como su cuerpo técnico, sin necesidad de técnicos con cuenta.',
+      a: 'El primer equipo y todos sus filiales (el B, el C…), con actas internas, datos del equipo, lesiones, vídeos, previas y comparador. La cuenta del club lleva la taquilla de los partidos, los pases y los nombramientos y lo consulta todo; las plantillas (fichas, agenda, convocatorias, actas internas…) las lleva su cuerpo técnico, con licencias de técnico.',
     },
     {
       q: '¿Para qué sirven las licencias de técnico?',
@@ -235,8 +235,9 @@ const faqs = computed(() => {
       <p class="eyebrow">Precios</p>
       <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Paga por el club y añade técnicos cuando los necesites</h1>
       <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-500 sm:text-base">
-        La licencia de club cubre el primer equipo y todos sus filiales con todas las herramientas, y el club puede hacerlo todo
-        él solo. Si quieres que tu cuerpo técnico tenga su propia cuenta, añade licencias de técnico: mes a mes o una vez al año.
+        La licencia de club cubre el primer equipo y todos sus filiales con todas las herramientas: el club lleva la taquilla, los
+        pases y los nombramientos y lo consulta todo. Para que tu cuerpo técnico lleve las plantillas (agenda, convocatorias, actas
+        internas…), añade licencias de técnico: mes a mes o una vez al año.
       </p>
       <div v-if="catalog" class="mt-4 flex flex-wrap justify-center gap-2 text-xs font-medium text-slate-600">
         <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1"><Icon icon="star" class="h-3 w-3 text-gold" />{{ catalog.trialDays }} días de prueba con {{ staffCountLabel(catalog.trialStaffSeats) }}</span>
@@ -455,7 +456,7 @@ const faqs = computed(() => {
             <p class="text-xs text-slate-500">
               {{ money(seatPrice()) }}{{ billingIntervalSuffix[interval] }} cada una.
               <template v-if="license.staffInUse > 0">Tienes {{ staffCountLabel(license.staffInUse) }} {{ license.staffInUse === 1 ? 'nombrado' : 'nombrados' }}: no puedes bajar de ahí.</template>
-              <template v-else>Puedes contratar solo el club y añadirlas después.</template>
+              <template v-else>Puedes contratar solo el club y añadirlas después; sin técnicos, las plantillas solo se consultan.</template>
             </p>
           </div>
           <StaffSeatsStepper v-model="checkoutSeats" :min="license.staffInUse" :max="catalog.maxStaffSeats" />

@@ -165,7 +165,7 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
       <div class="min-w-0">
         <h2 class="font-semibold text-slate-900">Vídeo del partido</h2>
         <p class="mt-1 max-w-2xl text-xs text-slate-500">
-          Lo sube el club o el cuerpo técnico del equipo que grabó el partido, una vez jugado. Es privado: lo ve su
+          Lo sube el cuerpo técnico del equipo que grabó el partido, una vez jugado. Es privado: lo ve su
           plantilla y quien tenga un pase de este partido que le haya dado el club.
         </p>
       </div>

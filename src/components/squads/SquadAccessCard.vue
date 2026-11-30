@@ -8,9 +8,10 @@ import type { TrainingSummaryDto } from '@/types/api';
 import { toDateKey } from '@/utils/format';
 
 /**
- * Acceso destacado a la plantilla de un equipo: es donde trabajan el cuerpo técnico y el club, así que va lo primero
- * al entrar, con dos botones grandes (la plantilla y su agenda), lo próximo de la agenda (entrenamientos y partidos,
- * cada uno abre lo suyo) y accesos directos a partidos y actas, estadísticas y comparador.
+ * Acceso destacado a la plantilla de un equipo: es donde trabaja el cuerpo técnico, así que va lo primero al entrar,
+ * con dos botones grandes (la plantilla y su agenda), lo próximo de la agenda (entrenamientos y partidos, cada uno abre
+ * lo suyo) y accesos directos a partidos y actas, estadísticas y comparador. El club la consulta (readonly): la lleva su
+ * cuerpo técnico.
  */
 const props = defineProps<{
   squadId: string;
@@ -21,6 +22,8 @@ const props = defineProps<{
   crestUrl: string | null;
   /** Liga y temporada. */
   subtitle?: string | null;
+  /** Solo para consultar: el club ve la plantilla de sus equipos, pero la lleva su cuerpo técnico. */
+  readonly?: boolean;
 }>();
 
 const router = useRouter();
@@ -43,7 +46,7 @@ function openTraining(session: TrainingSummaryDto) {
     <div class="flex items-center gap-4">
       <TeamCrest :src="crestUrl" :name="teamName" :short-name="teamShortName" size="lg" />
       <div class="min-w-0 flex-1">
-        <p class="eyebrow">Gestión de plantilla</p>
+        <p class="eyebrow">{{ readonly ? 'Plantilla · consulta' : 'Gestión de plantilla' }}</p>
         <h2 class="min-w-0 break-words font-display text-2xl font-extrabold text-slate-900">{{ teamName }}</h2>
         <p v-if="subtitle" class="text-sm text-slate-500">{{ subtitle }}</p>
         <div v-if="$slots.badges" class="mt-2 flex flex-wrap items-center gap-2"><slot name="badges" /></div>
@@ -55,7 +58,7 @@ function openTraining(session: TrainingSummaryDto) {
     <div class="@container">
       <nav class="grid grid-cols-1 gap-3 @md:grid-cols-2" aria-label="Plantilla y agenda">
         <RouterLink :to="{ name: 'squad', params: { squadId } }" class="btn-primary justify-center py-3 text-base">
-          <Icon icon="user-group" class="mr-2 h-4 w-4" />Gestionar plantilla
+          <Icon icon="user-group" class="mr-2 h-4 w-4" />{{ readonly ? 'Ver la plantilla' : 'Gestionar plantilla' }}
         </RouterLink>
         <RouterLink :to="{ name: 'squad-trainings', params: { squadId } }" class="btn-primary justify-center py-3 text-base">
           <Icon icon="calendar-check" class="mr-2 h-4 w-4" />Agenda

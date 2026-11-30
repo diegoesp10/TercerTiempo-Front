@@ -344,7 +344,7 @@ const toggleRow = (id: string) => (openRow.value = openRow.value === id ? null :
       <p class="mt-0.5 text-xs text-warning">
         Lo que cuentan las crónicas de los partidos.
         <template v-if="canManage">No es una lesión hasta que la registras; si no fue así, descártala.</template>
-        <template v-else>No es una lesión hasta que el club o el cuerpo técnico la registran.</template>
+        <template v-else>No es una lesión hasta que el cuerpo técnico la registra.</template>
       </p>
       <ul class="mt-1 divide-y divide-warning-line">
         <li v-for="p in visibleProposals" :key="p.id" class="flex flex-wrap items-start justify-between gap-2 py-2">

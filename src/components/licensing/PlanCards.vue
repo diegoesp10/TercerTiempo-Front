@@ -26,12 +26,12 @@ const cards = computed(() => [
   {
     item: 'Club' as LicenseItem,
     title: 'Licencia de club',
-    tagline: 'El club al completo, sin técnicos',
+    tagline: 'La gestión del club y la consulta de sus plantillas',
     price: props.catalog.club,
     prefix: '',
     unit: '',
     features: clubFeatures,
-    note: 'El club hace todo lo del cuerpo técnico',
+    note: 'Las plantillas las lleva el cuerpo técnico',
     noteDetail: `Durante la prueba incluye ${props.catalog.trialStaffSeats === 1 ? '1 técnico' : `${props.catalog.trialStaffSeats} técnicos`}.`,
   },
   {

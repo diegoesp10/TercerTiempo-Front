@@ -1,19 +1,23 @@
 import type { BillingInterval, ClubLicenseDto, LicensePriceDto, LicensingCatalogDto } from '@/types/api';
 
 /**
- * Textos y cálculos de las licencias. La licencia de club cubre el primer equipo y todos sus filiales con todas las
- * funciones para el club, que hace lo mismo que su cuerpo técnico. Los técnicos con cuenta van aparte: cada licencia de
- * técnico es una plaza de la bolsa del club, que la reparte entre sus equipos. Los precios vienen de la API.
+ * Textos y cálculos de las licencias. La licencia de club cubre el primer equipo y todos sus filiales: el club gestiona
+ * taquilla, pases y nombramientos y consulta sus plantillas, que lleva su cuerpo técnico (desde el 30-11-2026). Los
+ * técnicos con cuenta van aparte: cada licencia de técnico es una plaza de la bolsa del club, que la reparte entre sus
+ * equipos. Los precios vienen de la API.
  */
 export const clubFeatures = [
   'Primer equipo y todos sus filiales con una sola licencia',
-  'El club trabaja como su cuerpo técnico: actas internas, datos del equipo, lesiones y vídeos',
+  'Taquilla de los partidos: asistentes, entradas y recaudación, para exportar',
+  'Pases por partido para quien no es de la plantilla',
+  'El club lo consulta todo: agenda, convocatorias, actas internas, lesiones y vídeos',
   'Previa de cada partido y comparador de jugadores',
   'Plantilla entera, sin límite de jugadores, con cuentas para ellos',
   'Acta en papel para imprimir',
 ];
 
 export const staffFeatures = [
+  'Llevan la plantilla: fichas, agenda, entrenamientos, convocatorias, actas internas, lesiones y vídeos',
   'Cada técnico con su propia cuenta y su acceso',
   'Para cualquier equipo del club: la bolsa se reparte como quieras',
   'Entrenador, segundo, delegado, fisio, analista…',

@@ -34,6 +34,8 @@ const route = useRoute();
 const router = useRouter();
 
 const canManage = computed(() => detail.value?.canManage ?? false);
+// El club consulta la agenda (convocatorias con sus vistos, asistencia) sin poder cambiarla.
+const canSupervise = computed(() => canManage.value || (detail.value?.canSupervise ?? false));
 const teamId = computed(() => detail.value?.summary.teamId ?? '');
 const photos = computed<Record<string, string | null>>(() => Object.fromEntries((detail.value?.players ?? []).map((p) => [p.id, p.photoUrl])));
 const positions = computed<Record<string, Position | null>>(() =>
@@ -219,12 +221,12 @@ function onCreated() {
         <p class="mb-2 text-xs text-slate-500">Entrenamientos y partidos por orden, con lo último ya realizado delante.</p>
         <p v-if="windowAgenda.loading.value && !windowAgenda.data.value" class="text-sm text-slate-500">Cargando…</p>
         <p v-else-if="next.length === 0" class="text-sm text-slate-500">Nada en las próximas semanas.</p>
-        <AgendaList v-else :items="next" :squad-id="squadId" :team-id="teamId" :can-manage="canManage" @training="openSession" />
+        <AgendaList v-else :items="next" :squad-id="squadId" :team-id="teamId" :can-manage="canSupervise" @training="openSession" />
       </section>
     </aside>
   </div>
 
-  <TrainingAttendancePanel v-if="canManage" class="mt-6" :squad-id="squadId" :photos="photos" :positions="positions" :reload-key="attendanceKey" />
+  <TrainingAttendancePanel v-if="canSupervise" class="mt-6" :squad-id="squadId" :photos="photos" :positions="positions" :reload-key="attendanceKey" />
 
   <TrainingSessionModal
     v-if="sessionMounted"

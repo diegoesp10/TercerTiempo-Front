@@ -95,7 +95,7 @@ const auth = useAuthStore();
 const isMe = computed(() => auth.playerSquad?.squadPlayerId === props.squadPlayerId);
 // Sus entrenamientos los ven el club, el cuerpo técnico y él mismo; el resto de la plantilla, no.
 const { detail: squadDetail } = useSquad();
-const showTrainings = computed(() => isMe.value || (squadDetail.value?.canManage ?? false));
+const showTrainings = computed(() => isMe.value || (squadDetail.value?.canManage ?? false) || (squadDetail.value?.canSupervise ?? false));
 // Sus lesiones (datos de salud): el club, el cuerpo técnico, él mismo y el administrador, que solo mira.
 const { isAdmin } = useViewer();
 const showInjuries = computed(() => showTrainings.value || isAdmin.value);

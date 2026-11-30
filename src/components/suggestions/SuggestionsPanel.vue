@@ -149,7 +149,7 @@ async function resolve(s: SuggestionDto, approve: boolean) {
           </table>
         </div>
 
-        <p v-if="s.status === 'Pending' && readonly" class="mt-3 text-xs text-slate-500">Pendiente: la revisan el club o el cuerpo técnico.</p>
+        <p v-if="s.status === 'Pending' && readonly" class="mt-3 text-xs text-slate-500">Pendiente: la revisa el cuerpo técnico.</p>
         <div v-else-if="s.status === 'Pending'" class="mt-3 flex flex-wrap items-end gap-2">
           <div class="min-w-56 flex-1">
             <label class="label" :for="`note-${s.id}`">Nota para el jugador <span class="font-normal text-slate-400">(opcional)</span></label>

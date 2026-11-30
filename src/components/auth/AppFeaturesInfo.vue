@@ -32,7 +32,8 @@ const sections: { icon: string; title: string; items: string[] }[] = [
     icon: 'shield-halved',
     title: 'Clubes',
     items: [
-      'Todo lo del cuerpo técnico, en todos tus equipos.',
+      'Todo lo de tus plantillas a la vista: agenda, partidos, entrenamientos, convocatorias, actas internas, lesiones y vídeos. Lo lleva tu cuerpo técnico; tú lo consultas.',
+      'La taquilla de cada partido: cuánta gente vino, cada tipo de entrada con su precio y las vendidas, lo recaudado en la temporada y un archivo para tu hoja de cálculo.',
       'Tus equipos y su cuerpo técnico, temporada a temporada.',
       'La licencia del club.',
       'Los pases de partido: abres el acta interna y el vídeo a quien tú decidas, gratis o, con la cuenta de cobro del club activa, con precio.',

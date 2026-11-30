@@ -101,8 +101,9 @@ async function act(call: () => Promise<ClubLicenseDto>) {
       <div>
         <h2 class="font-semibold text-slate-900">Licencia del club</h2>
         <p class="mt-1 max-w-2xl text-xs text-slate-500">
-          La <strong class="text-slate-700">licencia de club</strong> cubre el primer equipo y todos sus filiales, y el club puede hacerlo todo él solo. Las
-          <strong class="text-slate-700">licencias de técnico</strong> dan cuenta propia al cuerpo técnico de cualquiera de tus equipos y se añaden cuando las necesites.
+          La <strong class="text-slate-700">licencia de club</strong> cubre el primer equipo y todos sus filiales: el club lleva la taquilla, los pases y los
+          nombramientos y consulta todo lo de sus plantillas. Las <strong class="text-slate-700">licencias de técnico</strong> dan cuenta propia al cuerpo
+          técnico de cualquiera de tus equipos, que es quien lleva las plantillas, y se añaden cuando las necesites.
           Sin licencia vigente, los datos privados se conservan pero nadie de los equipos puede verlos.
         </p>
       </div>

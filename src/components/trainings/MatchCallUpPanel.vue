@@ -247,7 +247,7 @@ const filterTests: Record<Exclude<CallUpFilter, 'all'>, (e: CallUpEntryDto) => b
   pending: (e) => e.called && e.response === 'Pending',
 };
 // Mientras se modifica, la lista entera: hace falta para meter o quitar a quien sea.
-const showsFilter = computed(() => !!data.value?.canEdit && data.value.status === 'Published' && !editable.value);
+const showsFilter = computed(() => !!(data.value?.canEdit || data.value?.canSupervise) && data.value.status === 'Published' && !editable.value);
 const activeFilter = computed<CallUpFilter>(() => (showsFilter.value ? filter.value : 'all'));
 const filterOptions = computed(() => {
   const entries = data.value?.entries ?? [];
@@ -624,7 +624,7 @@ async function respond(response: CallUpResponse) {
                     <Badge v-if="e.called" :tone="callUpResponseTone[e.response]">{{ callUpResponseLabels[e.response] }}</Badge>
                     <Badge v-else-if="e.response === 'Acknowledged'" tone="slate">Enterado</Badge>
                     <Badge v-else-if="e.linked" tone="slate">No va</Badge>
-                    <span v-if="data.canEdit && e.linked" class="inline-flex w-14 shrink-0 items-center justify-end gap-1 text-xs" :title="deliveryTitle(e)">
+                    <span v-if="(data.canEdit || data.canSupervise) && e.linked" class="inline-flex w-14 shrink-0 items-center justify-end gap-1 text-xs" :title="deliveryTitle(e)">
                       <template v-if="delivery(e) === 'seen'"><Icon icon="check-double" class="h-3.5 w-3.5 text-success" aria-label="Vista" /><span class="text-success">Vista</span></template>
                       <template v-else-if="delivery(e) === 'sent'"><Icon icon="check" class="h-3.5 w-3.5 text-slate-400" aria-label="Enviada" /><span class="text-slate-400">Enviada</span></template>
                     </span>
@@ -707,7 +707,7 @@ async function respond(response: CallUpResponse) {
             <p v-if="warned.length" class="mt-1 text-xs font-medium text-warning">{{ warned.length === 1 ? '1 jugador apercibido' : `${warned.length} jugadores apercibidos` }}.</p>
           </section>
 
-          <section v-if="data.status === 'Published' && data.canEdit" class="card text-sm">
+          <section v-if="data.status === 'Published' && (data.canEdit || data.canSupervise)" class="card text-sm">
             <h3 class="mb-2 font-semibold text-slate-900">Entrega</h3>
             <ul class="space-y-1">
               <li class="flex justify-between gap-2"><span class="text-slate-600"><Icon icon="check" class="mr-1.5 h-3 w-3 text-slate-400" />Enviada</span><strong class="tabular-nums text-slate-700">{{ data.counts.sent }}</strong></li>

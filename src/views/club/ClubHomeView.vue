@@ -48,7 +48,7 @@ async function act(fn: () => Promise<string | void>) {
   }
 }
 
-// El club hace todo lo que hace su cuerpo técnico: no necesita a un técnico para abrir la plantilla de su equipo.
+// El club abre la plantilla de su equipo en la temporada para que su cuerpo técnico trabaje en ella; él la consulta.
 function openSquad(teamId: string) {
   void act(async () => {
     const { squadId } = await api.clubs.openSquad(teamId);
@@ -167,7 +167,7 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
 </script>
 
 <template>
-  <PageHeader :title="club?.name ?? auth.displayName" subtitle="Equipos del club y nombramientos de sus técnicos por temporada.">
+  <PageHeader :title="club?.name ?? auth.displayName" subtitle="Gestión del club: taquilla, pases, equipos, licencias y nombramientos de sus técnicos. Las plantillas las lleva su cuerpo técnico; tú las consultas.">
     <template #actions>
       <DashboardSearch />
       <RouterLink to="/ajustes" title="Cambiar el escudo en Ajustes" class="inline-flex size-14 shrink-0 items-center justify-center rounded-full leading-none ring-offset-2 ring-offset-canvas transition-shadow hover:ring-2 hover:ring-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
@@ -183,7 +183,29 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
     <Alert v-if="actionError" kind="error" class="mb-4">{{ actionError }}</Alert>
     <Alert v-if="notice" kind="success" class="mb-4">{{ notice }}</Alert>
 
-    <!-- Lo primero al entrar: la plantilla de cada equipo, que es donde se trabaja -->
+    <!-- Lo primero al entrar: lo que gestiona el club. Cuatro accesos que se apilan si la tarjeta no es ancha (@container). -->
+    <section class="card mb-6" aria-labelledby="club-management">
+      <h2 id="club-management" class="font-semibold text-slate-900">Gestión del club</h2>
+      <p class="mt-1 text-xs text-slate-500">La agenda, los partidos, los entrenamientos y las convocatorias los prepara tu cuerpo técnico: tú los consultas desde la plantilla de cada equipo.</p>
+      <div class="@container mt-3">
+        <nav class="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-4" aria-label="Gestión del club">
+          <RouterLink :to="{ name: 'club-attendance' }" class="btn-primary justify-center py-2.5">
+            <Icon icon="ticket" class="mr-1.5 h-3.5 w-3.5" />Taquilla
+          </RouterLink>
+          <RouterLink :to="{ name: 'club-passes' }" class="btn-secondary justify-center py-2.5">
+            <Icon icon="key" class="mr-1.5 h-3.5 w-3.5" />Pases
+          </RouterLink>
+          <RouterLink :to="{ name: 'licenses' }" class="btn-secondary justify-center py-2.5">
+            <Icon icon="credit-card" class="mr-1.5 h-3.5 w-3.5" />Licencias
+          </RouterLink>
+          <a href="#nombrar-tecnico" class="btn-secondary justify-center py-2.5">
+            <Icon icon="user-check" class="mr-1.5 h-3.5 w-3.5" />Nombrar técnicos
+          </a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- La plantilla de cada equipo: la lleva su cuerpo técnico; el club la consulta -->
     <div v-if="club.teams.length > 0" class="mb-6 grid gap-4" :class="club.teams.length > 1 ? 'lg:grid-cols-2' : ''">
       <template v-for="team in club.teams" :key="`access-${team.teamId}`">
         <SquadAccessCard
@@ -194,6 +216,7 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
           :team-short-name="team.teamShortName"
           :crest-url="team.teamCrestUrl"
           :subtitle="team.competitionName ? `${team.competitionName} · ${team.seasonLabel}` : null"
+          readonly
         >
           <template #badges>
             <Badge :tone="licenseStatusTone[team.license]">Licencia {{ licenseStatusLabels[team.license].toLowerCase() }}</Badge>
@@ -203,11 +226,11 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
         <article v-else class="card flex flex-wrap items-center gap-4">
           <TeamCrest :src="team.teamCrestUrl" :name="team.teamName" :short-name="team.teamShortName" size="lg" />
           <div class="min-w-0 flex-1">
-            <p class="eyebrow">Gestión de plantilla</p>
+            <p class="eyebrow">Plantilla</p>
             <h2 class="min-w-0 break-words text-lg font-semibold text-slate-900">{{ team.teamName }}</h2>
             <p class="text-sm text-slate-500">
-              Todavía no tiene plantilla esta temporada. Ábrela para trabajar en ella como su cuerpo técnico (actas internas,
-              vídeos, lesiones y previas); los técnicos que nombres entrarán en la misma.
+              Todavía no tiene plantilla esta temporada. Ábrela para que tu cuerpo técnico trabaje en ella (fichas, agenda,
+              convocatorias, actas internas, vídeos y lesiones); los técnicos que nombres entrarán en la misma y tú la consultarás.
             </p>
           </div>
           <button type="button" class="btn-primary" v-busy="busy" :disabled="busy || !team.seasonId" @click="openSquad(team.teamId)">
@@ -276,7 +299,7 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <!-- Nuevo nombramiento -->
-      <section class="card self-start">
+      <section id="nombrar-tecnico" class="card scroll-mt-24 self-start">
         <h2 class="font-semibold text-slate-900">Nombrar a un técnico</h2>
         <p class="mt-1 text-xs text-slate-500">
           Obtendrás un código de acceso para entregarle. Al canjearlo entra en el cuerpo técnico de la plantilla del equipo

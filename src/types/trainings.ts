@@ -214,6 +214,8 @@ export interface TrainingSessionDto {
   counts: AttendanceCountsDto;
   canEdit: boolean;
   mine: TrainingAttendanceDto | null;
+  /** Ve lo del cuerpo técnico (motivos de las faltas): el cuerpo técnico o, solo para consultar, el club. */
+  canSupervise?: boolean;
 }
 
 export interface TrainingRequest {
@@ -355,6 +357,8 @@ export interface MatchCallUpDto {
   stamp: string;
   /** Es el próximo partido del equipo que aún no ha empezado: el de la convocatoria que toca preparar. */
   isNext?: boolean;
+  /** Ve lo del cuerpo técnico (borrador, vistos, firmas): el cuerpo técnico o, solo para consultar, el club. Preparar y enviar es canEdit. */
+  canSupervise?: boolean;
 }
 
 export interface CallUpStampDto {

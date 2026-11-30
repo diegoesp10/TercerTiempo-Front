@@ -63,13 +63,13 @@ const summary = computed(() => detail.value?.summary ?? null);
 const isMyPlayerSquad = computed(() => auth.playerSquad?.squadId === props.squadId);
 
 const { isAdmin } = useViewer();
-// Agenda (entrenamientos y partidos con su convocatoria): lo interno de la plantilla (club, cuerpo técnico y sus
-// jugadores; el administrador mira).
+// Agenda (entrenamientos y partidos con su convocatoria): lo interno de la plantilla (cuerpo técnico y sus jugadores;
+// el club y el administrador la consultan).
 const tabs = computed<TabItem[]>(() =>
   [
     { name: 'squad', label: 'Plantilla' },
     { name: 'squad-matches', label: 'Partidos y actas' },
-    ...(detail.value?.canManage || isMyPlayerSquad.value || isAdmin.value ? [{ name: 'squad-trainings', label: 'Agenda' }] : []),
+    ...(detail.value?.canSupervise || detail.value?.canManage || isMyPlayerSquad.value || isAdmin.value ? [{ name: 'squad-trainings', label: 'Agenda' }] : []),
     { name: 'squad-stats', label: 'Estadísticas' },
     { name: 'squad-compare', label: 'Comparador' },
   ].map((tab) => ({ key: tab.name, label: tab.label, to: { name: tab.name, params: { squadId: props.squadId } } })),
@@ -110,7 +110,7 @@ const activeTab = computed(() => String(route.name ?? ''));
       <div class="flex flex-wrap items-center gap-2">
         <Badge :tone="summary.visibility === 'Public' ? 'green' : 'slate'">Plantilla {{ visibilityLabels[summary.visibility].toLowerCase() }}</Badge>
         <Badge v-if="summary.myRole" tone="blue">{{ staffRoleLabels[summary.myRole] }}</Badge>
-        <Badge v-else-if="auth.isClub && detail?.canManage" tone="blue" title="El club hace todo lo que hace su cuerpo técnico">Tu club</Badge>
+        <Badge v-else-if="auth.isClub && detail?.canSupervise" tone="blue" title="El club consulta todo lo de la plantilla; la lleva su cuerpo técnico">Tu club · consulta</Badge>
         <Badge v-else-if="isMyPlayerSquad" tone="green">Tu plantilla</Badge>
         <span class="text-xs text-slate-500">{{ summary.playersCount }} jugadores · {{ summary.staffCount }} en el staff</span>
       </div>

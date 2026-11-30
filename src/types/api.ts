@@ -1039,6 +1039,8 @@ export interface SquadDetailDto {
   leftPlayers?: SquadPlayerDto[];
   /** A cuántos se convoca siempre; null: se pregunta en cada convocatoria. */
   callUpSize?: number | null;
+  /** Quien mira ve todo lo del cuerpo técnico (agenda, convocatorias, lesiones, notas): el cuerpo técnico o, solo para consultar, el club. Cambiar algo es canManage. */
+  canSupervise?: boolean;
 }
 
 export interface SquadPlayerRequest {

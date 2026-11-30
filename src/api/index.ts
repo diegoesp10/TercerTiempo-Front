@@ -140,6 +140,7 @@ import type {
   MyTrainingAttendanceDto,
   SquadTrainingAttendanceDto,
 } from '@/types/trainings';
+import type { ClubAttendanceDto, MatchAttendanceDto, MatchAttendanceRequest } from '@/types/attendance';
 
 /** «?a=1&b=2» con los valores que haya (vacío si no hay ninguno). */
 function qs(params: Record<string, string | null | undefined>): string {
@@ -561,6 +562,17 @@ export const api = {
     startPayoutAccount: () => http<PayoutOnboardingDto>('/api/clubs/me/payouts/account', { method: 'POST' }),
     /** «Cobrar»: todo el saldo a la cuenta de cobro del club. */
     requestPayout: () => http<ClubPayoutsDto>('/api/clubs/me/payouts', { method: 'POST' }),
+  },
+  /** Taquilla del club: asistentes y entradas de los partidos de sus equipos. Solo la cuenta de club. */
+  attendance: {
+    get: (teamId?: string | null) => http<ClubAttendanceDto>(`/api/clubs/me/attendance${qs({ teamId })}`),
+    record: (matchId: string, body: MatchAttendanceRequest) =>
+      http<MatchAttendanceDto>(`/api/clubs/me/attendance/matches/${matchId}`, { method: 'PUT', body }),
+    remove: (matchId: string, teamId: string) =>
+      http<MatchAttendanceDto>(`/api/clubs/me/attendance/matches/${matchId}${qs({ teamId })}`, { method: 'DELETE' }),
+    /** CSV para Excel (punto y coma, coma decimal): un renglón por tipo de entrada y el total al final. */
+    export: (teamId?: string | null, homeOnly = false) =>
+      httpBlob(`/api/clubs/me/attendance/export${qs({ teamId, homeOnly: homeOnly ? 'true' : null })}`),
   },
   stats: {
     // Previsor de resultados: público, va sin token.
