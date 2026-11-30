@@ -19,7 +19,8 @@ import Spinner from '@/components/ui/Spinner.vue';
 import { useSort } from '@/composables/useSort';
 import type { AdminAuthResponse, AdminMfaChallenge, JobDto, JobRunDto, JobsOverviewDto, ScrapeRequestDto, ScrapeSourceDto } from '@/types/api';
 import { formatKickoff } from '@/utils/format';
-import { pauseLabels, pauseText, runDuration as duration, runStatusLabels as statusLabels, runStatusTone as statusTone, scheduleText as interval, until } from '@/components/admin/jobs';
+import { pauseLabels, pauseText, pendingReview, runDuration as duration, runStatusLabels as statusLabels, runTone, scheduleText as interval, until } from '@/components/admin/jobs';
+import JobRunErrors from '@/components/admin/JobRunErrors.vue';
 import AnalyticsPanel from '@/components/admin/AnalyticsPanel.vue';
 import LiveDownloadsPanel from '@/components/admin/LiveDownloadsPanel.vue';
 import PresencePanel from '@/components/admin/PresencePanel.vue';
@@ -77,11 +78,19 @@ const error = ref<string | null>(null);
 const provider = ref<string | null>(null);
 const launching = ref<string | null>(null);
 const launchMessage = ref<string | null>(null);
+const markingAll = ref(false);
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 const anyRunning = computed(() => data.value?.jobs.some((j) => j.running) ?? false);
 const jobTitles = computed(() => new Map((data.value?.jobs ?? []).map((j) => [j.name, j.title])));
 const runsById = computed(() => new Map((data.value?.runs ?? []).map((r) => [r.id, r])));
+
+/** Ejecuciones con errores (o fallidas) sin marcar como vistas ni solucionadas: las de la lista y la última de cada trabajo. */
+const pendingRuns = computed(() => {
+  const all = new Map((data.value?.runs ?? []).map((r) => [r.id, r]));
+  for (const job of data.value?.jobs ?? []) if (job.lastRun) all.set(job.lastRun.id, job.lastRun);
+  return [...all.values()].filter(pendingReview);
+});
 
 /** Los datos reales (ligas, partidos, actas oficiales) los descarga un solo entorno a la vez y los demás los copian. */
 const ingester = computed(() => {
@@ -191,6 +200,25 @@ async function launch(job: JobDto) {
   }
 }
 
+const reload = () => load(true);
+
+async function markAllSeen() {
+  if (!session.value || !pendingRuns.value.length) return;
+  markingAll.value = true;
+  try {
+    await adminApi.reviewRuns(session.value.token, pendingRuns.value.slice(0, 200).map((r) => r.id), 'seen');
+    await load(true);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+      logout('La sesión de administrador ha caducado. Vuelve a entrar.');
+      return;
+    }
+    error.value = errorMessage(e);
+  } finally {
+    markingAll.value = false;
+  }
+}
+
 function watchLive(job: string) {
   tab.value = 'live';
   focus.value = job;
@@ -226,7 +254,7 @@ const usage = (used: number | null, max: number | null) => (used === null || !ma
 function origin(request: ScrapeRequestDto) {
   if (!request.jobRunId) return 'Bajo demanda';
   const run = runsById.value.get(request.jobRunId);
-  if (!run) return 'Ejecución antigua';
+  if (!run) return 'Ejecución antigua o borrada';
   return `${jobTitles.value.get(run.job) ?? run.job}${run.manual ? ' (a mano)' : ''}`;
 }
 
@@ -405,16 +433,19 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
                 <dd class="text-right text-slate-800">{{ job.lastRun.scope }}</dd>
               </template>
               <dt class="text-slate-500">Resultado</dt>
-              <dd class="text-right"><Badge :tone="statusTone[job.lastRun.status]">{{ statusLabels[job.lastRun.status] }}</Badge> <span class="text-xs text-slate-500">{{ job.lastRun.requests }} llamadas{{ job.lastRun.manual ? ' · a mano' : '' }}{{ job.realData && job.lastRun.environment ? ` · ${job.lastRun.environment}` : '' }}</span></dd>
+              <dd class="text-right"><Badge :tone="runTone(job.lastRun)">{{ statusLabels[job.lastRun.status] }}</Badge> <span class="text-xs text-slate-500">{{ job.lastRun.requests }} llamadas{{ job.lastRun.manual ? ' · a mano' : '' }}{{ job.realData && job.lastRun.environment ? ` · ${job.lastRun.environment}` : '' }}</span></dd>
             </template>
           </dl>
           <p v-if="job.lastRun?.summary" class="mt-2 text-xs text-slate-600">{{ job.lastRun.summary }}</p>
-          <details v-if="job.lastRun?.errors.length" class="mt-2 text-xs">
-            <summary class="cursor-pointer text-warning">{{ job.lastRun.errors.length }} {{ job.lastRun.errors.length === 1 ? 'error' : 'errores' }}</summary>
-            <ul class="mt-1 max-h-40 space-y-1 overflow-y-auto text-slate-600">
-              <li v-for="(message, i) in job.lastRun.errors" :key="i" class="break-words">{{ message }}</li>
-            </ul>
-          </details>
+          <JobRunErrors
+            v-if="job.lastRun"
+            :run="job.lastRun"
+            :title="job.title"
+            :token="session.token"
+            :reload="reload"
+            class="mt-2"
+            @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')"
+          />
 
           <FootballSyncPanel
             v-if="job.name === 'football-data'"
@@ -496,7 +527,19 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
       </section>
 
       <section class="card">
-        <h2 class="mb-3 font-semibold text-slate-900">Ejecuciones</h2>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div class="min-w-0">
+            <h2 class="font-semibold text-slate-900">Ejecuciones</h2>
+            <p v-if="pendingRuns.length" class="text-xs text-slate-500">
+              {{ pendingRuns.length === 1 ? 'Una ejecución' : `${pendingRuns.length} ejecuciones` }} con errores sin revisar: ábrelos para
+              marcarlos como vistos o solucionados, o para borrar la ejecución.
+            </p>
+            <p v-else class="text-xs text-slate-500">Ningún error sin revisar.</p>
+          </div>
+          <button v-if="pendingRuns.length" type="button" class="btn-secondary btn-sm" v-busy="markingAll" :disabled="markingAll" @click="markAllSeen">
+            <Icon icon="eye" class="h-3 w-3" /> {{ pendingRuns.length === 1 ? 'Marcar la pendiente como vista' : `Marcar las ${pendingRuns.length} como vistas` }}
+          </button>
+        </div>
         <p v-if="!data.runs.length" class="text-sm text-slate-500">Todavía no hay ejecuciones guardadas.</p>
         <!-- Unas 15 ejecuciones a la vista (el resumen ocupa como mucho dos líneas; entero, al pasar el ratón); el resto, con
              scroll y la cabecera fija, como en «Últimas llamadas». -->
@@ -516,12 +559,20 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
               <tr v-for="run in sortedRuns" :key="run.id">
                 <td class="px-3 py-2 whitespace-nowrap text-slate-700">{{ formatKickoff(run.startedAt) }}</td>
                 <td class="px-3 py-2 whitespace-nowrap">{{ jobTitles.get(run.job) ?? run.job }}<span class="text-xs text-slate-500"> · {{ run.manual ? 'a mano' : 'automática' }}{{ run.environment ? ` · ${run.environment}` : '' }}</span></td>
-                <td class="px-3 py-2"><Badge :tone="statusTone[run.status]">{{ statusLabels[run.status] }}</Badge></td>
+                <td class="px-3 py-2"><Badge :tone="runTone(run)">{{ statusLabels[run.status] }}</Badge></td>
                 <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">{{ duration(run) }}</td>
                 <td class="px-3 py-2 text-right tabular-nums">{{ run.requests }}</td>
                 <td class="min-w-80 max-w-xl px-3 py-2 text-xs text-slate-600">
                   <span v-if="run.scope" class="block break-words font-medium text-slate-700">{{ run.scope }}</span>
-                  <span class="block break-words">{{ run.summary ?? '—' }}<span v-if="run.errors.length" class="text-warning"> · {{ run.errors.length }} {{ run.errors.length === 1 ? 'error' : 'errores' }}</span></span>
+                  <span class="block break-words">{{ run.summary ?? '—' }}</span>
+                  <JobRunErrors
+                    :run="run"
+                    :title="jobTitles.get(run.job) ?? run.job"
+                    :token="session.token"
+                    :reload="reload"
+                    class="mt-1"
+                    @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')"
+                  />
                 </td>
               </tr>
             </tbody>

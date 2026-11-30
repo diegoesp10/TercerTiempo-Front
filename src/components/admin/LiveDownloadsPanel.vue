@@ -10,7 +10,8 @@ import TeamCrest from '@/components/teams/TeamCrest.vue';
 import { confirmDialog } from '@/composables/useConfirm';
 import type { JobEventTone, JobLiveDto, LiveDownloadsDto, SheetDownloadStatus, SheetQueueItemDto, SyncEventDto, SyncLeagueDto } from '@/types/api';
 import { formatKickoff, formatTime } from '@/utils/format';
-import { jobIcons, jobState, runDuration, runStatusLabels, runStatusTone, scheduleText } from '@/components/admin/jobs';
+import { jobIcons, jobState, runDuration, runStatusLabels, runTone, scheduleText } from '@/components/admin/jobs';
+import JobRunErrors from '@/components/admin/JobRunErrors.vue';
 
 /**
  * Descargas en directo: todos los trabajos en segundo plano de un vistazo y, en detalle, lo que va trayendo la
@@ -619,14 +620,18 @@ defineExpose({ load });
           </div>
           <div v-else-if="live.job.lastRun" class="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-xs">
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
-              <Badge :tone="runStatusTone[live.job.lastRun.status]">{{ runStatusLabels[live.job.lastRun.status] }}</Badge>
+              <Badge :tone="runTone(live.job.lastRun)">{{ runStatusLabels[live.job.lastRun.status] }}</Badge>
               <span>Última: {{ formatKickoff(live.job.lastRun.startedAt) }} · {{ runDuration(live.job.lastRun) }} · {{ live.job.lastRun.requests }} llamadas{{ live.job.lastRun.manual ? ' · a mano' : '' }}</span>
             </p>
             <p v-if="live.job.lastRun.summary" class="mt-1 text-slate-700">{{ live.job.lastRun.summary }}</p>
-            <details v-if="live.job.lastRun.errors.length" class="mt-1">
-              <summary class="cursor-pointer text-warning">{{ live.job.lastRun.errors.length }} {{ live.job.lastRun.errors.length === 1 ? 'error' : 'errores' }}</summary>
-              <ul class="mt-1 max-h-32 space-y-1 overflow-y-auto text-slate-600"><li v-for="(message, i) in live.job.lastRun.errors" :key="i" class="break-words">{{ message }}</li></ul>
-            </details>
+            <JobRunErrors
+              :run="live.job.lastRun"
+              :title="live.job.title"
+              :token="token"
+              :reload="load"
+              class="mt-1"
+              @unauthorized="emit('unauthorized')"
+            />
           </div>
 
           <TransitionGroup v-if="live.feed.length" tag="ul" name="feed" class="mt-3 max-h-[24rem] divide-y divide-line overflow-y-auto pr-1">

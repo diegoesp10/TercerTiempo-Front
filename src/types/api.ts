@@ -2869,6 +2869,15 @@ export interface JobRunDto {
   scope: string | null;
   /** Entorno que la hizo (en las descargas, el que tenía el bloqueo). */
   environment?: string | null;
+  /** Qué ha hecho el administrador con sus errores (o con su fallo, si no dejó mensajes); null si siguen pendientes. */
+  errorsReview?: JobErrorsReview | null;
+  errorsReviewedAt?: string | null;
+}
+
+export type JobErrorsReview = 'seen' | 'solved';
+
+export interface JobRunsReviewedDto {
+  updated: number;
 }
 
 export type SyncScopeKind = 'CurrentRound' | 'DateRange' | 'FullSeason';

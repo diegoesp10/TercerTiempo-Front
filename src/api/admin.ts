@@ -19,6 +19,8 @@ import type {
   FootballSyncSettingsDto,
   InvitationClubDto,
   JobDto,
+  JobErrorsReview,
+  JobRunsReviewedDto,
   JobsOverviewDto,
   LicensesOverviewDto,
   LiveDownloadsDto,
@@ -53,6 +55,10 @@ export const adminApi = {
   jobs: (token: string, provider: string | null, silent = false) =>
     http<JobsOverviewDto>(`/api/admin/jobs?requests=200${provider ? `&provider=${encodeURIComponent(provider)}` : ''}`, { token, silent }),
   run: (token: string, job: string) => http<JobDto>(`/api/admin/jobs/${encodeURIComponent(job)}/run`, { method: 'POST', token }),
+  /** Errores de unas ejecuciones vistos o solucionados (null: otra vez pendientes). */
+  reviewRuns: (token: string, runIds: string[], review: JobErrorsReview | null) =>
+    http<JobRunsReviewedDto>('/api/admin/jobs/runs/review', { method: 'PUT', token, body: { runIds, review } }),
+  deleteRun: (token: string, runId: string) => http<null>(`/api/admin/jobs/runs/${encodeURIComponent(runId)}`, { method: 'DELETE', token }),
   footballSync: (token: string) => http<FootballSyncSettingsDto>('/api/admin/football-sync', { token, silent: true }),
   updateFootballSync: (token: string, body: UpdateFootballSyncRequest) =>
     http<FootballSyncSettingsDto>('/api/admin/football-sync', { method: 'PUT', token, body }),
