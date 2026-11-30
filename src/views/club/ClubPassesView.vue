@@ -16,7 +16,7 @@ import { useAlertsStore } from '@/stores/alerts';
 import { useAuthStore } from '@/stores/auth';
 import type { ClubPassPricesDto, ClubPassRequestDto, ClubPayoutsDto, MatchDto, MatchPassPriceDto, MatchPassRequestStatus, PassEarningsDto, PassSaleDto } from '@/types/api';
 import { formatKickoff, formatMoney, passContents, passPrice, passRequestStatusLabels } from '@/utils/format';
-import { bankAccount, centsToEuros, eurosToCents } from '@/components/passes/passes';
+import { bankAccount, centsToEuros, eurosToCents, freeOnlyReason } from '@/components/passes/passes';
 import ClubBalanceCard from '@/components/passes/ClubBalanceCard.vue';
 import ClubPayoutsTab from '@/components/passes/ClubPayoutsTab.vue';
 
@@ -57,25 +57,29 @@ const busy = ref<string | null>(null);
 const suggestedFor = (r: ClubPassRequestDto, sheet: boolean, video: boolean) =>
   (sheet ? r.sheetPriceCents : 0) + (video ? r.videoPriceCents : 0);
 
+// Sin la cuenta de cobro activa, el pase de una solicitud solo puede ser gratis.
+const approvePrice = (r: ClubPassRequestDto) => (freeOnly.value ? '0' : centsToEuros(suggestedFor(r, form.sheet, form.video)));
+
 function startApprove(r: ClubPassRequestDto) {
   approving.value = r.id;
   form.sheet = r.wantsSheet;
   form.video = r.wantsVideo && r.hasVideo;
   form.download = false;
   form.touched = false;
-  form.price = centsToEuros(suggestedFor(r, form.sheet, form.video));
+  form.price = approvePrice(r);
 }
 
 watch(() => [form.sheet, form.video], () => {
   if (!form.video) form.download = false;
   const r = requests.value.find((x) => x.id === approving.value);
-  if (r && !form.touched) form.price = centsToEuros(suggestedFor(r, form.sheet, form.video));
+  if (r && !form.touched) form.price = approvePrice(r);
 });
 
 const formCents = computed(() => eurosToCents(form.price));
+const formInvalid = computed(() => formCents.value === null || (!!freeOnly.value && formCents.value > 0));
 
 async function approve(r: ClubPassRequestDto) {
-  if (formCents.value === null || (!form.sheet && !form.video)) return;
+  if (formInvalid.value || formCents.value === null || (!form.sheet && !form.video)) return;
   busy.value = r.id;
   error.value = null;
   try {
@@ -138,16 +142,23 @@ const { sorted: sortedMatchRows, sortBy: sortMatchRows, state: matchRowSortState
 
 // Vacío = el precio general del club.
 const optionalCents = (text: string) => (text.trim() === '' ? null : eurosToCents(text));
+// Sin la cuenta de cobro activa, ningún precio puede pasar de 0 (los que ya hubiera se pueden dejar o poner a 0).
+const charged = (text: string) => !!freeOnly.value && (eurosToCents(text) ?? 0) > 0;
+const rowBlocked = (m: MatchPassPriceDto) => {
+  const d = rowDrafts[rowKey(m)];
+  return !!d && (charged(d.sheet) || charged(d.video));
+};
 const rowInvalid = (m: MatchPassPriceDto) => {
   const d = rowDrafts[rowKey(m)];
-  return !d || (d.sheet.trim() !== '' && eurosToCents(d.sheet) === null) || (d.video.trim() !== '' && eurosToCents(d.video) === null);
+  return !d || (d.sheet.trim() !== '' && eurosToCents(d.sheet) === null) || (d.video.trim() !== '' && eurosToCents(d.video) === null) || rowBlocked(m);
 };
 const rowChanged = (m: MatchPassPriceDto) => {
   const d = rowDrafts[rowKey(m)];
   return !!d && (optionalCents(d.sheet) !== m.sheetPriceCents || optionalCents(d.video) !== m.videoPriceCents);
 };
 
-const defaultsInvalid = computed(() => eurosToCents(defaults.sheet) === null || eurosToCents(defaults.video) === null);
+const defaultsBlocked = computed(() => charged(defaults.sheet) || charged(defaults.video));
+const defaultsInvalid = computed(() => eurosToCents(defaults.sheet) === null || eurosToCents(defaults.video) === null || defaultsBlocked.value);
 const saved = ref<string | null>(null);
 
 async function saveDefaults() {
@@ -209,6 +220,8 @@ const { sorted: sortedSales, sortBy: sortSales, state: saleSortState } = useSort
 const payouts = shallowRef<ClubPayoutsDto | null>(null);
 const payoutBusy = ref<'cobrar' | 'onboard' | null>(null);
 const payoutNotice = ref<string | null>(null);
+// Sin la cuenta de cobro activa, los pases del club solo pueden ser gratis (null: puede poner precio, o aún no se sabe).
+const freeOnly = computed(() => (payouts.value ? freeOnlyReason(payouts.value.account) : null));
 
 async function loadPayouts() {
   payouts.value = await api.passes.payouts();
@@ -351,12 +364,14 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
                 <div class="flex flex-wrap items-end gap-3">
                   <div class="w-32">
                     <label class="label" :for="`approve-price-${r.id}`">Precio (€)</label>
-                    <input :id="`approve-price-${r.id}`" v-model="form.price" type="text" inputmode="decimal" class="input tabular-nums" :class="formCents === null ? 'border-danger' : ''" @input="form.touched = true" />
+                    <input :id="`approve-price-${r.id}`" v-model="form.price" type="text" inputmode="decimal" class="input tabular-nums" :class="formInvalid ? 'border-danger' : ''" :disabled="!!freeOnly" @input="form.touched = true" />
                   </div>
-                  <button type="submit" class="btn-primary" v-busy="busy === r.id" :disabled="busy === r.id || formCents === null || (!form.sheet && !form.video)">Aprobar y generar el pase</button>
+                  <button type="submit" class="btn-primary" v-busy="busy === r.id" :disabled="busy === r.id || formInvalid || (!form.sheet && !form.video)">Aprobar y generar el pase</button>
                   <button type="button" class="btn-ghost" @click="approving = null">Cancelar</button>
                 </div>
-                <p class="text-xs text-slate-500">0 = gratis. Lo paga al canjear el código, que verá en su página de pases.</p>
+                <p class="text-xs text-slate-500">
+                  {{ freeOnly ? 'Gratis: sin la cuenta de cobro del club activa, el pase no puede tener precio.' : '0 = gratis. Lo paga al canjear el código, que verá en su página de pases.' }}
+                </p>
               </form>
             </li>
           </ul>
@@ -382,6 +397,7 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
 
       <!-- Precios -->
       <template v-else-if="tab === 'precios' && prices">
+        <Alert v-if="freeOnly" kind="warning" class="mb-4">{{ freeOnly }}</Alert>
         <section class="card">
           <h2 class="font-semibold text-slate-900">Precios por defecto</h2>
           <p class="mt-1 text-xs text-slate-500">
@@ -391,15 +407,16 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
           <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="saveDefaults">
             <div class="w-36">
               <label class="label" for="default-sheet">Acta interna (€)</label>
-              <input id="default-sheet" v-model="defaults.sheet" type="text" inputmode="decimal" class="input tabular-nums" />
+              <input id="default-sheet" v-model="defaults.sheet" type="text" inputmode="decimal" class="input tabular-nums" :class="charged(defaults.sheet) ? 'border-danger' : ''" />
             </div>
             <div class="w-36">
               <label class="label" for="default-video">Vídeo (€)</label>
-              <input id="default-video" v-model="defaults.video" type="text" inputmode="decimal" class="input tabular-nums" />
+              <input id="default-video" v-model="defaults.video" type="text" inputmode="decimal" class="input tabular-nums" :class="charged(defaults.video) ? 'border-danger' : ''" />
             </div>
             <button type="submit" class="btn-primary" v-busy="busy === 'defaults'" :disabled="busy === 'defaults' || defaultsInvalid">Guardar</button>
             <span v-if="saved === 'defaults'" class="text-xs text-success"><Icon icon="check" class="mr-1 h-3 w-3" />Guardado</span>
           </form>
+          <p v-if="defaultsBlocked" class="mt-2 text-xs text-danger">Sin la cuenta de cobro activa, el precio tiene que ser 0 (gratis).</p>
         </section>
 
         <section class="card mt-6">
@@ -431,14 +448,15 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
                     </p>
                   </td>
                   <td class="px-2 py-2">
-                    <input v-model="rowDrafts[rowKey(m)].sheet" type="text" inputmode="decimal" class="input w-24 tabular-nums" :placeholder="centsToEuros(prices.sheetPriceCents)" :disabled="!m.hasSheet" :title="m.hasSheet ? undefined : 'Sin acta interna registrada'" />
+                    <input v-model="rowDrafts[rowKey(m)].sheet" type="text" inputmode="decimal" class="input w-24 tabular-nums" :class="charged(rowDrafts[rowKey(m)].sheet) ? 'border-danger' : ''" :placeholder="centsToEuros(prices.sheetPriceCents)" :disabled="!m.hasSheet" :title="m.hasSheet ? undefined : 'Sin acta interna registrada'" />
                   </td>
                   <td class="px-2 py-2">
-                    <input v-model="rowDrafts[rowKey(m)].video" type="text" inputmode="decimal" class="input w-24 tabular-nums" :placeholder="centsToEuros(prices.videoPriceCents)" :disabled="!m.hasVideo" :title="m.hasVideo ? undefined : 'Sin vídeo subido'" />
+                    <input v-model="rowDrafts[rowKey(m)].video" type="text" inputmode="decimal" class="input w-24 tabular-nums" :class="charged(rowDrafts[rowKey(m)].video) ? 'border-danger' : ''" :placeholder="centsToEuros(prices.videoPriceCents)" :disabled="!m.hasVideo" :title="m.hasVideo ? undefined : 'Sin vídeo subido'" />
                   </td>
                   <td class="py-2 pl-2 text-right whitespace-nowrap">
-                    <button v-if="rowChanged(m)" type="button" class="btn-secondary btn-sm" v-busy="busy === rowKey(m)" :disabled="busy === rowKey(m) || rowInvalid(m)" @click="saveRow(m)">Guardar</button>
+                    <button v-if="rowChanged(m)" type="button" class="btn-secondary btn-sm" v-busy="busy === rowKey(m)" :disabled="busy === rowKey(m) || rowInvalid(m)" :title="rowBlocked(m) ? 'Sin la cuenta de cobro activa, el precio tiene que ser 0 (gratis)' : undefined" @click="saveRow(m)">Guardar</button>
                     <span v-else-if="saved === rowKey(m)" class="text-xs text-success"><Icon icon="check" class="mr-1 h-3 w-3" />Guardado</span>
+                    <span v-else-if="freeOnly" class="text-xs text-slate-400" title="Sin la cuenta de cobro activa, los pases son gratis">Gratis</span>
                     <span v-else class="text-xs text-slate-400">{{ passPrice(m.effectiveSheetPriceCents) }} / {{ passPrice(m.effectiveVideoPriceCents) }}</span>
                   </td>
                 </tr>

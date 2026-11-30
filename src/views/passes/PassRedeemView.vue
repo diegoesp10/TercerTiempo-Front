@@ -123,6 +123,10 @@ async function redeem() {
         <Alert v-else-if="preview.status === 'Redeemed'" kind="warning">Este pase ya lo ha canjeado otra cuenta. Cada código vale una sola vez.</Alert>
         <Alert v-else-if="preview.status === 'Revoked'" kind="warning">El club ha revocado este pase.</Alert>
         <Alert v-else-if="preview.status === 'Expired'" kind="warning">Este pase caducó sin canjearse. Pídele al club uno nuevo.</Alert>
+        <Alert v-else-if="preview.priceCents > 0 && !preview.clubCanCharge" kind="warning">
+          El club no puede cobrar pases ahora mismo porque su cuenta de cobro no está activa, así que este pase aún no se puede
+          canjear. Pídele que la revise o que te dé el pase gratis.
+        </Alert>
         <template v-else>
           <button type="button" class="btn-primary" v-busy="busy" :disabled="busy" @click="redeem">
             <Icon icon="ticket" class="mr-1.5 h-3.5 w-3.5" />{{ preview.priceCents > 0 ? `Pagar ${passPrice(preview.priceCents, preview.currency)} y canjear` : 'Canjear gratis' }}

@@ -2476,6 +2476,8 @@ export interface MatchPassesDto {
   hasSheet: boolean;
   hasVideo: boolean;
   openToRequests: boolean;
+  /** El club tiene activa su cuenta de cobro; sin ella, los pases solo pueden ser gratis. */
+  canCharge: boolean;
   passes: MatchPassDto[];
 }
 
@@ -2506,6 +2508,8 @@ export interface PassPreviewDto {
   mine: boolean;
   /** Es de una solicitud de otra persona: esta cuenta no puede canjearlo. */
   forSomeoneElse: boolean;
+  /** El club que lo da tiene activa su cuenta de cobro; sin ella, un pase con precio no se puede canjear todavía. */
+  clubCanCharge: boolean;
 }
 
 export interface MyPassDto {
@@ -2606,6 +2610,8 @@ export interface ClubPassPricesDto {
   currency: string;
   /** Lo que se queda el club de cada venta (el resto es de la plataforma). */
   clubSharePercent: number;
+  /** El club tiene activa su cuenta de cobro; sin ella, los precios solo pueden ser 0 (pases gratis). */
+  canCharge: boolean;
   matches: MatchPassPriceDto[];
 }
 

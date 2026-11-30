@@ -1,4 +1,4 @@
-import type { ClubPayoutStatus, PassTransactionKind, PayoutAccountStatus } from '@/types/api';
+import type { ClubPayoutStatus, PassTransactionKind, PayoutAccountDto, PayoutAccountStatus } from '@/types/api';
 import { formatMoney, type Tone } from '@/utils/format';
 
 export const payoutStatusLabels: Record<ClubPayoutStatus, string> = {
@@ -38,6 +38,17 @@ export const movementKindTone: Record<PassTransactionKind, Tone> = {
   Payout: 'blue',
   PayoutReturned: 'amber',
 };
+
+/**
+ * Por qué el club solo puede dar pases gratis ahora mismo: sin su cuenta de cobro activa, la pasarela no tendría adónde
+ * mandarle su parte. null si la cuenta está activa y puede poner precio.
+ */
+export function freeOnlyReason(account: PayoutAccountDto | null): string | null {
+  if (!account) return 'Para poner precio a los pases, da de alta la cuenta de cobro del club. Mientras tanto, los pases que deis solo pueden ser gratis.';
+  if (account.status === 'Pending') return 'La pasarela de pagos aún está revisando la cuenta de cobro del club: hasta que la active, los pases que deis solo pueden ser gratis.';
+  if (account.status === 'Restricted') return 'La pasarela de pagos necesita más datos de la cuenta de cobro del club: hasta completarlos, los pases que deis solo pueden ser gratis.';
+  return null;
+}
 
 /** «la cuenta •••• 0000»: de la cuenta bancaria solo se ven los últimos cuatro dígitos. */
 export const bankAccount = (last4: string | null) => (last4 ? `la cuenta •••• ${last4}` : 'la cuenta del club');

@@ -27,9 +27,9 @@ const arrival = computed(
 );
 
 const hint = computed(() => {
-  if (!account.value) return 'Para cobrar lo acumulado, da de alta la cuenta bancaria del club en la pasarela de pagos.';
-  if (account.value.status === 'Pending') return 'La pasarela de pagos está revisando la cuenta de cobro: podrás cobrar en cuanto la active.';
-  if (account.value.status === 'Restricted') return 'La pasarela de pagos necesita más datos de la cuenta de cobro para poder cobrar.';
+  if (!account.value) return 'Da de alta la cuenta bancaria del club en la pasarela de pagos para poner precio a los pases y cobrar lo acumulado. Hasta entonces, los pases solo pueden ser gratis.';
+  if (account.value.status === 'Pending') return 'La pasarela de pagos está revisando la cuenta de cobro: en cuanto la active, podréis poner precio a los pases y cobrar.';
+  if (account.value.status === 'Restricted') return 'La pasarela de pagos necesita más datos de la cuenta de cobro: hasta completarlos, los pases solo pueden ser gratis y no se puede cobrar.';
   if (props.data.balanceCents <= 0) return 'Cuando vendáis pases, la parte del club se va sumando aquí.';
   if (belowMinimum.value) return `Se puede cobrar a partir de ${money(props.data.minPayoutCents)}.`;
   return `Todo el saldo va de una vez a ${bankAccount(account.value.bankLast4)}.`;

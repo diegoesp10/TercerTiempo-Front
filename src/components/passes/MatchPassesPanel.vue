@@ -46,15 +46,18 @@ const busy = ref(false);
 const created = ref<MatchPassDto | null>(null);
 const copied = ref<string | null>(null);
 
+// Sin la cuenta de cobro del club activa, los pases solo pueden ser gratis.
+const canCharge = computed(() => data.value?.canCharge ?? true);
+
 // Precio por defecto: el del club para este partido según lo que incluya; se puede cambiar para este pase.
 const suggested = computed(() =>
-  data.value ? (includesSheet.value ? data.value.sheetPriceCents : 0) + (includesVideo.value ? data.value.videoPriceCents : 0) : 0,
+  data.value && canCharge.value ? (includesSheet.value ? data.value.sheetPriceCents : 0) + (includesVideo.value ? data.value.videoPriceCents : 0) : 0,
 );
-watch(suggested, (cents) => { if (!priceTouched.value) price.value = centsToEuros(cents); }, { immediate: true });
+watch(suggested, (cents) => { if (!priceTouched.value || !canCharge.value) price.value = centsToEuros(cents); }, { immediate: true });
 watch(includesVideo, (video) => { if (!video) allowsDownload.value = false; });
 
 const priceCents = computed(() => eurosToCents(price.value));
-const priceInvalid = computed(() => priceCents.value === null);
+const priceInvalid = computed(() => priceCents.value === null || (!canCharge.value && priceCents.value > 0));
 
 // Con preset, el formulario se marca según de dónde se viene y se lleva a la vista.
 const formRef = ref<HTMLFormElement | null>(null);
@@ -154,8 +157,14 @@ const statusTone: Record<MatchPassStatus, 'green' | 'amber' | 'red' | 'slate' | 
 
     <template v-else-if="data">
       <p class="mt-3 text-xs text-slate-500">
-        Precios de este partido: acta interna {{ passPrice(data.sheetPriceCents, data.currency) }} · vídeo {{ passPrice(data.videoPriceCents, data.currency) }}.
-        Se cambian en <RouterLink to="/club/pases" class="text-accent-400 hover:underline">Pases del club</RouterLink>.
+        <template v-if="data.canCharge">
+          Precios de este partido: acta interna {{ passPrice(data.sheetPriceCents, data.currency) }} · vídeo {{ passPrice(data.videoPriceCents, data.currency) }}.
+          Se cambian en <RouterLink to="/club/pases" class="text-accent-400 hover:underline">Pases del club</RouterLink>.
+        </template>
+        <template v-else>
+          Por ahora, los pases solo pueden ser gratis: el club no tiene activa su cuenta de cobro. Se da de alta en
+          <RouterLink :to="{ path: '/club/pases', query: { tab: 'cobros' } }" class="text-accent-400 hover:underline">Pases del club</RouterLink>.
+        </template>
         <template v-if="data.openToRequests"> La plantilla está abierta a solicitudes: las que lleguen las aprueba el club.</template>
         <template v-else> La plantilla es privada: nadie puede pedir acceso, solo lo tendrá quien reciba un pase.</template>
       </p>
@@ -182,7 +191,17 @@ const statusTone: Record<MatchPassStatus, 'green' | 'amber' | 'red' | 'slate' | 
         <div class="flex flex-wrap items-end gap-3">
           <div class="w-32">
             <label class="label" for="pass-price">Precio (€)</label>
-            <input id="pass-price" v-model="price" type="text" inputmode="decimal" class="input tabular-nums" :class="priceInvalid ? 'border-danger' : ''" @input="priceTouched = true" />
+            <input
+              id="pass-price"
+              v-model="price"
+              type="text"
+              inputmode="decimal"
+              class="input tabular-nums"
+              :class="priceInvalid ? 'border-danger' : ''"
+              :disabled="!canCharge"
+              :title="canCharge ? undefined : 'Sin la cuenta de cobro del club activa, el pase solo puede ser gratis'"
+              @input="priceTouched = true"
+            />
           </div>
           <div class="min-w-48 flex-1">
             <label class="label" for="pass-recipient">Para quién (nota tuya, opcional)</label>
@@ -192,7 +211,8 @@ const statusTone: Record<MatchPassStatus, 'green' | 'amber' | 'red' | 'slate' | 
             <Icon icon="ticket" class="mr-1.5 h-3.5 w-3.5" />Generar pase
           </button>
         </div>
-        <p class="text-xs text-slate-500">0 = gratis. De lo que se cobre, tu club se queda el {{ data.clubSharePercent }} % y la plataforma el {{ 100 - data.clubSharePercent }} %.</p>
+        <p v-if="data.canCharge" class="text-xs text-slate-500">0 = gratis. De lo que se cobre, tu club se queda el {{ data.clubSharePercent }} % y la plataforma el {{ 100 - data.clubSharePercent }} %.</p>
+        <p v-else class="text-xs text-slate-500">Gratis: sin la cuenta de cobro del club activa, el pase no puede tener precio.</p>
       </form>
 
       <div v-if="created" class="mt-4 rounded-lg border border-success-line bg-success-soft p-3 text-sm text-success-strong">
