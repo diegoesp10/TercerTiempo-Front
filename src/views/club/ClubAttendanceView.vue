@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api';
-import { errorMessage } from '@/api/http';
+import { ApiError, errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
@@ -23,7 +23,18 @@ const MAX_TICKET_TYPES = 10;
 const MAX_COUNT = 100_000;
 
 const auth = useAuthStore();
-const { data, loading, error } = useAsync(() => api.attendance.get(), { immediate: auth.isClub, redirectOnError: false });
+// Sin la licencia del club vigente la taquilla no se ve (lo apuntado se conserva): en vez del error, el camino a renovarla.
+const LICENSE_REQUIRED = 'attendance.license_required';
+const needsLicense = ref(false);
+const { data, loading, error } = useAsync(async () => {
+  needsLicense.value = false;
+  try {
+    return await api.attendance.get();
+  } catch (e) {
+    needsLicense.value = e instanceof ApiError && e.code === LICENSE_REQUIRED;
+    throw e;
+  }
+}, { immediate: auth.isClub, redirectOnError: false });
 const attendance = computed<ClubAttendanceDto | null>(() => data.value);
 const money = (cents: number) => formatMoney(cents, attendance.value?.currency ?? 'EUR');
 const number = (value: number) => value.toLocaleString('es-ES');
@@ -248,7 +259,11 @@ async function exportCsv() {
     <Alert v-if="!auth.isClub" kind="warning">Solo la cuenta del club lleva la taquilla de sus partidos.</Alert>
 
     <template v-else>
-      <Alert v-if="error" kind="error" class="mb-4">{{ error }}</Alert>
+      <Alert v-if="needsLicense" kind="warning" class="mb-4">
+        {{ error }}
+        <RouterLink :to="{ name: 'licenses' }" class="mt-2 block font-medium underline">Renovar la licencia del club</RouterLink>
+      </Alert>
+      <Alert v-else-if="error" kind="error" class="mb-4">{{ error }}</Alert>
       <Alert v-if="exportError" kind="error" class="mb-4">{{ exportError }}</Alert>
       <Alert v-if="notice" kind="success" class="mb-4">{{ notice }}</Alert>
       <Spinner v-if="loading && !attendance" />
