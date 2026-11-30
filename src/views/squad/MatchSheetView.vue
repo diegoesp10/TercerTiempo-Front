@@ -444,7 +444,9 @@ async function save() {
 const numericColumns = sheetStatColumns;
 
 // La fila de cada jugador cabe siempre en el ancho del acta (FitBox mide de verdad): primero la tabla con aire, luego
-// apretada (tight) y, si ni así, una ficha por jugador con sus casillas en rejilla (stacked).
+// apretada (tight) y, si ni así, una ficha por jugador con sus casillas en rejilla (stacked). FitBox da por buena una forma
+// que se pasa como mucho un píxel (redondeos de subpíxel) y el navegador saca la barra de desplazamiento por mucho menos:
+// con la tabla, la caja recorta ese píxel; con las fichas, que no se miden, se puede desplazar por si algo no cupiera.
 const fitSteps = [[], ['tight'], ['stacked']] as const;
 const thCell = 'px-1 py-2 text-center uppercase tracking-wide group-data-[tight]/sheet:px-0.5 group-data-[tight]/sheet:text-2xs group-data-[tight]/sheet:tracking-normal';
 const thNotes = thCell.replace('text-center', 'text-left');
@@ -719,7 +721,7 @@ const suggestMounted = useLazyMount(suggesting);
 
       <p v-if="!canEdit && playedRows.length === 0" class="text-sm text-slate-500">El cuerpo técnico todavía no ha registrado el acta de este partido.</p>
 
-      <FitBox v-else :steps="fitSteps" class="group/sheet overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm">
+      <FitBox v-else :steps="fitSteps" class="group/sheet overflow-x-hidden data-[stacked]:overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm">
         <table class="min-w-full text-sm group-data-[stacked]/sheet:hidden group-data-[tight]/sheet:text-xs">
           <thead class="bg-slate-50 text-xs text-slate-500">
             <tr v-if="canEdit">

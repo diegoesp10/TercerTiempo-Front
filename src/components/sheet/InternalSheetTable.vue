@@ -53,8 +53,9 @@ const starterEdge = (line: PerformanceDto) => (line.started ? 'shadow-[inset_3px
 
 // La fila de cada jugador cabe siempre en el ancho (FitBox mide de verdad): primero la tabla con aire, luego apretada
 // (tight) y, si ni así, una ficha por jugador con sus datos en rejilla (stacked). Como en el editor del acta. FitBox da por
-// buena una forma que se pasa hasta 1 px (redondeos de subpíxel): la caja lo recorta en vez de sacar una barra de
-// desplazamiento por ese píxel.
+// buena una forma que se pasa como mucho un píxel (redondeos de subpíxel) y el navegador saca la barra de desplazamiento
+// por mucho menos: con la tabla, la caja recorta ese píxel; con las fichas, que no se miden, se puede desplazar por si
+// algo no cupiera.
 const fitSteps = [[], ['tight'], ['stacked']] as const;
 const thCell = 'px-1 py-2 text-center uppercase tracking-wide group-data-[tight]/sheet:px-0.5 group-data-[tight]/sheet:text-2xs group-data-[tight]/sheet:tracking-normal';
 const tdCell = 'px-1 py-2 text-center group-data-[tight]/sheet:px-0.5';
@@ -81,7 +82,7 @@ const cardFields = [{ key: 'minutesPlayed', label: 'Min', title: 'Minutos' } as 
 
 <template>
   <div>
-    <FitBox :steps="fitSteps" class="group/sheet overflow-x-hidden rounded-xl border border-slate-200 bg-surface shadow-sm">
+    <FitBox :steps="fitSteps" class="group/sheet overflow-x-hidden data-[stacked]:overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm">
       <table class="min-w-full text-sm group-data-[stacked]/sheet:hidden group-data-[tight]/sheet:text-xs">
         <thead class="bg-slate-50 text-xs text-slate-500">
           <tr>
