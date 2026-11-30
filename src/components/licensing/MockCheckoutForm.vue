@@ -148,7 +148,7 @@ async function pay(outcome: SimulatedPaymentOutcome) {
 
     <div>
       <label class="label" for="pay-email">Correo electrónico</label>
-      <input id="pay-email" v-model="form.email" type="email" autocomplete="off" class="input" placeholder="tu@club.es" />
+      <input id="pay-email" v-model="form.email" type="email" autocomplete="off" class="input" placeholder="tu@correo.es" />
     </div>
 
     <fieldset>

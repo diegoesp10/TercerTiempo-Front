@@ -22,7 +22,9 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <strong>clubes</strong> dan de alta a sus equipos y a su cuerpo técnico, el <strong>cuerpo técnico</strong> lleva la
         plantilla (actas internas de cada partido, vídeos, lesiones, entrenamientos, asistencia y convocatorias), la plataforma
         compara el acta interna con la oficial de la federación y calcula estadísticas, y cada <strong>jugador</strong> consulta
-        sus números, sus entrenamientos y sus convocatorias. Tratamos datos de las personas que crean una cuenta y también de
+        sus números, sus entrenamientos y sus convocatorias. Los jugadores y el cuerpo técnico también pueden darse de alta
+        <strong>sin club</strong> para seguir equipos y jugadores y, el cuerpo técnico, llevar su propia biblioteca de ejercicios
+        y su planificación. Tratamos datos de las personas que crean una cuenta y también de
         personas que no la tienen: jugadores que figuran en las plantillas y en las actas, jugadores a prueba, técnicos
         nombrados por su club, y árbitros y miembros del cuerpo técnico que aparecen en las actas oficiales.
       </p>
@@ -100,7 +102,13 @@ import { dataSources, legalEntity } from '@/legal/entity';
             <td data-label="Base jurídica">Ejecución del contrato con quien lo sube; respecto de las personas que aparecen, el consentimiento o la base que haya obtenido el club. El análisis no usa reconocimiento facial: identifica a cada jugador por su dorsal y el acta oficial y, cuando no se le ve el número, por su aspecto en la imagen (la equipación y la figura), comparado solo con los momentos de ese mismo partido en los que sí se le leyó. Esa comparación se hace durante el análisis y no se guarda ni se usa para nada más.</td>
           </tr>
           <tr>
-            <td data-label="Datos"><strong>Licencias y pases</strong>: importe, fecha y referencia del pago; cuenta que canjea cada pase; del club, su saldo con los pases, cada cobro a su cuenta bancaria (importe, fecha, estado y referencia) y los cuatro últimos dígitos de esa cuenta. Los datos de la tarjeta, y los datos fiscales y el número de cuenta del club, los trata exclusivamente la pasarela de pago.</td>
+            <td data-label="Datos"><strong>Herramientas propias</strong> de las cuentas de jugador y de cuerpo técnico, con club o sin él: los equipos y los jugadores que sigue, con la nota que les pone; del cuerpo técnico, su biblioteca de ejercicios y sus sesiones planificadas (día, hora, lugar, ejercicios y notas); su licencia individual (la prueba, el plan y la renovación).</td>
+            <td data-label="Origen">El propio usuario.</td>
+            <td data-label="Finalidad">Mostrarle lo que sigue (los próximos partidos y los números públicos según las actas oficiales), darle sus herramientas de trabajo y gestionar su licencia individual. Seguir a alguien no le avisa ni le dice quién le sigue.</td>
+            <td data-label="Base jurídica">Ejecución del contrato (art. 6.1.b); respecto del jugador seguido, interés legítimo de quien le sigue en anotar su rendimiento deportivo público (art. 6.1.f). La nota debe limitarse al juego.</td>
+          </tr>
+          <tr>
+            <td data-label="Datos"><strong>Licencias y pases</strong>: importe, fecha y referencia del pago (de la licencia del club o de la individual de un jugador o de un técnico); cuenta que canjea cada pase; del club, su saldo con los pases, cada cobro a su cuenta bancaria (importe, fecha, estado y referencia) y los cuatro últimos dígitos de esa cuenta. Los datos de la tarjeta, y los datos fiscales y el número de cuenta del club, los trata exclusivamente la pasarela de pago.</td>
             <td data-label="Origen">El club o el usuario que paga; el estado de la cuenta de cobro del club y de cada cobro, la pasarela de pago.</td>
             <td data-label="Finalidad">Prestar lo contratado, repartir el importe de los pases con el club y pagarle su parte, facturar y cumplir obligaciones fiscales.</td>
             <td data-label="Base jurídica">Ejecución del contrato y obligación legal (art. 6.1.b y c).</td>
@@ -168,6 +176,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <h2>7. Quién ve qué: privacidad por defecto</h2>
       <ul>
         <li>Cada plantilla es <strong>privada</strong>: sus actas internas, notas, estadísticas, vídeos, entrenamientos, asistencia, convocatorias y lesiones solo los ven su club, su cuerpo técnico vigente y los jugadores vinculados a ella, cada uno en lo que le corresponde.</li>
+        <li>Las cuentas <strong>sin club</strong> no ven nada interno de ninguna plantilla (actas internas, vídeos, entrenamientos, convocatorias ni lesiones) salvo con un pase; de lo que siguen, solo ven lo público. Las notas del seguimiento, la biblioteca de ejercicios y la planificación propias solo las ve quien las crea: ni el equipo o el jugador seguido, ni su club, ni el club en el que entre después.</li>
         <li>Las <strong>posibles lesiones</strong> de las crónicas solo las ven el club y el cuerpo técnico de la plantilla del jugador (el administrador de la plataforma, sin poder tocarlas); ni el jugador ni sus compañeros las ven mientras nadie las registra. Registrada (o enlazada con la lesión que el jugador ya tenía abierta), es una lesión más.</li>
         <li>Una lesión que dice <strong>dónde fue</strong> sale como registrada en los sucesos del acta de ese partido o, si fue en un entrenamiento, en esa sesión («Se lesionó aquí»), solo para quien puede ver esa lesión: el club, su cuerpo técnico y el propio jugador.</li>
         <li>Los <strong>datos de salud</strong> (el detalle de la lesión y sus documentos médicos) solo los ven el club, su cuerpo técnico y el propio jugador; sus compañeros solo ven que está lesionado. Los documentos médicos se guardan fuera de cualquier carpeta pública y solo se entregan, sin copias en caché, a quien puede abrirlos.</li>
@@ -231,6 +240,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Posibles lesiones de las crónicas: la frase y el enlace que se leen de la crónica se borran a los 60 días; la posible lesión que nadie registra, también a los 60 días (antes, si la crónica deja de contarlo), y la registrada se queda con su lesión mientras esta exista (si se borra la lesión, o si la lesión pasa a decir que fue en otro sitio, queda descartada y se borra con las demás).</li>
         <li>Vídeos y su análisis: hasta que los elimine quien los subió o se cierre la plantilla.</li>
         <li>Notas a los árbitros: mientras la temporada esté disponible en la plataforma.</li>
+        <li>Seguimientos con sus notas, biblioteca de ejercicios y sesiones planificadas propias: mientras exista la cuenta, también con la licencia individual caducada (para cuando la renueve o entre en un club); quien los crea los cambia o los borra cuando quiera, y se borran con la cuenta. Si su club retira de la plantilla publicada a un jugador seguido, deja de mostrarse y solo queda la nota de quien le sigue, hasta que la borre o deje de seguirle.</li>
         <li>Taquilla de los partidos: mientras exista la cuenta del club (también con la licencia caducada, para cuando la renueve), que la corrige o la borra cuando quiera.</li>
         <li>Datos de compras, y los movimientos del saldo de cada club con sus cobros: los exigidos por la normativa fiscal y contable (en general, 4 a 6 años).</li>
         <li>Datos deportivos de fuentes públicas: mientras se mantengan publicados y la temporada esté disponible en la plataforma.</li>

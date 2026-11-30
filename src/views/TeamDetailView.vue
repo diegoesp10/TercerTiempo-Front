@@ -27,6 +27,7 @@ import { useViewer } from '@/composables/useViewer';
 import { levelLabel, matchDisplayStatus, nextMatchOf, positionLabels, visibilityLabels } from '@/utils/format';
 import type { MatchDto, RosterEntryDto, TeamProfileDto } from '@/types/api';
 import NextMatchCard from '@/components/matches/NextMatchCard.vue';
+import FollowButton from '@/components/personal/FollowButton.vue';
 import { httpUrl } from '@/utils/links';
 
 const props = defineProps<{ teamId: string }>();
@@ -161,6 +162,7 @@ async function linkToClub() {
         <button v-else-if="auth.isClub" type="button" class="btn-primary" v-busy="linking" :disabled="linking" @click="linkToClub">
           {{ linking ? 'Vinculando…' : 'Vincular a mi club' }}
         </button>
+        <FollowButton v-if="!data.squad?.isMine" kind="Team" :team-id="teamId" :name="data.name" />
       </template>
     </PageHeader>
 

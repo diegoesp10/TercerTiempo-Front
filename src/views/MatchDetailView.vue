@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api';
 import { errorMessage } from '@/api/http';
@@ -20,6 +20,7 @@ import { useGroupByPosition } from '@/composables/usePositionGrouping';
 import { useSort, type SortValue } from '@/composables/useSort';
 import { useAuthStore } from '@/stores/auth';
 import { useViewer } from '@/composables/useViewer';
+import { useAccountLicense } from '@/composables/useAccountLicense';
 import { opponentOf } from '@/utils/crests';
 import { awaitingResultHint, formatKickoff, matchDisplayLabels, matchDisplayStatus, opponentLabel, passPrice, visibilityLabels } from '@/utils/format';
 import type { MatchSquadSheetDto, PerformanceDto } from '@/types/api';
@@ -27,12 +28,20 @@ import TeamName from '@/components/teams/TeamName.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 
 const props = defineProps<{ matchId: string }>();
+// La previa (lo jugado antes del partido) solo se descarga si se abre.
+const MatchPreview = defineAsyncComponent(() => import('@/components/matches/MatchPreview.vue'));
 
 const auth = useAuthStore();
 const { signedIn } = useViewer();
 const route = useRoute();
 const router = useRouter();
 const { data, loading, error, run } = useAsync(() => api.matches.get(props.matchId), { revalidate: true });
+
+// El técnico con licencia (la de su club o la individual) ve la previa de cualquier partido; la de los suyos ya la
+// tiene en la vista de su equipo. Abierta de entrada si el partido está por jugar.
+const accountLicense = useAccountLicense();
+const previewChoice = ref<boolean | null>(null);
+const showPreview = computed(() => previewChoice.value ?? data.value?.match.status !== 'Played');
 
 // Solicitud de acceso a lo interno de un partido (acta interna y vídeo) de una plantilla abierta a solicitudes.
 const requesting = ref<{ sheet: MatchSquadSheetDto; video: boolean } | null>(null);
@@ -141,6 +150,23 @@ const fromVideo = (sheet: MatchSquadSheetDto) => sheet.entries.some((e) => e.act
     <div class="mt-6">
       <OfficialSheetPanel :match-id="data.match.id" :match="data.match" :highlight-team-id="data.managedTeamId" />
     </div>
+
+    <section v-if="auth.isCoach && !data.managedSquadId" class="mt-6">
+      <template v-if="accountLicense.accountLicensed.value">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="flex items-center gap-2 text-lg font-semibold text-slate-900"><Icon icon="chart-line" class="h-4 w-4 text-brand-500" />Previa del partido</h2>
+          <button type="button" class="btn-ghost btn-sm" :aria-expanded="showPreview" @click="previewChoice = !showPreview">
+            {{ showPreview ? 'Ocultar' : 'Ver la previa' }}<Icon icon="chevron-down" class="ml-1 h-3 w-3 transition" :class="showPreview ? 'rotate-180' : ''" />
+          </button>
+        </div>
+        <MatchPreview v-if="showPreview" :match-id="data.match.id" />
+        <p v-else class="text-sm text-slate-500">Probabilidades, forma de los dos equipos, precedentes y jugadores en forma, con lo jugado antes del partido.</p>
+      </template>
+      <p v-else-if="accountLicense.locked.value" class="card text-sm text-slate-600">
+        <Icon icon="lock" class="mr-1.5 h-3.5 w-3.5 text-warning" />La previa de cualquier partido (forma, precedentes y jugadores en forma) va con tu licencia de entrenador.
+        <RouterLink :to="{ name: 'licenses' }" class="font-medium text-accent-400 hover:underline">Ver mi licencia</RouterLink>
+      </p>
+    </section>
 
     <!-- El equipo arbitral y las notas de los dos equipos son públicos; se puntúa desde la vista del cuerpo técnico. -->
     <div v-if="data.match.status === 'Played'" class="mt-6">

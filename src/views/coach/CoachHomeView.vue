@@ -11,6 +11,7 @@ import { appointmentStatusLabels, appointmentStatusTone, formatDate, staffRoleLa
 import TeamName from '@/components/teams/TeamName.vue';
 import DashboardSearch from '@/components/search/DashboardSearch.vue';
 import RefereesDashboardCard from '@/components/referees/RefereesDashboardCard.vue';
+import OwnToolsPanel from '@/components/personal/OwnToolsPanel.vue';
 
 const auth = useAuthStore();
 
@@ -23,7 +24,10 @@ const pastAppointments = computed(() => appointments.value.filter((a) => a.statu
 </script>
 
 <template>
-  <PageHeader :title="`Hola, ${auth.displayName}`" subtitle="Plantillas en las que formas parte del cuerpo técnico esta temporada.">
+  <PageHeader
+    :title="`Hola, ${auth.displayName}`"
+    :subtitle="squads.length ? 'Plantillas en las que formas parte del cuerpo técnico esta temporada.' : 'Trabajas por tu cuenta, sin club: tu seguimiento, tu biblioteca y tu planificación.'"
+  >
     <template #actions>
       <DashboardSearch />
     </template>
@@ -33,14 +37,8 @@ const pastAppointments = computed(() => appointments.value.filter((a) => a.statu
   <Alert v-else-if="error" kind="error">{{ error }}</Alert>
 
   <template v-else>
-    <div v-if="squads.length === 0" class="card">
-      <h2 class="font-semibold text-slate-900">No tienes ningún nombramiento vigente</h2>
-      <p class="mt-3 text-sm text-slate-600">
-        Tu club te nombra para un equipo y una temporada y te entrega un <strong>código de acceso</strong>. Al
-        <RouterLink to="/codigo-acceso" class="font-medium text-accent-400 hover:underline">canjearlo</RouterLink>
-        entras en el cuerpo técnico de la plantilla y puedes registrar sus actas hasta que el nombramiento caduque.
-      </p>
-    </div>
+    <!-- Sin ningún nombramiento vigente trabaja por su cuenta: su licencia, lo que sigue, sus sesiones y cómo entrar en un club. -->
+    <OwnToolsPanel v-if="squads.length === 0" />
 
     <!-- Lo primero al entrar: la plantilla, que es donde trabaja el cuerpo técnico -->
     <div v-else class="grid gap-4" :class="squads.length > 1 ? 'lg:grid-cols-2' : ''">

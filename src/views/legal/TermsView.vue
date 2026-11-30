@@ -26,6 +26,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li><strong>Para clubes</strong>: sus equipos y su cuerpo técnico temporada a temporada, la licencia del club, los pases de partido (apartado 7), la taquilla de sus partidos y la consulta de todo lo de sus plantillas, que lleva su cuerpo técnico.</li>
         <li><strong>Para el cuerpo técnico</strong>: la plantilla con fichas, fotos y jugadores a prueba; el acta interna de cada partido con una nota calculada; el vídeo del partido y su análisis automático; estadísticas y comparador; las lesiones con sus documentos médicos; entrenamientos con ejercicios y asistencia; convocatorias con su cita; las sanciones de liga de cada jugador y quién llega apercibido; las previas de los partidos y la nota al árbitro de cada partido.</li>
         <li><strong>Para jugadores</strong>: sus cifras, con su puesto frente a sus compañeros, sus entrenamientos y su asistencia (con aviso cuando va a faltar), sus convocatorias para firmarlas, sus avisos y su perfil.</li>
+        <li><strong>Para jugadores y cuerpo técnico, con club o sin él</strong>: herramientas propias de la cuenta, que no son de ningún club: el seguimiento de equipos y jugadores con notas privadas y, el cuerpo técnico, su biblioteca de ejercicios, la planificación de sus sesiones y la previa de cualquier partido (apartados 3 y 4).</li>
       </ul>
     </section>
 
@@ -33,6 +34,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <h2>3. Cuentas</h2>
       <ul>
         <li>Hay tres tipos de cuenta: <strong>club</strong>, <strong>cuerpo técnico</strong> y <strong>jugador</strong>. El tipo no se puede cambiar después del alta.</li>
+        <li>Las cuentas de jugador y de cuerpo técnico se pueden crear <strong>sin club</strong>, sin ningún código. Una cuenta sin club no pertenece a ningún club ni tiene ficha en ninguna plantilla, y no ve nada interno de ninguno (plantillas, actas internas, vídeos, entrenamientos, convocatorias ni lesiones) salvo lo que abra un pase de partido (apartado 7). Entra en un club cuando este la nombra y canjea su código de acceso (cuerpo técnico) o cuando le entrega el código personal de su ficha (jugador).</li>
         <li>Para crear una cuenta, de cualquier tipo, tienes que ser <strong>mayor de edad</strong>. De momento Tercer Tiempo no admite cuentas de menores ni equipos de categorías inferiores.</li>
         <li>Quien registra una cuenta de club declara estar facultado para actuar en nombre de esa entidad y para nombrar a su cuerpo técnico.</li>
         <li>Los datos facilitados deben ser veraces y mantenerse actualizados. Eres responsable de la confidencialidad de tu contraseña y de todo lo que se haga con tu cuenta.</li>
@@ -51,6 +53,8 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Las plantillas son privadas. Abrirlas a solicitudes y dar pases de sus partidos es una decisión del club y de su cuerpo técnico, que asumen sus consecuencias frente a sus jugadores.</li>
         <li>Cuando un nombramiento caduca o se revoca, el técnico pierde el acceso; lo que registró se conserva como datos de la plantilla.</li>
         <li>La gestión de la plantilla requiere la <strong>licencia del club</strong>: empieza con una prueba gratuita, se contrata de forma mensual o anual con los técnicos que se quieran añadir y se puede cancelar sin permanencia, manteniendo el acceso hasta el final de lo pagado. El precio y las condiciones se muestran antes de contratar.</li>
+        <li>Las herramientas propias de las cuentas de jugador y de cuerpo técnico (apartado 2) van incluidas mientras la cuenta pertenezca a una plantilla de un club con la licencia vigente. Sin ella requieren la <strong>licencia individual</strong> de jugador o de entrenador: empieza con un mes de prueba gratuita, sin tarjeta y una sola vez por cuenta; se contrata de forma mensual o anual y se puede cancelar sin permanencia, manteniendo el acceso hasta el final de lo pagado. El precio y las condiciones se muestran antes de contratar. Si caduca, lo guardado (seguimientos, notas, ejercicios y sesiones) se conserva sin borrarse y vuelve a estar disponible al renovarla o al entrar en un club con licencia. Si entras en un club con licencia teniendo la individual contratada, su renovación no se para sola: puedes cancelarla en «Precios».</li>
+        <li>Las notas del seguimiento solo las ve quien las escribe: ni el equipo o el jugador seguido ni su club. Deben referirse al juego, con las mismas reglas que las observaciones del acta. Seguir a un jugador solo muestra lo público de su ficha (sus números según las actas oficiales y los partidos de su equipo); si su club lo retira de la plantilla publicada, deja de verse.</li>
       </ul>
     </section>
 
@@ -96,7 +100,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
     <section>
       <h2>7. Pases de un partido (acta interna y vídeo)</h2>
       <ul>
-        <li>El acta interna y el vídeo de un partido solo los ven el club, su cuerpo técnico y sus jugadores vinculados. Cualquier otra persona necesita un <strong>pase de ese partido</strong> que le dé el club, a iniciativa propia o aprobando su solicitud.</li>
+        <li>El acta interna y el vídeo de un partido solo los ven el club, su cuerpo técnico y sus jugadores vinculados. Cualquier otra persona, también una cuenta sin club, necesita un <strong>pase de ese partido</strong> que le dé el club, a iniciativa propia o aprobando su solicitud.</li>
         <li>Cada pase es un código de <strong>un solo uso</strong>: al canjearlo queda ligado a la cuenta que lo canjea, de forma <strong>personal e intransferible</strong>, para verlo dentro de la plataforma. El pase del acta la abre entera y en solo lectura (cada jugador que está en ella, con todas sus casillas, y los datos del equipo), sin las notas privadas del cuerpo técnico. Solo incluye la descarga del vídeo si el club la autoriza expresamente; en ningún caso permite la difusión ni el uso comercial.</li>
         <li>Cada club fija el precio de sus pases (puede ser gratuito), impuestos incluidos, y se paga al canjear el código mediante la pasarela de pago. De cada venta, el <strong>60 %</strong> corresponde al club y el <strong>40 %</strong> a Tercer Tiempo por la gestión de la plataforma. Tercer Tiempo emitirá la factura correspondiente.</li>
         <li>Solo puede poner precio a sus pases el club que tiene <strong>activa su cuenta de cobro</strong> en la pasarela de pago. Mientras no la tenga, o mientras la pasarela la revise o le pida más datos, sus pases solo pueden ser gratuitos, y un pase con precio que ya hubiera dado no se puede canjear hasta que la cuenta vuelva a estar activa: nunca se cobra un pase cuya parte no pueda llegar al club.</li>
@@ -151,7 +155,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <ul>
         <li>No accedas a plantillas, actas, vídeos o documentos a los que no tengas derecho, ni intentes eludir la privacidad de una plantilla o los tickets de reproducción.</li>
         <li>No utilices la plataforma ni su API de forma automatizada o masiva (extracción de datos, rastreo, reventa) sin autorización escrita.</li>
-        <li>No uses las notas a los árbitros, los comentarios, las observaciones ni los motivos de falta para insultar, acosar o difamar a nadie.</li>
+        <li>No uses las notas a los árbitros, los comentarios, las observaciones, los motivos de falta ni las notas del seguimiento para insultar, acosar o difamar a nadie.</li>
         <li>No subas contenidos ilícitos ni suplantes a otra persona, club o entidad.</li>
         <li>No interfieras con el funcionamiento del servicio ni intentes acceder a sus sistemas.</li>
       </ul>

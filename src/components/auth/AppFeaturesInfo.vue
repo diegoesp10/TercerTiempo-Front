@@ -54,6 +54,8 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Un aviso en cuanto el comité de competición te pone partidos de suspensión, con los que te pierdes.',
       'Tus avisos y tu perfil, aparte de tus números: tu foto, quién ve tus actas, tus ajustes y desvincularte de la plantilla.',
       'Tu foto de ficha como en los profesionales: el fondo se quita solo y tú la colocas con el ratón o el dedo, la giras, eliges con quién sales y retocas el recorte con un pincel o un lazo, todo en tu dispositivo (el cuerpo técnico tiene el mismo editor para la suya).',
+      '«Seguimiento»: pulsas «Seguir» en la ficha de un equipo o de un jugador y lo tienes a mano con sus próximos partidos, sus números según las actas oficiales y tu nota, que solo ves tú.',
+      'Sin club, por tu cuenta: te das de alta sin código, con un mes gratis y después tu licencia de jugador; sigues a quien quieras y pides pases como cualquiera, sin ver nada interno de ningún club. Cuando tu club te da el código de tu ficha, tus números llegan solos y te cubre su licencia.',
     ],
   },
   {
@@ -90,6 +92,8 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Las sanciones del comité de competición en cuanto se publican: los partidos que caen de verdad y un aviso a ti, al club y al jugador.',
       'Previas con solo lo jugado antes del partido y los precedentes de otras temporadas.',
       'Tu nota a quien pita, definitiva tras confirmarla dos veces.',
+      'Tus herramientas, tengas equipo o no: «Mi biblioteca» de ejercicios, «Planificación» con tus sesiones en un calendario propio, «Seguimiento» de equipos y jugadores con tus notas y la previa de cualquier partido. Con plantilla, copias tus ejercicios a su biblioteca (o te traes los suyos) con un clic.',
+      'Sin club, por tu cuenta: te das de alta sin código, con un mes gratis y después tu licencia de entrenador, y trabajas con tus herramientas sin ver nada interno de ningún club. Cuando un club te nombra, canjeas su código y tu biblioteca y tu planificación siguen contigo.',
     ],
   },
 ];

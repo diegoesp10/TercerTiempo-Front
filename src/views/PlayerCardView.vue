@@ -16,6 +16,7 @@ import { useSort } from '@/composables/useSort';
 import { useSummaryPosition } from '@/composables/useSummaryPosition';
 import { useAuthStore } from '@/stores/auth';
 import type { MatchDto } from '@/types/api';
+import FollowButton from '@/components/personal/FollowButton.vue';
 import { formatDate, formatNumber, outcomeLabels, outcomeTone, positionLabels, type Outcome } from '@/utils/format';
 import { keyColumnsFor, keyStatsFor, keyTotals, matchesOfTeam, type KeyStat, type KeyTotals } from '@/utils/keyStats';
 
@@ -172,6 +173,7 @@ const band = computed(() => {
         <Badge v-if="data.extended" tone="green">{{ data.internalProfileLink ? 'De tu club' : 'Perfil público' }}</Badge>
         <Badge v-else tone="slate"><Icon icon="lock" class="mr-1 h-2.5 w-2.5" />Perfil completo privado</Badge>
         <RouterLink :to="{ name: 'team', params: { teamId: data.team.id } }" class="btn-secondary btn-sm py-1.5">Ver el equipo</RouterLink>
+        <FollowButton v-if="!data.isMe" kind="Player" :team-id="data.team.id" :roster-entry-id="entryId" :name="data.entry.fullName" small />
         <RouterLink v-if="data.internalProfileLink" :to="data.internalProfileLink" class="btn-secondary btn-sm py-1.5">
           <Icon icon="chart-line" class="h-3 w-3" />Perfil en la plantilla
         </RouterLink>

@@ -33,7 +33,7 @@ const form = reactive<{
   independent: boolean;
   position: Position | null;
 }>({
-  accountType: typeof route.query.invite === 'string' ? 'Player' : typeof route.query.beta === 'string' ? 'Club' : 'Coach',
+  accountType: typeof route.query.invite === 'string' ? 'Player' : typeof route.query.beta === 'string' ? 'Club' : route.query.tipo === 'jugador' ? 'Player' : 'Coach',
   email: '',
   password: '',
   confirmPassword: '',

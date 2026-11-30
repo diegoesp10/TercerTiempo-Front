@@ -64,7 +64,8 @@ const router = createRouter({
     { path: '/codigo-acceso', name: 'redeem', component: () => import('@/views/coach/RedeemView.vue'), meta: { requiresAuth: true, profileOnly: true } },
     { path: '/tecnicos/:coachId', name: 'coach', component: () => import('@/views/coach/CoachProfileView.vue'), props: true, meta: { requiresAuth: true } },
     { path: '/licencias', alias: '/precios', name: 'licenses', component: () => import('@/views/club/LicensePlansView.vue'), meta: { root: true } },
-    { path: '/pago/:sessionId', name: 'license-checkout', component: () => import('@/views/club/LicenseCheckoutView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
+    // El pago es un código de la pasarela (cs_…), no un GUID: el parámetro no acaba en «Id» para que no lo tome por uno.
+    { path: '/pago/:session', name: 'license-checkout', component: () => import('@/views/club/LicenseCheckoutView.vue'), props: (route) => ({ sessionId: String(route.params.session) }), meta: { requiresAuth: true, profileOnly: true } },
     { path: '/ajustes', name: 'settings', component: () => import('@/views/SettingsView.vue') },
     // «Mi perfil» del jugador (foto, quién ve su perfil, ajustes y su plantilla); el técnico tiene el suyo en /tecnicos.
     { path: '/mi-perfil', name: 'my-profile', component: () => import('@/views/player/MyProfileView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
@@ -115,6 +116,11 @@ const router = createRouter({
     { path: '/pase/:code?', name: 'pass', component: () => import('@/views/passes/PassRedeemView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
     { path: '/mis-convocatorias', name: 'my-callups', component: () => import('@/views/player/MyCallUpsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/mis-pases', name: 'my-passes', component: () => import('@/views/passes/MyPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
+    // Herramientas propias del jugador y del técnico, con club o sin él: el seguimiento y, el técnico, su biblioteca y su
+    // planificación.
+    { path: '/seguimiento', name: 'follows', component: () => import('@/views/personal/FollowsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
+    { path: '/biblioteca', name: 'my-library', component: () => import('@/views/personal/MyLibraryView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
+    { path: '/planificacion', name: 'my-planner', component: () => import('@/views/personal/PlannerView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/club/pases', name: 'club-passes', component: () => import('@/views/club/ClubPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/club/taquilla', name: 'club-attendance', component: () => import('@/views/club/ClubAttendanceView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/privacidad', name: 'privacy', component: () => import('@/views/legal/PrivacyView.vue') },
@@ -174,6 +180,9 @@ router.beforeEach(async (to) => {
   // Los ajustes del jugador están dentro de «Mi perfil», y «Mi perfil» es solo del jugador.
   if (to.name === 'settings' && auth.isPlayer) return { name: 'my-profile', hash: '#ajustes', replace: true };
   if (to.name === 'my-profile' && auth.isAuthenticated && !auth.isPlayer) return auth.profileRoute ?? { name: 'settings' };
+  // Las herramientas propias son de las cuentas de jugador y de técnico; la biblioteca y la planificación, solo del técnico.
+  if (to.name === 'follows' && auth.isClub) return { name: 'home' };
+  if ((to.name === 'my-library' || to.name === 'my-planner') && auth.isAuthenticated && !auth.isCoach) return { name: 'home' };
 
   return true;
 });

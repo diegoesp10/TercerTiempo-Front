@@ -45,6 +45,7 @@ import MyTrainingTallyCard from '@/components/trainings/MyTrainingTallyCard.vue'
 import MyAttendanceBadge from '@/components/trainings/MyAttendanceBadge.vue';
 import DisciplineBadge from '@/components/squads/DisciplineBadge.vue';
 import DashboardSearch from '@/components/search/DashboardSearch.vue';
+import OwnToolsPanel from '@/components/personal/OwnToolsPanel.vue';
 import { keyStatsFor, keyTotals, matchesOfTeam } from '@/utils/keyStats';
 
 const auth = useAuthStore();
@@ -138,18 +139,10 @@ const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
 
 <template>
   <template v-if="!squad">
-    <PageHeader :title="`Hola, ${auth.displayName}`" subtitle="Todavía no estás vinculado a ninguna plantilla.">
+    <PageHeader :title="`Hola, ${auth.displayName}`" subtitle="Sin club: sigues equipos y jugadores por tu cuenta hasta que un club te dé el código de tu ficha.">
       <template #actions><DashboardSearch /></template>
     </PageHeader>
-    <div class="card max-w-2xl">
-      <h2 class="font-semibold text-slate-900">Vincúlate a tu ficha</h2>
-      <p class="mt-2 text-sm text-slate-600">
-        Tu cuerpo técnico gestiona la plantilla en Tercer Tiempo y registra el acta de cada partido. Pide a tu club o entrenador el
-        <strong>código personal</strong> de tu ficha: al introducirlo, tu cuenta pasa a ser esa ficha y verás tus estadísticas, lo que
-        aportas al equipo y cómo te comparas con la liga.
-      </p>
-      <RouterLink to="/invitacion" class="btn-primary mt-4">Tengo un código de invitación</RouterLink>
-    </div>
+    <OwnToolsPanel />
   </template>
 
   <Spinner v-else-if="loading && !data" />

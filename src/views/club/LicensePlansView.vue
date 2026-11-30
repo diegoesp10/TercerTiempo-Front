@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Modal from '@/components/ui/Modal.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import PlanCards from '@/components/licensing/PlanCards.vue';
+import IndividualLicenseSection from '@/components/licensing/IndividualLicenseSection.vue';
 import StaffSeatsStepper from '@/components/licensing/StaffSeatsStepper.vue';
 import { firstChargeOn, isSubscribed, priceOf, staffSeatsProration, subscriptionLabel, subscriptionPrice } from '@/components/licensing/plans';
 import { confirmResumeRenewal } from '@/components/licensing/resumeRenewal';
@@ -309,6 +310,9 @@ const faqs = computed(() => {
       <Alert v-if="notice" kind="success" class="mx-auto mt-4 max-w-4xl">{{ notice }}</Alert>
       <Alert v-if="error" kind="error" class="mx-auto mt-4 max-w-4xl">{{ error }}</Alert>
 
+      <!-- Jugador o entrenador: su licencia individual (o que ya le cubre la de su club) -->
+      <IndividualLicenseSection v-if="auth.isPlayer || auth.isCoach" :catalog="catalog" class="mx-auto mt-6 max-w-4xl" />
+
       <!-- Licencia de club y licencias de técnico -->
       <PlanCards v-model:interval="interval" :catalog="catalog" class="mt-8">
         <template #action="{ item }">
@@ -319,7 +323,9 @@ const faqs = computed(() => {
             </RouterLink>
           </template>
           <!-- Técnico o jugador: la contrata el club -->
-          <p v-else-if="!auth.isClub" class="rounded-lg bg-surface-2 px-3 py-2 text-center text-xs text-slate-500">La licencia la contrata el club de tu equipo.</p>
+          <p v-else-if="!auth.isClub" class="rounded-lg bg-surface-2 px-3 py-2 text-center text-xs text-slate-500">
+            {{ auth.isIndependent ? 'La contrata cada club para sus equipos.' : 'La licencia la contrata el club de tu equipo.' }}
+          </p>
           <p v-else-if="!license" class="rounded-lg bg-surface-2 px-3 py-2 text-center text-xs text-slate-500">Tu club aún no tiene equipos: no hay licencia que contratar.</p>
 
           <!-- Licencia de club -->
@@ -383,6 +389,9 @@ const faqs = computed(() => {
           </div>
         </dl>
       </section>
+
+      <!-- Sin club: jugadores y entrenadores por su cuenta -->
+      <IndividualLicenseSection v-if="!auth.isAuthenticated" :catalog="catalog" class="mt-14" />
 
       <!-- Cómo funciona -->
       <section class="mt-14">
