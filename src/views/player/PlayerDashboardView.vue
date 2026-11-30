@@ -307,6 +307,13 @@ const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
           <p v-else class="text-sm text-slate-500">
             La comparativa se activa cuando al menos dos jugadores de la liga tienen minutos en actas registradas (de plantillas abiertas a solicitudes o de la tuya).
           </p>
+          <RouterLink
+            v-if="auth.playerSquad"
+            :to="{ name: 'squad-player-league', params: { squadId: auth.playerSquad.squadId, squadPlayerId: auth.playerSquad.squadPlayerId } }"
+            class="btn-secondary mt-4"
+          >
+            <Icon icon="ranking-star" class="mr-1.5 h-3.5 w-3.5" />Compárate con los de tu puesto
+          </RouterLink>
         </div>
       </section>
     </div>

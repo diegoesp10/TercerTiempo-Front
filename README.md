@@ -85,10 +85,17 @@ tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
   recurso no existe; las dos (`ErrorPage`) usan el logotipo animado y ofrecen reintentar, volver o ir al inicio. Una
   dirección con un id que no es un GUID va directa al 404. Tras desplegar una versión nueva, una pestaña abierta con la
   anterior se recarga una vez sola.
-- **Sesión**: JWT y cuenta guardados en el navegador. Al abrir la web, la primera navegación espera a que la API diga si
-  la sesión guardada aún vale; el token se deja de usar medio minuto antes de caducar y la sesión se cierra a su hora
-  aunque la pestaña no pida nada (no hay renovación: se vuelve a entrar). Una sola sesión por navegador
-  (`stores/sessionSync.ts`): la de una cuenta o la del administrador, nunca las dos, y las demás pestañas se enteran.
+- **Sesión**: token de acceso corto (15 minutos) y cuenta guardados en el navegador; la sesión se renueva sola con una
+  cookie HttpOnly que el código de la web no puede leer (`POST /api/auth/refresh`, solo viaja a `/api/auth`). El
+  almacén (`stores/auth.ts`, `renew`) renueva un minuto antes de que caduque, al abrir la web con uno caducado (la
+  primera navegación lo espera) y, si hace falta, antes de una petición o tras un 401 (`http.ts` la repite una vez).
+  Una sola renovación a la vez en todo el navegador (Web Locks): la pestaña que llega después se queda con el token de
+  la que ya renovó. Sin conexión se reintenta; si la API ya no la renueva (caducada, cerrada en otro sitio, otra
+  contraseña), la sesión termina y se sale de lo privado. «Mantener la sesión iniciada» (al entrar) la deja 30 días
+  sin usarla; sin marcar, se cierra al cerrar el navegador. «Salir» la cierra en el servidor (`/api/auth/logout`).
+  Lo guardado por sesión (caché de lecturas, fotos, selección del comparador) va por `auth.sessionKey`, que no cambia
+  al renovar. El administrador no renueva. Una sola sesión por navegador (`stores/sessionSync.ts`): la de una cuenta
+  o la del administrador, nunca las dos, y las demás pestañas se enteran.
 - **Temporada**: la que se está viendo va en la cabecera (`SeasonSwitcher`) y en cada petición (cabecera `X-Season`);
   cambiarla vuelve a montar la página, y una temporada pasada es de solo consulta.
 - **Peticiones**: `src/api/http.ts` comparte las lecturas en vuelo, guarda las respuestas por sesión y las revalida por
@@ -168,8 +175,13 @@ ya creada, en `/codigo-acceso`) → *Mis plantillas* → la plantilla, con cinco
   día).
 - *Estadísticas*: gráficos del equipo (resultados y puntos, nota media por partido, reparto de goles, minutos y ranking
   de nota) y tabla ordenable; cada nombre abre la ficha del jugador con su nota partido a partido, el desglose de la
-  nota y su radar por 90'.
+  nota y su radar por 90'; desde ella, **«En la liga»** (`/plantillas/:squadId/jugadores/:id/liga`).
 - *Comparador*: hasta 4 jugadores (radar superpuesto, cara a cara, nota por partido y acciones por 90').
+- **En la liga** (`SquadPlayerLeagueView`): el jugador frente a los de su puesto en toda la liga (de su plantilla y de
+  las abiertas a solicitudes, con 90' o más): las cifras de su puesto por 90', el acierto en el pase, la nota y los
+  minutos, cada una con su percentil, su puesto («2.º de 14»), la media y el mejor, y un radar de percentiles. «Comparar
+  como» lo mide con otro puesto. «Uno a uno» superpone hasta 3 jugadores: sus compañeros de puesto y, de las plantillas
+  abiertas a solicitudes, los que han hecho público su perfil (del resto solo cuentan las medias).
 
 Cada partido (`/plantillas/:squadId/partidos/:matchId`) tiene sus pestañas: **«Acta del partido»** (la oficial),
 **«Convocatoria»** (convocados, cita, envío y respuestas; se pone al día sola y lleva candado en cuanto empieza el
@@ -177,7 +189,11 @@ partido) y **«Previa»** (la que se abre antes del partido: probabilidades con 
 jugadores en forma del rival). Cuando ya se ha jugado, además:
 
 - **«Acta interna»**: marcar quién jugó, rellenar sus líneas y **«Guardar acta»** (la nota de cada jugador se calcula
-  sola; el dorsal es el del acta oficial y no se escribe a mano). «Acta en papel» da un PDF para apuntar en directo. La
+  sola; el dorsal es el del acta oficial y no se escribe a mano). Con el acta oficial cerrada y la interna aún vacía,
+  llega **precargada** con lo de la federación (quién jugó, titular, minutos, goles, tarjetas y roja) y lo cambiado se
+  marca hasta guardar; con líneas ya apuntadas, **«Completar con el acta oficial»** lo trae a lo que falte, y un aviso
+  dice quién sale en la oficial sin ficha (y quién se ha marcado como jugado sin estar en ella). «Acta en papel» da un
+  PDF para apuntar en directo. La
   sección **«Del vídeo»** (`VideoProposalPanel`): «Analizar el vídeo» (en segundo plano), estado y calidad del
   análisis, cuál de los dos equipos es el tuyo, los datos del equipo propuestos frente a los del acta con una casilla
   cada uno, los jugadores seguidos con su recorte para asignarlos a una ficha, «Ver en el vídeo» cada acción en su
@@ -192,8 +208,8 @@ jugadores en forma del rival). Cuando ya se ha jugado, además:
 **Jugador**: el cuerpo técnico genera el código personal de su ficha (o le pasa el «Enlace de alta») → *Darme de alta*
 → «Jugador» → «Con código de mi club» y el código: aparece la única ficha que autoriza → **«Crear mi cuenta y vincular
 mi ficha»** (la cuenta se crea con el nombre de la ficha y el código solo vale una vez) → *Mi panel*: convocatorias y
-entrenamientos pendientes, su temporada, sus dorsales, su aporte al equipo, frente a la liga, sus gráficos, sus
-sugerencias al acta y sus últimas actas. *Mi plantilla* y *Partidos* muestran la plantilla y las actas de su equipo;
+entrenamientos pendientes, su temporada, sus dorsales, su aporte al equipo, frente a la liga (y «Compárate con los de
+tu puesto», que abre *En la liga*), sus gráficos, sus sugerencias al acta y sus últimas actas. *Mi plantilla* y *Partidos* muestran la plantilla y las actas de su equipo;
 *Mis convocatorias*, las que tiene que firmar y los entrenamientos a los que puede avisar de que falta. En *Mi perfil*
 (icono de la cabecera): foto (asistente con recorte automático y editor a mano, todo en el navegador), quién ve su
 perfil, ajustes y desvincularse. Una cuenta de jugador sin plantilla se vincula luego en `/invitacion` («Vincular mi
@@ -286,7 +302,8 @@ public/           theme-init.js (tema antes de pintar), favicon, textures/grass 
                   vendor/mediapipe (recorte de fotos), vendor/plyr (iconos y vídeo vacío del reproductor)
 scripts/          check-palette.mjs: ningún tono de Tailwind sin token o sin justificar
 src/
-├── api/          http.ts (fetch con JWT, X-Season, caché, prefetch y ApiError), index.ts (funciones por recurso),
+├── api/          http.ts (fetch con JWT renovado al vuelo, X-Season, caché, prefetch, ApiError y sessionCall para
+│                 renovar o cerrar la sesión con su cookie), index.ts (funciones por recurso),
 │                 admin.ts (administración), videoUpload.ts (subida por trozos), loadingLabels.ts (barra de carga)
 ├── types/        espejo de los DTOs de la API (api.ts, más los de entrenamientos, asistencia y cuentas sin club)
 ├── stores/       auth, adminSession, sessionSync (una sesión por navegador), season, alerts (campanita), search,
@@ -362,10 +379,7 @@ Convenciones:
 
 - Pasarela de pago real: la página de pago ya admite la vuelta de Stripe Checkout, pero la API usa la simulada en todos
   los entornos; falta también la cuenta de cobro real de los clubes, sin la que los pases solo pueden ser gratis.
-- Recuperar la contraseña por correo y renovar la sesión sin volver a entrar.
-- Precargar el acta interna con las líneas del acta oficial sin pasar por el vídeo (hoy solo lo hace «Completar con el
-  acta oficial» al volcar el análisis).
-- Comparar jugadores de distintas plantillas (el comparador es de una sola).
+- Recuperar la contraseña por correo.
 - PWA para rellenar el acta desde el móvil nada más terminar el partido (hoy, el acta en papel) y retransmisión en
   directo de los partidos.
 - Rellenar los datos del titular en `src/legal/entity.ts` antes de abrir el servicio al público.

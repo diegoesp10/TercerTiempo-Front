@@ -98,6 +98,13 @@ const router = createRouter({
           component: () => import('@/views/squad/SquadPlayerProfileView.vue'),
           props: true,
         },
+        // El jugador frente a los de su puesto en toda la liga.
+        {
+          path: 'jugadores/:squadPlayerId/liga',
+          name: 'squad-player-league',
+          component: () => import('@/views/squad/SquadPlayerLeagueView.vue'),
+          props: true,
+        },
       ],
     },
     {

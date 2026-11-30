@@ -32,7 +32,9 @@ const state = computed(() => {
       <h2>Qué guardamos y por qué</h2>
       <p>
         Tercer Tiempo no utiliza cookies de publicidad ni de terceros. Lo que guarda está en el almacenamiento de tu navegador
-        (tecnología equivalente a las cookies) y solo lo lee Tercer Tiempo. Las <strong>necesarias</strong> y las de
+        (tecnología equivalente a las cookies) y solo lo lee Tercer Tiempo; la única cookie propiamente dicha es la necesaria
+        que renueva tu sesión, que solo lee nuestro servidor (el código de la web no puede acceder a ella), solo viaja cuando
+        se renueva o se cierra la sesión y cambia en cada renovación. Las <strong>necesarias</strong> y las de
         <strong>preferencias</strong> que tú eliges están exentas de consentimiento; la <strong>analítica propia</strong> solo
         se usa si la aceptas: cuenta páginas vistas, búsquedas y botones pulsados con un identificador anónimo, sin tu IP,
         y los datos se borran a los 13 meses.

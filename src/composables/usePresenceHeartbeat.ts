@@ -52,8 +52,8 @@ export function usePresenceHeartbeat() {
     start();
   }
 
-  // Al entrar, salir o perder la sesión: se late con la nueva o se deja de latir.
-  watch(() => auth.token, () => {
+  // Al entrar, salir o perder la sesión (no al renovar el token): se late con la nueva o se deja de latir.
+  watch(() => auth.sessionKey, () => {
     ping();
     start();
   }, { immediate: true });

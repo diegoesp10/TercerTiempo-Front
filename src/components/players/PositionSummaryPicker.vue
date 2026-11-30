@@ -8,7 +8,7 @@ import { keyStatsFor } from '@/utils/keyStats';
 
 // La banda de la cabecera trae el dato que más dice de cada puesto (paradas, despejes, pases, tiros...). Con esto, quien
 // mira la ficha la ve como la de cualquier puesto para el mismo jugador. Empieza en el suyo, que ya sale en la cabecera.
-const props = defineProps<{ own: Position | null; you?: boolean }>();
+const props = withDefaults(defineProps<{ own: Position | null; you?: boolean; label?: string }>(), { label: 'Resumen como' });
 const model = defineModel<Position | null>({ required: true });
 
 const what = (position: Position) =>
@@ -29,7 +29,7 @@ const items = computed<TabItem[]>(() =>
 
 <template>
   <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-    <span class="font-display text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500" aria-hidden="true">Resumen como</span>
-    <ResponsiveTabs :model-value="model" :items="items" label="Resumen como" variant="toggle" @update:model-value="model = $event as Position" />
+    <span class="font-display text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500" aria-hidden="true">{{ label }}</span>
+    <ResponsiveTabs :model-value="model" :items="items" :label="label" variant="toggle" @update:model-value="model = $event as Position" />
   </div>
 </template>

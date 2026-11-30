@@ -12,7 +12,9 @@ const route = useRoute();
 // Permite probar las validaciones del servidor desde el login local sin cambiar el formulario de producción.
 const backendTest = computed(() => import.meta.env.DEV && route.query.backendTest === '1');
 
-const form = reactive({ email: '', password: '' });
+// «Mantener la sesión iniciada»: marcado, la sesión sigue en este navegador mientras se use al menos una vez al mes;
+// sin marcar (un ordenador compartido), se cierra al cerrar el navegador.
+const form = reactive({ email: '', password: '', rememberMe: true });
 const loading = ref(false);
 const error = ref<string | null>(null);
 const fieldErrors = ref<Record<string, string[]>>({});
@@ -54,6 +56,18 @@ async function submit() {
         <label class="label" for="password">Contraseña</label>
         <input id="password" v-model="form.password" type="password" autocomplete="current-password" required class="input" />
         <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password[0] }}</p>
+      </div>
+
+      <div>
+        <label class="flex items-center gap-2 text-sm text-slate-700">
+          <input v-model="form.rememberMe" type="checkbox" class="h-4 w-4 accent-brand-500" />
+          Mantener la sesión iniciada
+        </label>
+        <p class="mt-1 text-xs text-slate-500">
+          {{ form.rememberMe
+            ? 'En este navegador seguirás dentro mientras entres al menos una vez al mes.'
+            : 'Tu sesión se cerrará al cerrar el navegador: mejor en un ordenador compartido.' }}
+        </p>
       </div>
 
       <button type="submit" class="btn-primary w-full py-2.5" v-busy="loading" :disabled="loading">{{ loading ? 'Entrando…' : 'Entrar' }}</button>

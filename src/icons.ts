@@ -114,6 +114,8 @@ import {
   faDrawPolygon,
   faBuildingColumns,
   faMoneyBillTransfer,
+  faFileImport,
+  faRankingStar,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -239,6 +241,8 @@ library.add(
   faDrawPolygon,
   faBuildingColumns,
   faMoneyBillTransfer,
+  faFileImport,
+  faRankingStar,
 );
 
 export { FontAwesomeIcon as Icon };

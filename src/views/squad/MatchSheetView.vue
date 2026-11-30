@@ -27,7 +27,7 @@ import { useBackFallback } from '@/composables/useBackFallback';
 import { useGroupByPosition } from '@/composables/usePositionGrouping';
 import { useSort, type SortValue } from '@/composables/useSort';
 import { useAuthStore } from '@/stores/auth';
-import type { MatchSheetDto, MatchSheetEntryInput, Position, SquadPlayerDto, SuggestionDto, SuspensionBriefDto } from '@/types/api';
+import type { MatchSheetDto, MatchSheetEntryInput, MatchSheetOfficialLineDto, Position, SquadPlayerDto, SuggestionDto, SuspensionBriefDto } from '@/types/api';
 import { awaitingResultHint, formatKickoff, matchDisplayLabels, matchDisplayStatus, opponentLabel, outcomeFor, outcomeLabels, outcomeTone, passPrice, positionLabels, positionShortLabels, suggestionStatusLabels, suggestionStatusTone } from '@/utils/format';
 import { downloadPaperSheet } from '@/utils/paperSheet';
 import PlayerName from '@/components/players/PlayerName.vue';
@@ -189,6 +189,8 @@ interface Row extends MatchSheetEntryInput {
   suspension: SuspensionBriefDto | null;
   /** Su dorsal en el acta oficial del partido (solo lectura: no se cambia a mano). */
   officialShirt: number | null;
+  /** Lo que dice de él el acta oficial cerrada (solo para quien escribe el acta): con ello se precarga su línea. */
+  official: MatchSheetOfficialLineDto | null;
 }
 
 const blank = (player: SquadPlayerDto): Row => ({
@@ -221,10 +223,11 @@ const blank = (player: SquadPlayerDto): Row => ({
   suspension: null,
   notes: null,
   officialShirt: null,
+  official: null,
 });
 
 const fromSheet = (sheet: MatchSheetDto): Row[] =>
-  sheet.entries.map(({ player, performance, calledUp, suspended, suspension, officialShirtNumber }) => ({
+  sheet.entries.map(({ player, performance, calledUp, suspended, suspension, officialShirtNumber, official }) => ({
     ...(performance
       ? {
           ...blank(player),
@@ -257,6 +260,7 @@ const fromSheet = (sheet: MatchSheetDto): Row[] =>
     suspended: suspended ?? false,
     suspension: suspension ?? null,
     officialShirt: officialShirtNumber ?? performance?.matchShirtNumber ?? null,
+    official: official ?? null,
   }));
 
 // El dorsal es el del acta oficial y no se escribe: sin ella, o si no sale en ella, no hay.
@@ -305,6 +309,7 @@ const unsaved = computed(() => !!data.value && canEdit.value
 /** El vídeo ha volcado datos al acta: se enseña tal como ha quedado guardada. */
 function onVideoApplied(sheet: MatchSheetDto) {
   data.value = sheet;
+  clearOfficialMarks();
   saved.value = false;
   saveError.value = null;
   lineErrors.value = [];
@@ -368,6 +373,86 @@ function addPlayer(id: string | number | null) {
   onPlayedChange(row);
 }
 
+// Precarga con el acta oficial cerrada: la titularidad, los minutos, los goles y las tarjetas de cada uno ya vienen de la
+// federación. Con el acta interna sin empezar, la tabla llega con ellos puestos (sin guardar: se revisa, se completa y se
+// guarda); con líneas ya guardadas, «Completar con el acta oficial» los pone encima de lo apuntado. Lo que cambia queda
+// resaltado hasta guardar o deshacer. A un sancionado sin línea no se le marca: no pudo jugar.
+type OfficialField = 'played' | 'started' | 'minutesPlayed' | 'goals' | 'yellowCards' | 'redCard';
+const officialFields: OfficialField[] = ['played', 'started', 'minutesPlayed', 'goals', 'yellowCards', 'redCard'];
+const officialValues = (o: MatchSheetOfficialLineDto): Pick<Row, OfficialField> =>
+  ({ played: true, started: o.started, minutesPlayed: o.minutesPlayed, goals: o.goals, yellowCards: o.yellowCards, redCard: o.redCard });
+const differsFromOfficial = (row: Row) =>
+  !!row.official && !cannotPlay(row) && officialFields.some((field) => row[field] !== officialValues(row.official!)[field]);
+const hasOfficialLines = computed(() => rows.value.some((r) => r.official));
+const officialPending = computed(() => rows.value.filter(differsFromOfficial).length);
+
+const officialChanged = ref(new Set<string>());
+const officialMark = (row: Row, field: OfficialField) => officialChanged.value.has(`${row.squadPlayerId}:${field}`);
+/** Casilla que ha puesto el acta oficial y aún no se ha guardado. */
+const officialCell = (row: Row, field: OfficialField) => (officialMark(row, field) ? 'bg-accent-500/15' : '');
+const officialTitle = (row: Row, field: OfficialField) => (officialMark(row, field) ? 'Del acta oficial (sin guardar todavía)' : undefined);
+
+interface OfficialFill { auto: boolean; added: number; updated: number; skipped: string[] }
+const officialFill = ref<OfficialFill | null>(null);
+
+function applyOfficial(auto = false) {
+  const changed = new Set(officialChanged.value);
+  const fill: OfficialFill = { auto, added: 0, updated: 0, skipped: [] };
+  for (const row of rows.value) {
+    if (!row.official) continue;
+    if (cannotPlay(row)) {
+      fill.skipped.push(row.player.fullName);
+      continue;
+    }
+    const target = officialValues(row.official);
+    const wasPlayed = row.played;
+    const fields = officialFields.filter((field) => row[field] !== target[field]);
+    if (fields.length === 0) continue;
+    for (const field of fields) changed.add(`${row.squadPlayerId}:${field}`);
+    Object.assign(row, target);
+    if (wasPlayed) fill.updated++;
+    else fill.added++;
+    // Si no iba convocado, se queda en el acta como cuando se añade a mano.
+    if (hasCallUp.value && !row.called && !added.value.includes(row.squadPlayerId)) added.value = [...added.value, row.squadPlayerId];
+  }
+  officialChanged.value = changed;
+  officialFill.value = fill;
+}
+
+function clearOfficialMarks() {
+  officialChanged.value = new Set();
+  officialFill.value = null;
+}
+
+const lineCount = (n: number, one: string, many: string) => (n === 1 ? `1 línea ${one}` : `${n} líneas ${many}`);
+const officialFillText = computed(() => {
+  const fill = officialFill.value;
+  if (!fill) return '';
+  const parts = [
+    fill.added > 0 ? lineCount(fill.added, 'nueva', 'nuevas') : '',
+    fill.updated > 0 ? lineCount(fill.updated, 'cambiada', 'cambiadas') : '',
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' y ') : 'la tabla ya coincidía';
+});
+
+// Con el acta interna todavía vacía, llega ya precargada (una vez por visita: «Deshacer cambios» la deja vacía).
+let preloaded = false;
+watch(data, (sheet) => {
+  if (preloaded || !sheet) return;
+  preloaded = true;
+  if (sheet.canEdit && sheet.officialSheet && !sheet.entries.some((e) => e.performance) && hasOfficialLines.value) applyOfficial(true);
+}, { immediate: true });
+
+/** Los que jugaron según el acta oficial y no tienen ficha: sin ficha no hay línea. */
+const officialUnmatched = computed(() => (canEdit.value ? data.value?.officialUnmatched ?? [] : []));
+const unmatchedText = computed(() =>
+  officialUnmatched.value
+    .map((p) => `${p.fullName} (${p.shirtNumber !== null ? `dorsal ${p.shirtNumber}, ` : ''}${p.minutesPlayed}')`)
+    .join(', '));
+/** Marcados como que jugaron sin salir en el acta oficial cerrada: o no jugaron, o su ficha se llama distinto. */
+const playedNotInOfficial = computed(() =>
+  (canEdit.value && data.value?.officialSheet && hasOfficialLines.value ? rows.value.filter((r) => r.played && !r.official).map((r) => r.player.fullName) : []));
+
 // Como en la plantilla y la convocatoria: porteros, defensas, centrocampistas y delanteros, y al final los que no tienen posición.
 const groupByPosition = useGroupByPosition('match-sheet');
 const positionOrder: (Position | null)[] = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward', null];
@@ -408,6 +493,7 @@ function onPlayedChange(row: Row) {
 function reset() {
   if (data.value) rows.value = fromSheet(data.value);
   added.value = [];
+  clearOfficialMarks();
   saved.value = false;
   saveError.value = null;
   lineErrors.value = [];
@@ -427,6 +513,7 @@ async function save() {
     const result = await api.squads.recordSheet(props.squadId, props.matchId, rows.value.map(toEntry));
     data.value = result;
     rows.value = fromSheet(result);
+    clearOfficialMarks();
     saved.value = true;
   } catch (e) {
     saveError.value = errorMessage(e);
@@ -694,6 +781,14 @@ const suggestMounted = useLazyMount(suggesting);
             @update:model-value="addPlayer"
           />
           <template v-if="canEdit">
+            <button
+              v-if="data.officialSheet && hasOfficialLines"
+              type="button"
+              class="btn-secondary"
+              :disabled="saving || officialPending === 0"
+              :title="officialPending === 0 ? 'La tabla ya coincide con el acta oficial' : 'Pone la titularidad, los minutos, los goles y las tarjetas del acta oficial; no se guarda hasta que pulses «Guardar acta»'"
+              @click="applyOfficial()"
+            ><Icon icon="file-import" class="mr-1.5 h-3.5 w-3.5" />Completar con el acta oficial</button>
             <button type="button" class="btn-ghost" title="PDF para imprimir y apuntar el partido a mano" @click="downloadPaper"><Icon icon="file-pdf" class="mr-1.5 h-3.5 w-3.5" />Acta en papel</button>
             <button v-if="unsaved" type="button" class="btn-secondary" v-busy="saving" :disabled="saving" title="Vuelve a lo último que se guardó" @click="reset">Deshacer cambios</button>
             <button type="button" class="btn-primary" v-busy="saving" :disabled="saving" @click="save">{{ saving ? 'Guardando…' : 'Guardar acta' }}</button>
@@ -708,6 +803,24 @@ const suggestMounted = useLazyMount(suggesting);
         </ul>
       </Alert>
       <Alert v-if="saved" kind="success" class="mb-3">Acta guardada.</Alert>
+      <Alert v-if="canEdit && officialFill" kind="info" class="mb-3">
+        <Icon icon="file-import" class="mr-1.5" />
+        <strong>{{ officialFill.auto ? 'Precargada con el acta oficial' : 'Completada con el acta oficial' }}:</strong>
+        {{ officialFillText }}. La titularidad, los minutos, los goles y las tarjetas vienen de la federación y quedan resaltados;
+        añade el resto de datos de cada uno y guarda el acta.
+        <template v-if="officialFill.skipped.length > 0"> Sin marcar, porque constan sancionados: {{ officialFill.skipped.join(', ') }}.</template>
+      </Alert>
+      <Alert v-if="officialUnmatched.length > 0 || playedNotInOfficial.length > 0" kind="warning" class="mb-3">
+        <p v-if="officialUnmatched.length > 0">
+          Jugaron según el acta oficial y no tienen ficha en la plantilla: {{ unmatchedText }}.
+          <RouterLink :to="{ name: 'squad', params: { squadId } }" class="font-medium underline">Dales ficha en Jugadores</RouterLink>
+          para que tengan su línea.
+        </p>
+        <p v-if="playedNotInOfficial.length > 0" :class="officialUnmatched.length > 0 ? 'mt-1' : ''">
+          Marcados como que jugaron y sin minutos en el acta oficial: {{ playedNotInOfficial.join(', ') }}. Revisa si jugaron
+          o si su ficha se llama de otra forma.
+        </p>
+      </Alert>
       <Alert v-if="sentNotice" kind="success" class="mb-3">Sugerencia enviada: tu club o tu entrenador la verán con tu mensaje y decidirán si cambian el acta.</Alert>
       <Alert v-else-if="canSuggest && lastResolved && !pendingSuggestion" :kind="lastResolved.status === 'Approved' ? 'success' : 'info'" class="mb-3">
         Tu última sugerencia de este partido fue <strong>{{ suggestionStatusLabels[lastResolved.status].toLowerCase() }}</strong>
@@ -777,7 +890,7 @@ const suggestMounted = useLazyMount(suggesting);
               </td>
             </tr>
             <tr v-for="row in group.rows" :key="row.squadPlayerId" :class="row.played ? (row.started ? '' : 'bg-slate-500/[0.06]') : 'text-slate-400'">
-              <td :class="[tdCell, row.played && row.started ? 'shadow-[inset_3px_0_0_var(--color-starter-solid)]' : '']">
+              <td :class="[tdCell, officialCell(row, 'played'), row.played && row.started ? 'shadow-[inset_3px_0_0_var(--color-starter-solid)]' : '']" :title="officialTitle(row, 'played')">
                 <input
                   v-model="row.played"
                   type="checkbox"
@@ -809,19 +922,24 @@ const suggestMounted = useLazyMount(suggesting);
                   @click="noteRow = row"
                 ><Icon icon="comment-dots" class="text-[12px]" /></button>
               </td>
-              <td :class="tdCell">
+              <td :class="[tdCell, officialCell(row, 'started')]" :title="officialTitle(row, 'started')">
                 <input v-model="row.started" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-accent-400" :disabled="!row.played" aria-label="Titular" />
               </td>
-              <td :class="tdCell">
+              <td :class="[tdCell, officialCell(row, 'minutesPlayed')]" :title="officialTitle(row, 'minutesPlayed')">
                 <input v-model.number="row.minutesPlayed" type="number" min="0" max="120" :class="numberInput" :disabled="!row.played" aria-label="Minutos" />
               </td>
-              <td v-for="column in numericColumns" :key="column.key" :class="tdCell">
+              <td
+                v-for="column in numericColumns"
+                :key="column.key"
+                :class="[tdCell, column.key === 'goals' ? officialCell(row, 'goals') : '']"
+                :title="column.key === 'goals' ? officialTitle(row, 'goals') : undefined"
+              >
                 <input v-model.number="row[column.key]" type="number" min="0" :class="numberInput" :disabled="!row.played" :aria-label="column.title" />
               </td>
-              <td :class="tdCell">
+              <td :class="[tdCell, officialCell(row, 'yellowCards')]" :title="officialTitle(row, 'yellowCards')">
                 <input v-model.number="row.yellowCards" type="number" min="0" max="2" :class="numberInput" :disabled="!row.played" aria-label="Amarillas" />
               </td>
-              <td :class="tdCell">
+              <td :class="[tdCell, officialCell(row, 'redCard')]" :title="officialTitle(row, 'redCard')">
                 <input v-model="row.redCard" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-danger" :disabled="!row.played" aria-label="Roja" />
               </td>
               <td :class="tdCell" class="whitespace-nowrap">
@@ -950,12 +1068,18 @@ const suggestMounted = useLazyMount(suggesting);
                 </span>
               </div>
               <div v-if="canEdit || row.played" class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1.5">
-                <label class="flex flex-col items-center gap-1 text-2xs text-slate-500" title="Titular">
+                <label class="flex flex-col items-center gap-1 rounded text-2xs text-slate-500" :class="officialCell(row, 'started')" :title="officialTitle(row, 'started') ?? 'Titular'">
                   Tit
                   <input v-if="canEdit" v-model="row.started" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-accent-400" :disabled="!row.played" :aria-label="`${row.player.fullName} titular`" />
                   <StarterMark v-else :started="row.started" />
                 </label>
-                <label v-for="field in cardFields" :key="field.key" class="flex min-w-0 flex-col items-center gap-0.5 text-2xs text-slate-500" :title="field.title">
+                <label
+                  v-for="field in cardFields"
+                  :key="field.key"
+                  class="flex min-w-0 flex-col items-center gap-0.5 rounded text-2xs text-slate-500"
+                  :class="field.key === 'minutesPlayed' || field.key === 'goals' ? officialCell(row, field.key) : ''"
+                  :title="(field.key === 'minutesPlayed' || field.key === 'goals' ? officialTitle(row, field.key) : undefined) ?? field.title"
+                >
                   {{ field.label }}
                   <input
                     v-if="canEdit"
@@ -970,7 +1094,7 @@ const suggestMounted = useLazyMount(suggesting);
                   />
                   <span v-else class="text-sm tabular-nums text-slate-800">{{ row[field.key] }}</span>
                 </label>
-                <label class="flex min-w-0 flex-col items-center gap-0.5 text-2xs text-slate-500" title="Tarjetas amarillas">
+                <label class="flex min-w-0 flex-col items-center gap-0.5 rounded text-2xs text-slate-500" :class="officialCell(row, 'yellowCards')" :title="officialTitle(row, 'yellowCards') ?? 'Tarjetas amarillas'">
                   TA
                   <input
                     v-if="canEdit"
@@ -985,7 +1109,7 @@ const suggestMounted = useLazyMount(suggesting);
                   />
                   <CardMarks v-else :yellow-cards="row.yellowCards" :red-card="false" />
                 </label>
-                <label class="flex flex-col items-center gap-1 text-2xs text-slate-500" title="Tarjeta roja">
+                <label class="flex flex-col items-center gap-1 rounded text-2xs text-slate-500" :class="officialCell(row, 'redCard')" :title="officialTitle(row, 'redCard') ?? 'Tarjeta roja'">
                   TR
                   <input v-if="canEdit" v-model="row.redCard" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-danger" :disabled="!row.played" :aria-label="`Roja de ${row.player.fullName}`" />
                   <CardIcon v-else-if="row.redCard" kind="red" />

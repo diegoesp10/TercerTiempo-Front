@@ -72,6 +72,8 @@ export interface PasswordStatusDto {
 export interface LoginRequest {
   email: string;
   password: string;
+  /** Mantener la sesión iniciada en este navegador (por defecto sí); sin ella, se cierra al cerrar el navegador. */
+  rememberMe?: boolean;
 }
 
 /** Plantilla a la que está vinculado un jugador. */
@@ -1131,6 +1133,30 @@ export interface MatchSheetEntryDto {
   suspension?: SuspensionBriefDto | null;
   /** Su dorsal en este partido según el acta oficial; null si aún no está o no sale en ella. No se cambia a mano. */
   officialShirtNumber?: number | null;
+  /**
+   * Solo para quien escribe el acta y con el acta oficial cerrada: su titularidad, minutos, goles y tarjetas según la
+   * federación, para precargar su línea; null si no jugó o no sale en ella.
+   */
+  official?: MatchSheetOfficialLineDto | null;
+}
+
+/** Lo que dice el acta oficial cerrada de un jugador, en los términos del acta interna (goles con los de penalti; con dos amarillas, la roja). */
+export interface MatchSheetOfficialLineDto {
+  started: boolean;
+  /** 1-120: quien entra en el descuento cuenta 1. */
+  minutesPlayed: number;
+  goals: number;
+  yellowCards: number;
+  redCard: boolean;
+}
+
+/** Jugó en nuestro lado según el acta oficial y no se ha cruzado con ninguna ficha de la plantilla. */
+export interface OfficialUnmatchedPlayerDto {
+  fullName: string;
+  shirtNumber: number | null;
+  started: boolean;
+  minutesPlayed: number;
+  goals: number;
 }
 
 export interface MatchSheetDto {
@@ -1146,6 +1172,8 @@ export interface MatchSheetDto {
   officialSheet?: boolean;
   /** Es el próximo partido del equipo y su convocatoria todavía no se ha enviado (solo para el club y el cuerpo técnico). */
   callUpDue?: boolean;
+  /** Solo para quien escribe el acta y con el acta oficial cerrada: los que jugaron según ella y no tienen ficha en la plantilla. */
+  officialUnmatched?: OfficialUnmatchedPlayerDto[] | null;
 }
 
 /** Datos colectivos del partido que no trae el acta pública; «for» es el equipo de la plantilla y «against» el rival. */
@@ -1996,6 +2024,65 @@ export interface PlayerMatchPointDto {
   rating: RatingBreakdownDto | null;
   /** Su línea en el acta oficial de la federación, si está descargada. */
   official: OfficialLineDto | null;
+}
+
+// --- El jugador frente a los de su puesto en la liga ---
+
+/** per90: por cada 90 minutos; percent: acierto (%); rating: nota media; minutes: minutos jugados. */
+export type LeagueMetricUnit = 'per90' | 'percent' | 'rating' | 'minutes';
+
+export interface LeagueMetricDto {
+  key: string;
+  label: string;
+  unit: LeagueMetricUnit;
+  /** Cuanto menos, mejor (goles encajados). */
+  lowerIsBetter: boolean;
+  value: number | null;
+  /** Media y mejor de los jugadores del puesto en la liga con los minutos mínimos. */
+  average: number | null;
+  best: number | null;
+  /** P75 = mejor que el 75 %. */
+  percentile: number | null;
+  /** Su puesto entre `ranked` jugadores (1 = el mejor). */
+  rank: number | null;
+  ranked: number;
+}
+
+export interface LeagueMetricValueDto {
+  key: string;
+  value: number | null;
+  percentile: number | null;
+}
+
+export interface LeaguePeerDto {
+  squadPlayerId: string;
+  name: string;
+  teamId: string;
+  teamName: string;
+  teamShortName: string;
+  teamCrestUrl: string | null;
+  /** De la misma plantilla que el jugador comparado. */
+  sameSquad: boolean;
+  matches: number;
+  minutes: number;
+  values: LeagueMetricValueDto[];
+}
+
+export interface LeagueComparisonDto {
+  squad: SquadSummaryDto;
+  squadPlayerId: string;
+  playerName: string;
+  position: Position | null;
+  /** El puesto con el que se compara; null: todos. */
+  comparedAs: Position | null;
+  matches: number;
+  minutes: number;
+  minMinutes: number;
+  playersCompared: number;
+  squadsCompared: number;
+  metrics: LeagueMetricDto[];
+  /** Sus compañeros del puesto y, de las plantillas abiertas a solicitudes, quien ha hecho público su perfil. */
+  peers: LeaguePeerDto[];
 }
 
 export interface SquadPlayerProfileDto {

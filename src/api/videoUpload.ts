@@ -3,7 +3,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { ProblemDetails, VideoUploadDto } from '@/types/api';
 
 // Envío de un trozo con XMLHttpRequest: fetch no informa del progreso de subida ni permite abortar limpiamente.
-export function uploadVideoChunk(
+export async function uploadVideoChunk(
   squadId: string,
   uploadId: string,
   index: number,
@@ -12,15 +12,10 @@ export function uploadVideoChunk(
   signal?: AbortSignal,
 ): Promise<VideoUploadDto> {
   const auth = useAuthStore();
-  const token = auth.token;
+  // Una subida larga pasa por varias renovaciones de la sesión: cada trozo sale con el token del momento.
+  const token = await ensureFreshToken(auth.token);
 
   return new Promise<VideoUploadDto>((resolve, reject) => {
-    try {
-      ensureFreshToken(token);
-    } catch (e) {
-      reject(e);
-      return;
-    }
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', `${mediaBaseUrl}/media/squads/${squadId}/video-uploads/${uploadId}/chunks/${index}`);
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');

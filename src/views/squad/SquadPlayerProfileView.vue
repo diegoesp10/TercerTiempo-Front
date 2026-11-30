@@ -149,6 +149,7 @@ const contributions = computed(() => (data.value ? contributionsOption(data.valu
         <DisciplineBadge v-if="data.player.status === 'Active'" :discipline="discipline" reason />
         <button v-if="isMe" type="button" class="btn-primary" @click="photoOpen = true"><Icon icon="camera" class="mr-1.5 h-3.5 w-3.5" />{{ data.player.photoUrl ? 'Cambiar mi foto' : 'Subir mi foto' }}</button>
         <RouterLink :to="{ name: 'squad-compare', params: { squadId }, query: { ids: squadPlayerId } }" class="btn-secondary">Comparar con…</RouterLink>
+        <RouterLink :to="{ name: 'squad-player-league', params: { squadId, squadPlayerId } }" class="btn-secondary"><Icon icon="ranking-star" class="mr-1.5 h-3.5 w-3.5" />En la liga</RouterLink>
       </template>
       <template #summary>
         <PositionSummaryPicker v-model="summaryPosition" :own="data.player.position" :you="isMe" />

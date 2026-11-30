@@ -117,19 +117,26 @@ function sessionExpired(): ApiError {
   });
 }
 
+function unreachable(path = ''): ApiError {
+  return new ApiError(0, { title: 'Sin conexión', detail: path.startsWith('/media') ? 'No hemos podido conectar con el servicio de vídeo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' : 'No hemos podido conectar con Tercer Tiempo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' });
+}
+
 /**
- * Un token de sesión (el de la cuenta o el del administrador) que ya ha caducado no sale: la sesión se cierra aquí y la
- * petición falla con el mismo 401 que daría la API, pero sin hacerla, y sin un error en la consola del navegador. Igual
- * sin token mientras la web sale de la página de una sesión que acaba de terminar: lo suyo ya no se pide como visitante.
+ * El token con el que sale una petición. El de la cuenta, caducado o a punto, se renueva antes (la sesión sigue sin que
+ * se note); si la API ya no la renueva, la petición falla con el mismo 401 que daría la API, sin hacerla y sin un error en
+ * la consola. El del administrador no se renueva: caducado, su sesión se cierra. Sin token mientras la web sale de la
+ * página de una sesión que acaba de terminar: lo suyo ya no se pide como visitante.
  */
-export function ensureFreshToken(token: string | null, anonymous = false) {
+export async function ensureFreshToken(token: string | null, anonymous = false): Promise<string | null> {
   const auth = useAuthStore();
   if (!token) {
     if (!anonymous && auth.ending) throw sessionExpired();
-    return;
+    return null;
   }
   if (token === auth.token && auth.isExpired()) {
-    auth.expire();
+    const result = await auth.renew();
+    if (result === 'renewed' && auth.token) return auth.token;
+    if (result === 'unreachable') throw unreachable();
     throw sessionExpired();
   }
   const admin = useAdminSessionStore();
@@ -137,10 +144,12 @@ export function ensureFreshToken(token: string | null, anonymous = false) {
     admin.end();
     throw sessionExpired();
   }
+  return token;
 }
 
+// Por sesión, no por token: el de la cuenta cambia en cada renovación y lo leído sigue valiendo.
 const keyOf = (path: string, options: RequestOptions) =>
-  `${options.anonymous ? '' : options.token ?? useAuthStore().token ?? adminViewerToken() ?? ''}|${useSeasonStore().selectedId ?? ''}|${path}`;
+  `${options.anonymous ? '' : options.token ?? useAuthStore().sessionKey ?? adminViewerToken() ?? ''}|${useSeasonStore().selectedId ?? ''}|${path}`;
 
 // Lecturas que una página sabe que va a hacer en cuanto llegue su primera respuesta (lo de la pestaña abierta): salen
 // ya, a la vez que esa, y la primera lectura igual de los próximos segundos se queda con su respuesta (o la espera). Solo
@@ -237,15 +246,14 @@ function revalidate(key: string, path: string, options: RequestOptions) {
   revalidating.set(key, done);
 }
 
-async function request<T>(path: string, options: RequestOptions): Promise<T> {
+async function request<T>(path: string, options: RequestOptions, retried = false): Promise<T> {
   const auth = useAuthStore();
   const headers: Record<string, string> = { Accept: 'application/json' };
 
   const isForm = options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   const viewerToken = options.anonymous || options.token ? null : adminViewerToken();
-  const token = options.anonymous ? null : options.token ?? auth.token ?? viewerToken;
-  ensureFreshToken(token, options.anonymous);
+  const token = await ensureFreshToken(options.anonymous ? null : options.token ?? auth.token ?? viewerToken, options.anonymous);
   if (token) headers.Authorization = `Bearer ${token}`;
   // Todos los datos se leen de la temporada elegida (sin cabecera, la actual).
   const season = useSeasonStore().selectedId;
@@ -261,10 +269,13 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
         method: options.method ?? 'GET',
         headers,
         body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
+        // Entrar, darse de alta y cambiar la contraseña dejan la cookie de la sesión (en desarrollo la API está en otro
+        // puerto); las demás peticiones no la necesitan.
+        credentials: path.startsWith('/api/auth/') ? 'include' : 'same-origin',
       });
       text = await response.text();
     } catch {
-      throw new ApiError(0, { title: 'Sin conexión', detail: path.startsWith('/media') ? 'No hemos podido conectar con el servicio de vídeo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' : 'No hemos podido conectar con Tercer Tiempo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' });
+      throw unreachable(path);
     }
     let data: unknown = null;
     try { data = text ? JSON.parse(text) : null; } catch {
@@ -272,11 +283,17 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
     }
 
     if (!response.ok) {
-      // La API ya no acepta la sesión con la que se ha pedido: se olvida (si sigue siendo la abierta).
-      if (response.status === 401 && token && token === auth.token) auth.expire(token);
+      const code = (data as ProblemDetails | null)?.code;
+      // La API ya no acepta el token con el que se ha pedido (si sigue siendo el de la sesión abierta): se renueva y se
+      // repite una vez; si la sesión ya no se renueva, se olvida. Un 401 no ha llegado a hacer nada: repetirlo es seguro.
+      if (response.status === 401 && token && token === auth.token) {
+        if (!retried && (!code || code === 'auth.session_expired') && (await auth.renew()) === 'renewed') {
+          return await request<T>(path, { ...options, silent: true }, true);
+        }
+        auth.expire(token);
+      }
       // Token del administrador caducado o ya no válido (el 401 del propio token, no el de una contraseña mal escrita):
       // se cierra su sesión.
-      const code = (data as ProblemDetails | null)?.code;
       if (response.status === 401 && viewerToken && (!code || code === 'auth.session_expired')) useAdminSessionStore().end();
       const problem = (data as ProblemDetails | null) ?? { status: response.status, title: response.statusText };
       throw new ApiError(response.status, problem);
@@ -290,19 +307,44 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
 /** Imagen o archivo que solo se sirve con la sesión iniciada (un <img> no puede mandar el token): devuelve el contenido. */
 export async function httpBlob(path: string): Promise<Blob> {
   const auth = useAuthStore();
-  const token = auth.token ?? adminViewerToken();
-  ensureFreshToken(token);
+  const token = await ensureFreshToken(auth.token ?? adminViewerToken());
   let response: Response;
   try {
     response = await fetch(`${originOf(path)}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   } catch {
-    throw new ApiError(0, { title: 'Sin conexión', detail: 'No hemos podido conectar con Tercer Tiempo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' });
+    throw unreachable();
   }
   if (!response.ok) {
     if (response.status === 401 && token && token === auth.token) auth.expire(token);
     throw new ApiError(response.status, { status: response.status, title: response.statusText });
   }
   return response.blob();
+}
+
+/**
+ * Renovar o cerrar la sesión con su cookie, que solo viaja a /api/auth (en desarrollo la API está en otro puerto, de ahí
+ * `include`). Sin barra de carga ni caché. null: sin sesión que renovar (204).
+ */
+export async function sessionCall<T>(path: '/api/auth/refresh' | '/api/auth/logout', token?: string): Promise<T | null> {
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: token ? { Accept: 'application/json', Authorization: `Bearer ${token}` } : { Accept: 'application/json' },
+    });
+    text = await response.text();
+  } catch {
+    throw unreachable();
+  }
+  if (response.status === 204) return null;
+  let data: unknown = null;
+  try { data = text ? JSON.parse(text) : null; } catch {
+    throw new ApiError(502, { title: 'Respuesta inesperada', detail: 'El servidor no ha devuelto una respuesta válida. Vuelve a intentarlo.' });
+  }
+  if (!response.ok) throw new ApiError(response.status, (data as ProblemDetails | null) ?? { status: response.status, title: response.statusText });
+  return data as T;
 }
 
 export function errorMessage(error: unknown): string {

@@ -80,7 +80,7 @@ export function useAuthImage(source: Ref<string | null | undefined>, target?: Re
   }
 
   watch(
-    [source, () => auth.token, () => admin.session?.token, visible],
+    [source, () => auth.sessionKey, () => admin.session?.token, visible],
     async ([path]) => {
       src.value = null;
       if (!path) return;
@@ -94,7 +94,8 @@ export function useAuthImage(source: Ref<string | null | undefined>, target?: Re
         src.value = `${apiBaseUrl}${path}`;
         return;
       }
-      const key = `${token}|${path}`;
+      // Por sesión, no por token (cambia en cada renovación): la foto ya cargada sigue valiendo.
+      const key = `${auth.sessionKey ?? token}|${path}`;
       // Fuera de la vista solo se enseña si ya se tenía (al volver a una página); si no, se espera a que se vea.
       if (!visible.value && !cache.has(key)) return;
       const url = await load(key, path);

@@ -13,7 +13,7 @@ export const useCompareSelectionStore = defineStore('compareSelection', () => {
 
   const auth = useAuthStore();
   const admin = useAdminSessionStore();
-  watch([() => auth.token, () => admin.session], () => {
+  watch([() => auth.sessionKey, () => admin.session], () => {
     bySquad.value = {};
   });
 

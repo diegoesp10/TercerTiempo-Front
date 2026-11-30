@@ -259,6 +259,66 @@ export function profileRadarOption(entries: RadarEntry[], best: PlayerAxesDto, i
   } as EChartsOption;
 }
 
+export interface LeagueRadarEntry {
+  name: string;
+  /** Percentil (0–100) en cada eje, en el orden de los ejes; null: sin dato. */
+  percentiles: (number | null)[];
+  /** El valor de cada eje ya escrito, para la ayuda. */
+  values: string[];
+  /** La media del puesto: línea discontinua, sin relleno. */
+  reference?: boolean;
+}
+
+/**
+ * Radar de la comparativa en la liga: cada eje es el percentil entre los del puesto (0–100), así cifras de escalas muy
+ * distintas (paradas, acierto en el pase, nota) se leen igual: más fuera, mejor que más jugadores.
+ */
+export function leagueRadarOption(axes: string[], entries: LeagueRadarEntry[], theme: ChartTheme = 'light'): EChartsOption {
+  const colors = chartPalettes[theme];
+  let colorIndex = 0;
+  const solid = entries.filter((e) => !e.reference).length;
+  const data = entries.map((e) => {
+    const color = e.reference ? palette.slate : seriesColors[colorIndex++ % seriesColors.length];
+    return {
+      name: e.name,
+      value: e.percentiles.map((p) => p ?? 0),
+      symbol: e.reference ? 'none' : 'circle',
+      lineStyle: { color, width: e.reference ? 1.5 : 2.5, type: e.reference ? ('dashed' as const) : ('solid' as const) },
+      itemStyle: { color },
+      areaStyle: e.reference ? undefined : { color: hexToRgba(color, solid > 1 ? 0.12 : 0.28) },
+    };
+  });
+
+  return {
+    legend: { bottom: 0, type: 'scroll' },
+    tooltip: {
+      trigger: 'item',
+      formatter: (raw: unknown) => {
+        const p = raw as { name: string; dataIndex: number };
+        const entry = entries[p.dataIndex];
+        if (!entry) return '';
+        const rows = axes.map((label, i) => {
+          const percentile = entry.percentiles[i];
+          return `${label}: <b>${entry.values[i] ?? '—'}</b>${entry.reference || percentile === null ? '' : ` · P${Math.round(percentile)}`}`;
+        });
+        return `<b>${entry.name}</b><br/>${rows.join('<br/>')}`;
+      },
+    },
+    radar: {
+      indicator: axes.map((name) => ({ name, min: 0, max: 100 })),
+      radius: '64%',
+      center: ['50%', '47%'],
+      splitNumber: 4,
+      shape: 'polygon',
+      axisName: { color: colors.text, fontSize: 11 },
+      splitArea: { areaStyle: { color: colors.radarArea } },
+      splitLine: { lineStyle: { color: colors.gridLine } },
+      axisLine: { lineStyle: { color: colors.gridLine } },
+    },
+    series: [{ type: 'radar', data, emphasis: { lineStyle: { width: 4 } } }],
+  } as EChartsOption;
+}
+
 /** Barras agrupadas por métrica (por 90') para comparar jugadores. */
 export function per90BarsOption(entries: RadarEntry[]): EChartsOption {
   const metrics = radarAxes.filter((a) => a.per90);

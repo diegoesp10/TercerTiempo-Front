@@ -184,7 +184,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>El club o su cuerpo técnico pueden dar a una persona concreta un <strong>pase de un partido</strong> (un código de un solo uso, gratuito o de pago) que le deja ver dentro de la plataforma el acta interna de ese equipo en ese partido o su vídeo. Con el acta ve, sin poder cambiar nada, la línea de cada jugador que está en ella (el dorsal del acta oficial, los minutos, las acciones, las tarjetas y la nota) y los datos del equipo, pero nunca las notas del cuerpo técnico, ni las de cada jugador ni las del partido. El pase queda ligado a la cuenta que lo canjea; el club ve el nombre de esa cuenta, nunca su correo.</li>
         <li>Si la plantilla se abre a solicitudes, cualquier usuario puede pedir ese pase al club, que decide si lo concede. Abrirla no hace visible nada por sí mismo. El club y su cuerpo técnico son responsables de a quién dan acceso y de informar a sus jugadores.</li>
         <li>Son públicos, como lo son en sus fuentes, los calendarios, resultados, clasificaciones y actas oficiales; también el perfil de cada técnico con su cuenta (sus equipos y su balance, sacados de las actas oficiales) y las notas a los árbitros.</li>
-        <li>Las estadísticas comparativas «frente a la liga» de un jugador usan, solo de forma agregada (percentiles), las actas de su plantilla y las de las plantillas abiertas a solicitudes; nunca muestran los datos de otro jugador.</li>
+        <li>Las estadísticas comparativas «frente a la liga» y «En la liga» de un jugador usan, de forma agregada (medias, mejor cifra, percentiles y su puesto), las actas internas de su plantilla y las de las plantillas abiertas a solicitudes, y solo las ve quien puede ver la ficha de ese jugador. Para comparar uno a uno solo salen sus compañeros de plantilla y, de otras plantillas abiertas a solicitudes, los jugadores que han hecho público su perfil (con su nombre, su equipo y sus cifras de la temporada); los demás solo cuentan en las medias. Quien no quiera salir puede dejar su perfil como privado en cualquier momento.</li>
         <li>El personal de administración de Tercer Tiempo puede consultar los datos en modo de solo lectura para dar soporte, garantizar la seguridad y atender requerimientos legales, con verificación en dos pasos y deber de confidencialidad. No puede abrir los documentos médicos.</li>
         <li>La <strong>taquilla</strong> de los partidos solo la ve la cuenta del club, que es la que la lleva; ni su cuerpo técnico ni sus jugadores.</li>
         <li>Un jugador vinculado puede desvincularse de su ficha en cualquier momento desde su panel.</li>
@@ -265,7 +265,10 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <p>
         Tercer Tiempo no utiliza cookies de publicidad ni de terceros. Guarda en el almacenamiento de tu navegador lo necesario
         para funcionar (tu sesión, que haya una sola por navegador, tu elección sobre las cookies y la subida de un vídeo que
-        se ha cortado) y las preferencias que tú eliges (tema, temporada, vistas del calendario y de la asistencia, listas
+        se ha cortado), una cookie necesaria que renueva tu sesión sin volver a escribir la contraseña (solo la lee nuestro
+        servidor, no el código de la web, y cambia en cada renovación; de cada sesión guardamos en el servidor una huella
+        irreversible de esa cookie, nunca la cookie, cuándo se abrió, cuándo se usó por última vez y cuándo caduca, sin tu IP
+        ni tu dispositivo, y se borra pasada una semana desde que se cierra o caduca) y las preferencias que tú eliges (tema, temporada, vistas del calendario y de la asistencia, listas
         agrupadas por posición y búsquedas recientes), que están exentas de consentimiento. Con tu permiso, y solo entonces,
         mide de forma anónima qué páginas, búsquedas y botones se usan (analítica propia): esos datos se guardan en nuestros
         servidores con un identificador aleatorio, sin tu IP, no se comparten con nadie y se borran a los 13 meses. Guardamos

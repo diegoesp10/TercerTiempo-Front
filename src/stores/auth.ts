@@ -11,9 +11,23 @@ export const ACCOUNT_KEY = 'tt.account';
 export const TOKEN_UNTIL_KEY = 'tt.token-until';
 // Un token se deja de usar medio minuto antes de que caduque: ninguna petición sale con uno que la API ya no acepta.
 const EXPIRY_MARGIN_MS = 30_000;
+// El token de acceso dura poco (15 minutos) y se renueva solo un minuto antes de caducar: casi ninguna petición tiene
+// que esperar a la renovación.
+const RENEW_LEAD_MS = 60_000;
+// Si no se ha podido renovar (sin conexión, la API reiniciándose), se vuelve a intentar al poco.
+const RENEW_RETRY_MS = 15_000;
+// Cerrojo del navegador (Web Locks) con el que las pestañas renuevan de una en una.
+const RENEW_LOCK = 'tt.session-renew';
 const CHECK_WAIT_MS = 3_000;
 // Lo más que espera un setTimeout del navegador; con más, salta en el momento.
 const MAX_TIMER_MS = 0x7fffffff;
+
+/**
+ * Cómo acaba una renovación: 'renewed', token nuevo (o el que acaba de conseguir otra pestaña); 'ended', la API ya no
+ * renueva la sesión (caducada, cerrada en otro sitio, otra contraseña) y se ha olvidado; 'unreachable', sin conexión o la
+ * API no responde: se sigue con la que hay y se reintenta.
+ */
+export type RenewResult = 'renewed' | 'ended' | 'unreachable';
 
 function readAccount(): AccountDto | null {
   try {
@@ -23,11 +37,14 @@ function readAccount(): AccountDto | null {
   }
 }
 
-/** Cuándo se emitió y cuándo caduca un token (segundos), según su contenido: es el nuestro, no hace falta la firma. */
-function tokenTimes(token: string): { iat?: number; exp?: number } {
+/**
+ * Cuándo se emitió y cuándo caduca un token (segundos) y su sesión (la misma en todas sus renovaciones), según su
+ * contenido: es el nuestro, no hace falta la firma.
+ */
+function tokenTimes(token: string): { iat?: number; exp?: number; sid?: string } {
   try {
     const base64 = (token.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))) as { iat?: number; exp?: number };
+    return JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))) as { iat?: number; exp?: number; sid?: string };
   } catch {
     return {};
   }
@@ -57,16 +74,21 @@ function readUntil(token: string): number {
  * Sesión: token JWT y cuenta (jugador con su plantilla, técnico con sus plantillas o club), persistidos en localStorage.
  * Entrar con una cuenta cierra la sesión de administrador (ver sessionSync).
  *
+ * El token de acceso dura poco y la sesión se renueva sola (renew) con una cookie que el código de la web no puede leer:
+ * un minuto antes de que caduque, al abrir la web con uno caducado y, si hace falta, antes de una petición (http.ts) o
+ * tras un 401. Sin «Mantener la sesión iniciada», la cookie se borra al cerrar el navegador.
+ *
  * Nada que necesite la sesión se pide sin una que valga: la guardada se comprueba al abrir la web (sessionChecked, que
- * espera la primera navegación), la sesión caduca a su hora aunque la página no pida nada, un token caducado no llega a
- * salir (http.ts lo mira antes de cada petición) y, si la API deja de aceptar la sesión (otra contraseña, cuenta borrada),
- * se olvida (expire) y no se le vuelve a pedir nada con ella. Al terminar así, la web sale de lo privado (sessionSync).
+ * espera la primera navegación), un token caducado no llega a salir (http.ts lo renueva antes) y, si la API deja de
+ * renovar la sesión (caducada, cerrada en otro sitio, otra contraseña, cuenta borrada), se olvida (expire) y no se le
+ * vuelve a pedir nada con ella. Al terminar así, la web sale de lo privado (sessionSync).
  */
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null);
   const account = ref<AccountDto | null>(null);
   let until = Number.POSITIVE_INFINITY;
-  let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  let renewTimer: ReturnType<typeof setTimeout> | null = null;
+  let renewing: Promise<RenewResult> | null = null;
   /** La sesión caducó o dejó de valer sin pulsar «Salir»: «Entrar» lo explica. */
   const expired = ref(false);
   /**
@@ -76,6 +98,11 @@ export const useAuthStore = defineStore('auth', () => {
   const ending = ref(false);
 
   const isAuthenticated = computed(() => token.value !== null);
+  /**
+   * La sesión abierta, que no cambia al renovar el token (cada 15 minutos): para lo que se guarda por sesión (cachés,
+   * selecciones) o se rehace al entrar o salir. Los tokens sin sesión renovable (de antes), el propio token.
+   */
+  const sessionKey = computed(() => (token.value ? tokenTimes(token.value).sid ?? token.value : null));
   const isCoach = computed(() => account.value?.type === 'Coach');
   const isPlayer = computed(() => account.value?.type === 'Player');
   const isClub = computed(() => account.value?.type === 'Club');
@@ -136,9 +163,12 @@ export const useAuthStore = defineStore('auth', () => {
   /** ¿Forma parte del cuerpo técnico de esta plantilla? */
   const isStaffOf = (squadId: string) => coachSquads.value.some((s) => s.id === squadId);
 
-  function setSession(session: AuthResponse) {
-    useAdminSessionStore().end();
-    markActiveSession('user');
+  /** Entrar, darse de alta o cambiar la contraseña; con `renewal`, el token nuevo de la misma sesión. */
+  function setSession(session: AuthResponse, renewal = false) {
+    if (!renewal) {
+      useAdminSessionStore().end();
+      markActiveSession('user');
+    }
     until = untilOf(session.accessToken, session.expiresAt);
     // La caducidad antes que el token: otra pestaña que oiga el cambio la encuentra ya al leerlo.
     localStorage.setItem(TOKEN_UNTIL_KEY, String(until));
@@ -146,7 +176,7 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem(TOKEN_KEY, session.accessToken);
     expired.value = false;
     ending.value = false;
-    scheduleExpiry();
+    scheduleRenewal();
     setAccount(session.account);
   }
 
@@ -155,30 +185,75 @@ export const useAuthStore = defineStore('auth', () => {
     return token.value !== null && Date.now() >= until - EXPIRY_MARGIN_MS;
   }
 
-  /** La sesión caduca a su hora aunque la página no pida nada (una pestaña abierta sin tocar): se sale de lo privado. */
-  function scheduleExpiry() {
-    if (expiryTimer) clearTimeout(expiryTimer);
-    expiryTimer = null;
+  /**
+   * La sesión se renueva un poco antes de que caduque el token aunque la página no pida nada (una pestaña abierta sin
+   * tocar). Si no se puede, se reintenta al poco; si la API ya no la renueva, termina y se sale de lo privado.
+   */
+  function scheduleRenewal(wait = until - RENEW_LEAD_MS - Date.now()) {
+    if (renewTimer) clearTimeout(renewTimer);
+    renewTimer = null;
     if (!token.value || !Number.isFinite(until)) return;
-    expiryTimer = setTimeout(() => {
-      expiryTimer = null;
-      if (isExpired()) expire();
-      else scheduleExpiry();
-    }, Math.min(Math.max(0, until - EXPIRY_MARGIN_MS - Date.now()), MAX_TIMER_MS));
+    renewTimer = setTimeout(() => {
+      renewTimer = null;
+      if (!token.value) return;
+      // Un temporizador que salta antes (el máximo del navegador) o una renovación hecha en otra pestaña.
+      if (Date.now() < until - RENEW_LEAD_MS) return scheduleRenewal();
+      void renew().then((result) => {
+        if (result === 'unreachable') scheduleRenewal(RENEW_RETRY_MS);
+      });
+    }, Math.min(Math.max(0, wait), MAX_TIMER_MS));
+  }
+
+  /**
+   * Renueva la sesión con la cookie: token nuevo y la cuenta al día. Una renovación a la vez en la pestaña y, con Web
+   * Locks, en todo el navegador: si mientras esperaba su turno otra pestaña ha renovado (la cookie ya es otra), esta se
+   * queda con su token sin pedir otro.
+   */
+  function renew(): Promise<RenewResult> {
+    const stale = token.value;
+    if (!stale) return Promise.resolve('ended');
+    renewing ??= inTurn(() => renewFrom(stale)).finally(() => {
+      renewing = null;
+    });
+    return renewing;
+  }
+
+  async function renewFrom(stale: string): Promise<RenewResult> {
+    if (localStorage.getItem(TOKEN_KEY) !== stale) reloadFromStorage();
+    if (token.value !== stale) return token.value ? 'renewed' : 'ended';
+    let session: AuthResponse | null;
+    try {
+      session = await api.auth.refresh();
+    } catch {
+      return 'unreachable';
+    }
+    // Mientras tanto se ha salido o ha entrado otra cuenta: manda lo de ahora.
+    if (token.value !== stale) return token.value ? 'renewed' : 'ended';
+    if (!session) {
+      expire(stale);
+      return 'ended';
+    }
+    setSession(session, true);
+    return 'renewed';
+  }
+
+  async function inTurn(task: () => Promise<RenewResult>): Promise<RenewResult> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    return locks ? await locks.request(RENEW_LOCK, task) : await task();
   }
 
   function restore() {
     token.value = localStorage.getItem(TOKEN_KEY);
     until = token.value ? readUntil(token.value) : Number.POSITIVE_INFINITY;
     account.value = token.value ? readAccount() : null;
-    scheduleExpiry();
+    scheduleRenewal();
   }
 
   function clear() {
     token.value = null;
     account.value = null;
     until = Number.POSITIVE_INFINITY;
-    scheduleExpiry();
+    scheduleRenewal();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(TOKEN_UNTIL_KEY);
     localStorage.removeItem(ACCOUNT_KEY);
@@ -204,9 +279,12 @@ export const useAuthStore = defineStore('auth', () => {
     setAccount({ ...account.value, coach: value });
   }
 
-  /** «Salir»: con un token que aún vale, la sesión sale al momento de la lista de gente en sesión de la administración. */
+  /**
+   * «Salir»: la sesión se cierra en el servidor (su cookie deja de valer aunque alguien la hubiera copiado) y, con un token
+   * que aún vale, sale al momento de la lista de gente en sesión de la administración.
+   */
   function logout() {
-    if (token.value && !isExpired()) void api.presence.end(token.value).catch(() => undefined);
+    void api.auth.logout(token.value && !isExpired() ? token.value : undefined).catch(() => undefined);
     clear();
     expired.value = false;
     ending.value = false;
@@ -247,7 +325,7 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(await api.auth.login(request));
   }
 
-  /** Cambia la contraseña: la API cierra las demás sesiones y devuelve un token nuevo para esta. */
+  /** Cambia la contraseña: la API cierra todas las sesiones de la cuenta y abre una nueva para esta. */
   async function changePassword(request: ChangePasswordRequest) {
     setSession(await api.auth.changePassword(request));
   }
@@ -256,14 +334,24 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(await api.auth.register(request));
   }
 
-  /** Vuelve a pedir la cuenta a la API (plantillas nuevas, vínculos, visibilidad...); sin cuenta (204), la sesión ya no vale. */
+  /**
+   * Vuelve a pedir la cuenta a la API (plantillas nuevas, vínculos, visibilidad...); sin cuenta (204), el token ya no vale
+   * y se intenta renovar la sesión; si tampoco, se olvida.
+   */
   async function refreshAccount() {
     const current = token.value;
     if (!current) return;
     const value = await api.auth.me();
     if (token.value !== current) return;
     if (value) setAccount(value);
-    else expire(current);
+    else if ((await renew()) === 'unreachable') expire(current);
+  }
+
+  /** La sesión guardada: con el token caducado o a punto, renovarla ya trae la cuenta al día. */
+  async function checkSession() {
+    if (!token.value) return;
+    if (Date.now() >= until - RENEW_LEAD_MS) await renew();
+    else await refreshAccount();
   }
 
   let check: Promise<void> | null = null;
@@ -275,15 +363,14 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function sessionChecked(): Promise<void> {
     check ??= Promise.race([
-      refreshAccount().catch(() => undefined),
+      checkSession().catch(() => undefined),
       new Promise<void>((resolve) => setTimeout(resolve, CHECK_WAIT_MS)),
     ]);
     return check;
   }
 
+  // Una sesión guardada con el token caducado se renueva al momento (restore programa la renovación) sin pedir nada con él.
   restore();
-  // Una sesión guardada que ya ha caducado se olvida sin pedir nada con ella.
-  if (isExpired()) expire();
 
   return {
     token,
@@ -291,6 +378,7 @@ export const useAuthStore = defineStore('auth', () => {
     expired,
     ending,
     isAuthenticated,
+    sessionKey,
     isCoach,
     isPlayer,
     isClub,
@@ -313,6 +401,7 @@ export const useAuthStore = defineStore('auth', () => {
     changePassword,
     logout,
     expire,
+    renew,
     isExpired,
     sessionChecked,
     reloadFromStorage,

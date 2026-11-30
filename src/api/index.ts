@@ -1,4 +1,4 @@
-import { http, httpBlob, mediaBaseUrl, prefetch } from './http';
+import { http, httpBlob, mediaBaseUrl, prefetch, sessionCall } from './http';
 import type {
   ApprovePassRequest,
   ClubPassPricesDto,
@@ -101,6 +101,8 @@ import type {
   SquadMatchDto,
   SquadPlayerDto,
   SquadPlayerProfileDto,
+  LeagueComparisonDto,
+  Position,
   SquadPlayerRequest,
   SquadSeasonTableDto,
   SquadDisciplineDto,
@@ -195,6 +197,10 @@ export const api = {
     /** Último cambio de contraseña y si ya se puede volver a cambiar (uno cada 24 h). */
     passwordStatus: () => http<PasswordStatusDto>('/api/auth/password', { silent: true }),
     changePassword: (body: ChangePasswordRequest) => http<AuthResponse>('/api/auth/password', { method: 'PUT', body }),
+    /** Token nuevo con la cookie de la sesión (que se cambia por otra); null si ya no hay sesión que renovar. */
+    refresh: () => sessionCall<AuthResponse>('/api/auth/refresh'),
+    /** Cierra la sesión en el servidor (con la cookie o, si no llega, con el token que aún vale). */
+    logout: (token?: string) => sessionCall<void>('/api/auth/logout', token).then(() => undefined),
     /** Si el alta de clubes exige invitación (beta cerrada). */
     registrationOptions: () => http<RegistrationOptionsDto>('/api/auth/registration-options', { silent: true, cacheMs: 300_000, reference: true }),
     /** Para qué club es una invitación de la beta (404 si no vale). */
@@ -323,6 +329,9 @@ export const api = {
       http<SuggestionDto[]>(`/api/squads/${squadId}/suggestions/${suggestionId}/resolve`, { method: 'POST', body }),
     playerProfile: (squadId: string, squadPlayerId: string) =>
       http<SquadPlayerProfileDto>(`/api/squads/${squadId}/players/${squadPlayerId}/profile`),
+    /** El jugador frente a los de su puesto (o el de `as`) en la liga. */
+    leagueComparison: (squadId: string, squadPlayerId: string, as?: Position | null) =>
+      http<LeagueComparisonDto>(`/api/squads/${squadId}/players/${squadPlayerId}/league${as ? `?as=${as}` : ''}`, { staleMs: SQUAD_READ_CACHE_MS }),
     timeline: (squadId: string) => http<SquadTimelineDto>(`/api/squads/${squadId}/timeline`, { cacheMs: SQUAD_READ_CACHE_MS }),
     injuryTypes: () => http<InjuryTypeDto[]>('/api/squads/injury-types', { cacheMs: 60 * 60_000, reference: true }),
     // El catálogo de sitios del cuerpo (también los retirados, que enseñan las lesiones que ya los tienen).
