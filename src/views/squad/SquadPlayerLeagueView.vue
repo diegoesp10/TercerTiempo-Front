@@ -122,7 +122,8 @@ const isBest = (metric: LeagueMetricDto, value: number | null) => value !== null
       <p class="mt-3 text-sm text-slate-600">
         Entre <strong class="tabular-nums">{{ data.playersCompared }}</strong> {{ who }} con {{ data.minMinutes }}' o más de
         <strong class="tabular-nums">{{ data.squadsCompared }}</strong> {{ data.squadsCompared === 1 ? 'plantilla' : 'plantillas' }}: la suya y las de la
-        liga abiertas a solicitudes. De las demás plantillas solo se usan sus cifras en las medias, nunca las de nadie en concreto.
+        liga abiertas a solicitudes. De las demás plantillas solo se nombra a quien ha hecho público su perfil; el resto cuenta solo
+        en las medias.
         <template v-if="!ownPosition && data.position"> Lo ves como si jugara de {{ plural[data.comparedAs!].slice(0, -1) }}: sus números, frente a los de ese puesto.</template>
       </p>
       <Alert v-if="data.minutes < data.minMinutes" kind="warning" class="mt-3">
