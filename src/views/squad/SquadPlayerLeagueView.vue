@@ -127,8 +127,9 @@ const isBest = (metric: LeagueMetricDto, value: number | null) => value !== null
         <template v-if="!ownPosition && data.position"> Lo ves como si jugara de {{ plural[data.comparedAs!].slice(0, -1) }}: sus números, frente a los de ese puesto.</template>
       </p>
       <Alert v-if="data.minutes < data.minMinutes" kind="warning" class="mt-3">
-        {{ data.minutes ? `Lleva ${data.minutes}' esta temporada` : 'Aún no ha jugado esta temporada' }}: con menos de {{ data.minMinutes }}' sus números por 90'
-        cambian mucho de un partido a otro y no entra en las medias.
+        {{ data.minutes ? `Lleva ${data.minutes}' en las actas internas de esta temporada` : 'Aún no tiene minutos en las actas internas de esta temporada' }}:
+        la comparativa sale de ellas (no del acta oficial) y, con menos de {{ data.minMinutes }}', sus números por 90' cambian mucho de
+        un partido a otro y no entra en las medias.
       </Alert>
       <Alert v-if="data.playersCompared < 2" kind="info" class="mt-3">
         Aún no hay bastantes {{ who }} con minutos en las plantillas de la liga para sacar percentiles. Se irán llenando con las actas internas de cada jornada.

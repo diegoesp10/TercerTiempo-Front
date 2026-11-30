@@ -178,9 +178,9 @@ ya creada, en `/codigo-acceso`) → *Mis plantillas* → la plantilla, con cinco
   nota y su radar por 90'; desde ella, **«En la liga»** (`/plantillas/:squadId/jugadores/:id/liga`).
 - *Comparador*: hasta 4 jugadores (radar superpuesto, cara a cara, nota por partido y acciones por 90').
 - **En la liga** (`SquadPlayerLeagueView`): el jugador frente a los de su puesto en toda la liga (de su plantilla y de
-  las abiertas a solicitudes, con 90' o más): las cifras de su puesto por 90', el acierto en el pase, la nota y los
-  minutos, cada una con su percentil, su puesto («2.º de 14»), la media y el mejor, y un radar de percentiles. «Comparar
-  como» lo mide con otro puesto. «Uno a uno» superpone hasta 3 jugadores: sus compañeros de puesto y, de las plantillas
+  las abiertas a solicitudes, con 90' o más en las actas internas, de donde salen sus cifras): las cifras de su puesto
+  por 90', el acierto en el pase, la nota y los minutos, cada una con su percentil, su puesto («2.º de 14»), la media y
+  el mejor, y un radar de percentiles. «Comparar como» lo mide con otro puesto. «Uno a uno» superpone hasta 3 jugadores: sus compañeros de puesto y, de las plantillas
   abiertas a solicitudes, los que han hecho público su perfil (del resto solo cuentan las medias).
 
 Cada partido (`/plantillas/:squadId/partidos/:matchId`) tiene sus pestañas: **«Acta del partido»** (la oficial),
