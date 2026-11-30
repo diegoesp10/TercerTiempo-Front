@@ -147,7 +147,7 @@ la tiene esta temporada) → **«Nombrar a un técnico»** (equipo, nombre, rol 
 temporada) → **«Crear nombramiento y código»**: aparece el **código de acceso** para entregárselo. Desde
 «Nombramientos» se prorroga, acorta o revoca cada uno. El club consulta todo lo de sus plantillas («Tu club ·
 consulta») sin escribir en ellas. En *Licencias* (`/licencias`, también `/precios`) contrata la licencia de club y las
-de técnico (la prueba empieza con el alta del club) y paga en `/pago/:sessionId`: con la pasarela simulada, un
+de técnico (la prueba empieza con el alta del club) y paga en `/pago/:session`: con la pasarela simulada, un
 formulario como el de Stripe con sus tarjetas de prueba (no se cobra nada); con Stripe, la vuelta desde su página. En
 *Pases* (`/club/pases`): solicitudes de acceso, precios, ventas y cobros (el saldo se pide con «Cobrar»; sin la cuenta
 de cobro del club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`): asistentes y entradas de
@@ -204,8 +204,8 @@ elegido): sin código; el jugador da su nombre y su posición, el técnico su no
 prueba de su licencia individual, con el precio a la vista antes de crearla (**«Crear mi cuenta sin club»**). Una banda
 bajo la cabecera (`LicenseBanner`) avisa cuando la prueba está a punto de acabar o la licencia ha caducado; al técnico
 sin club, el menú le lleva a *Mi panel*. La licencia individual se contrata en *Licencias* (`IndividualLicenseSection`),
-por meses o por años, y allí se ve también si ya la cubre la del club (sin sesión, esa página enseña los dos precios y
-lleva al alta sin club).
+por meses o por años, y allí se ve también si ya la cubre la del club, con la opción de cancelar la individual que siga
+renovándose (sin sesión, esa página enseña los dos precios y lleva al alta sin club).
 
 **Herramientas propias** (jugador y técnico, con club o sin él; en el menú): *Seguimiento* (`/seguimiento`: «Seguir» en
 la ficha de un equipo o de un jugador, con sus próximos partidos, sus números según las actas oficiales y una nota que

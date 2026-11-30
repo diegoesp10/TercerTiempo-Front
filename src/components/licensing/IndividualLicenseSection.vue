@@ -131,9 +131,12 @@ async function changeInterval() {
 async function cancelRenewal() {
   const l = license.value;
   if (!l) return;
+  // Con club, las herramientas siguen después de esa fecha: las cubre la licencia del club, no la individual.
   const ok = await confirmDialog({
     title: 'Cancelar la renovación',
-    message: `Mantienes tus herramientas hasta el ${formatDate(l.validUntil)}; después se guardan sin borrarse y puedes volver cuando quieras.`,
+    message: covered.value
+      ? `Tu licencia individual vale hasta el ${formatDate(l.validUntil)} y no se renueva. Mientras sigas en un equipo con licencia, tus herramientas siguen incluidas en la de tu club.`
+      : `Mantienes tus herramientas hasta el ${formatDate(l.validUntil)}; después se guardan sin borrarse y puedes volver cuando quieras.`,
     confirmLabel: 'Cancelar la renovación',
     danger: true,
   });
@@ -194,8 +197,8 @@ async function resumeRenewal() {
       <template v-if="subscribed && license?.autoRenew">
         <p class="mt-2 text-sm text-slate-600">
           Tu licencia individual sigue contratada y se renueva el <strong class="text-slate-900">{{ formatDate(license.renewsOn ?? license.validUntil) }}</strong>
-          por {{ money(license.renewalPriceCents ?? 0) }}. Mientras te cubra tu club no la necesitas: si cancelas la renovación, lo
-          pagado sigue valiendo hasta el {{ formatDate(license.validUntil) }}.
+          por {{ money(license.renewalPriceCents ?? 0) }}. Mientras te cubra tu club no la necesitas: si cancelas la renovación no se
+          cobra nada más y la tuya sigue valiendo hasta el {{ formatDate(license.validUntil) }}.
         </p>
         <div class="mt-4 flex flex-wrap gap-2">
           <button type="button" class="btn-ghost-danger" :disabled="busy" @click="cancelRenewal">Cancelar la renovación</button>
