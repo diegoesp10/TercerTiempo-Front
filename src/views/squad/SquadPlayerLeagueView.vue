@@ -99,7 +99,8 @@ function toggle(peer: LeaguePeerDto) {
 // En la tabla uno a uno, el mejor de cada fila en negrita (el que menos, en los goles encajados).
 function bestOf(metric: LeagueMetricDto): number | null {
   const values = [metric.value, ...chosenPeers.value.map((p) => valueOf(p, metric.key)?.value ?? null)].filter((v): v is number => v !== null);
-  if (values.length < 2) return null;
+  // Si todos tienen lo mismo (los tres a 0 asistencias), nadie destaca.
+  if (values.length < 2 || Math.min(...values) === Math.max(...values)) return null;
   return metric.lowerIsBetter ? Math.min(...values) : Math.max(...values);
 }
 const isBest = (metric: LeagueMetricDto, value: number | null) => value !== null && value === bestOf(metric);
@@ -138,7 +139,7 @@ const isBest = (metric: LeagueMetricDto, value: number | null) => value !== null
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <ChartCard title="Percentil en cada cifra" :subtitle="`Más hacia fuera, mejor que más ${who} de la liga (P75 = mejor que el 75 %). La línea discontinua es la mitad de la tabla.`">
-        <AppChart v-if="radar" :option="radar" :height="380" :label="`Radar de ${data.playerName} frente a los ${who} de la liga`" />
+        <AppChart v-if="radar" :option="radar" :height="420" :label="`Radar de ${data.playerName} frente a los ${who} de la liga`" />
         <p v-else class="text-sm text-slate-500">Hacen falta al menos tres cifras con datos para el radar.</p>
       </ChartCard>
 

@@ -289,8 +289,11 @@ export function leagueRadarOption(axes: string[], entries: LeagueRadarEntry[], t
     };
   });
 
+  // La leyenda pasa de línea en vez de desplazarse (no esconde a nadie ni la línea de la mitad); con varios jugadores
+  // puede ocupar dos, así que el radar sube un poco.
+  const crowded = entries.length > 3;
   return {
-    legend: { bottom: 0, type: 'scroll' },
+    legend: { bottom: 0 },
     tooltip: {
       trigger: 'item',
       formatter: (raw: unknown) => {
@@ -306,8 +309,8 @@ export function leagueRadarOption(axes: string[], entries: LeagueRadarEntry[], t
     },
     radar: {
       indicator: axes.map((name) => ({ name, min: 0, max: 100 })),
-      radius: '64%',
-      center: ['50%', '47%'],
+      radius: crowded ? '58%' : '64%',
+      center: ['50%', crowded ? '43%' : '47%'],
       splitNumber: 4,
       shape: 'polygon',
       axisName: { color: colors.text, fontSize: 11 },
