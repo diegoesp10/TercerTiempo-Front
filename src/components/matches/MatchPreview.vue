@@ -113,7 +113,9 @@ const playerSorts = reactive([
 
 // La tabla de jugadores tiene que caber en su tarjeta sin desplazarse de lado (de 280 px en adelante, también con los
 // dos equipos uno al lado del otro): primero se aprieta y, si ni así, una ficha por jugador. En fichas no hay cabeceras
-// que pulsar, así que la columna se elige en un desplegable.
+// que pulsar, así que la columna se elige en un desplegable. FitBox da por buena una forma que se pasa como mucho un píxel
+// (redondeos de subpíxel) y el navegador saca la barra de desplazamiento por mucho menos: con la tabla, la caja recorta
+// ese píxel; con las fichas, que no se miden, se puede desplazar por si algo no cupiera.
 const fitSteps = [[], ['tight'], ['stacked']] as const;
 // El nombre tiene un mínimo (como en el acta interna) y las cifras no parten línea: si así no cabe, mejor en fichas que
 // un nombre en cuatro renglones.
@@ -260,7 +262,7 @@ const sortDirection = (i: number) => {
           Jugadores en forma <span class="font-normal normal-case">· según {{ side.officialSheets }} actas públicas</span>
         </h4>
         <p v-if="side.inFormPlayers.length === 0" class="mt-2 text-sm text-slate-500">Todavía no hay actas públicas guardadas de sus partidos.</p>
-        <FitBox v-else :steps="fitSteps" class="group/form mt-2 overflow-x-auto">
+        <FitBox v-else :steps="fitSteps" class="group/form mt-2 overflow-x-hidden data-[stacked]:overflow-x-auto">
           <table class="min-w-full text-sm group-data-[stacked]/form:hidden group-data-[tight]/form:text-xs">
             <thead class="text-xs text-slate-500">
               <tr>
