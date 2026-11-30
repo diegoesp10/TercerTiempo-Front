@@ -91,6 +91,13 @@ export const useAuthStore = defineStore('auth', () => {
   const playerSquad = computed(() => player.value?.squad ?? null);
   /** Plantillas en cuyo cuerpo técnico está el técnico. */
   const coachSquads = computed<SquadSummaryDto[]>(() => coach.value?.squads ?? []);
+  /**
+   * Jugador sin plantilla o técnico sin ninguna: trabaja por su cuenta, sin club (seguimiento y, el técnico, su
+   * biblioteca, su planificación y las previas), con su licencia individual. Lo mismo que calcula la API.
+   */
+  const isIndependent = computed(
+    () => (isPlayer.value && !playerSquad.value) || (isCoach.value && coachSquads.value.length === 0),
+  );
 
   /**
    * «Mi perfil»: el del técnico (su página pública) o el del jugador (su cuenta: foto, quién ve su perfil, ajustes y su
@@ -287,6 +294,7 @@ export const useAuthStore = defineStore('auth', () => {
     isCoach,
     isPlayer,
     isClub,
+    isIndependent,
     player,
     coach,
     club,

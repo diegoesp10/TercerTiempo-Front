@@ -44,7 +44,8 @@ const links = computed<NavLink[]>(() => {
   const items: NavLink[] = [];
 
   if (admin.isActive && !auth.isAuthenticated) items.push({ to: '/jobs', label: 'Administración' });
-  if (auth.isCoach) items.push({ to: '/', label: 'Mis plantillas', exact: true });
+  // El técnico sin club no tiene plantillas: su página principal es su panel.
+  if (auth.isCoach) items.push({ to: '/', label: auth.isIndependent ? 'Mi panel' : 'Mis plantillas', exact: true });
   if (auth.isClub) items.push({ to: '/', label: 'Mi club', exact: true });
 
   if (auth.isPlayer) {

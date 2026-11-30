@@ -222,7 +222,7 @@ async function pay(outcome: SimulatedPaymentOutcome) {
       <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-500/15 text-brand-500"><Icon icon="shield-halved" class="h-5 w-5" /></span>
       <p class="mt-3 font-semibold text-slate-900">Confirma el pago en tu banco (simulado)</p>
       <p class="mt-1 text-sm text-slate-500">
-        Banco de pruebas · {{ checkout.clubName }} · {{ chargedNow ? formatMoney(checkout.amountCents, checkout.currency) : 'alta sin cobro hoy' }}
+        Banco de pruebas · {{ checkout.holderName }} · {{ chargedNow ? formatMoney(checkout.amountCents, checkout.currency) : 'alta sin cobro hoy' }}
       </p>
       <p class="mt-3 text-xs text-slate-500">Con Stripe, aquí aparece la pantalla de tu banco (código por SMS o la app del banco).</p>
     </div>

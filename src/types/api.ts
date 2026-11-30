@@ -46,8 +46,13 @@ export interface RegisterRequest {
   /** Jugadores, opcional: si falta se toma la posición de la ficha. */
   position: Position | null;
   birthDate: string | null;
-  /** Cuerpo técnico: código de acceso del club. Jugadores: código personal de su ficha. */
+  /** Cuerpo técnico: código de acceso del club. Jugadores: código personal de su ficha. Sin club (independent), nada. */
   accessCode: string | null;
+  /**
+   * Jugador o entrenador sin club: sin código; el jugador da su nombre y su posición, el entrenador su nombre. Empieza
+   * con un mes de prueba de la licencia individual y puede entrar en un club más adelante con el código que le den.
+   */
+  independent?: boolean;
 }
 
 export interface ChangePasswordRequest {
@@ -487,7 +492,8 @@ export interface PendingRefereeRatingDto {
  * (al cuerpo técnico y al club): la convocatoria se ha enviado sin llegar al número de convocados. InjuryProposal (al
  * cuerpo técnico y al club): la crónica de un partido cuenta que un jugador se lesionó, para registrarlo o descartarlo.
  * CallUpDue (al cuerpo técnico y al club): el día antes del partido, su convocatoria sigue sin enviar; se resuelve al
- * enviarla o al empezar el partido.
+ * enviarla o al empezar el partido. PassRequestAnswered (a quien pidió un pase, tenga club o no): el club ha aceptado o
+ * rechazado su solicitud.
  */
 export type AlertKind =
   | 'LicenseExpiring'
@@ -499,7 +505,8 @@ export type AlertKind =
   | 'CallUpShort'
   | 'LeagueSuspension'
   | 'InjuryProposal'
-  | 'CallUpDue';
+  | 'CallUpDue'
+  | 'PassRequestAnswered';
 
 export interface AlertDto {
   id: string;
@@ -535,8 +542,10 @@ export interface PresencePulseDto {
 
 export type LicenseStatus = 'Trial' | 'Active' | 'Expired';
 export type PaymentStatus = 'Pending' | 'Paid' | 'Cancelled' | 'Failed';
-/** Lo que se cobra: la licencia de club y, aparte, cada licencia de técnico. */
-export type LicenseItem = 'Club' | 'StaffSeat';
+/** Lo que se cobra: la licencia de club y, aparte, cada licencia de técnico; o la individual de un jugador o un entrenador. */
+export type LicenseItem = 'Club' | 'StaffSeat' | 'IndividualPlayer' | 'IndividualCoach';
+/** De quién es la licencia: de un club o de una persona (jugador o entrenador), para sus propias herramientas. */
+export type LicenseHolder = 'Club' | 'Player' | 'Coach';
 export type BillingInterval = 'Monthly' | 'Yearly';
 
 /** Equipo que cubre la licencia del club, con su cuerpo técnico (los técnicos salen de la bolsa del club). */
@@ -584,6 +593,33 @@ export interface LicensePriceDto {
   yearlyPriceCents: number;
 }
 
+/**
+ * Licencia individual de un jugador o un entrenador: sus herramientas propias (seguimiento y, el entrenador, biblioteca,
+ * planificación y previas) cuando no le cubre la de un club. Nunca abre lo interno de ningún equipo.
+ */
+export interface IndividualLicenseDto {
+  licenseId: string;
+  holder: LicenseHolder;
+  holderName: string;
+  status: LicenseStatus;
+  trialEndsOn: string;
+  paidUntil: string | null;
+  /** Último día con acceso (fin de la prueba o de lo pagado). */
+  validUntil: string;
+  daysLeft: number;
+  /** true una vez contratada; antes, la prueba. */
+  contracted: boolean;
+  interval: BillingInterval | null;
+  autoRenew: boolean;
+  nextInterval: BillingInterval | null;
+  renewsOn: string | null;
+  renewalPriceCents: number | null;
+  /** Precio de la licencia individual de esta cuenta, al mes y al año. */
+  price: LicensePriceDto;
+  /** Ahora le cubre la licencia de su club: mientras siga en un equipo con licencia, no necesita la individual. */
+  coveredByClub: boolean;
+}
+
 export interface LicensingCatalogDto {
   /** Licencia de club: el primer equipo y sus filiales. */
   club: LicensePriceDto;
@@ -598,21 +634,32 @@ export interface LicensingCatalogDto {
   renewalGraceDays: number;
   /** «mock» = pago simulado, sin cobro real. */
   provider: string;
+  /** Licencia individual de un jugador sin club: su seguimiento de equipos y jugadores. */
+  individualPlayer: LicensePriceDto;
+  /** Licencia individual de un entrenador sin club: biblioteca, planificación, seguimiento y previas. */
+  individualCoach: LicensePriceDto;
 }
 
 export interface LicensingStatusDto {
+  /** La cuenta pertenece a algún equipo con licencia vigente (prueba o pagada). */
   licensed: boolean;
   /** Club: la suya. Técnico o jugador: las de los clubes de sus equipos. */
   licenses: ClubLicenseDto[];
   catalog: LicensingCatalogDto;
+  /** Puede usar sus herramientas propias: por la licencia de su club o por la individual. */
+  accountLicensed: boolean;
+  /** Licencia individual del jugador o del entrenador; null para clubes y para quien nunca la ha necesitado. */
+  individual: IndividualLicenseDto | null;
 }
 
 export interface LicenseCheckoutDto {
   sessionId: string;
   url: string;
-  clubId: string;
-  clubName: string;
-  /** Equipos que cubre la licencia: el primer equipo y sus filiales. */
+  /** De quién es la licencia que se paga: un club, o un jugador o un entrenador (la individual). */
+  holder: LicenseHolder;
+  /** El club, o el jugador o el entrenador de la licencia individual. */
+  holderName: string;
+  /** Equipos que cubre la licencia de club: el primer equipo y sus filiales (vacío en la individual). */
   teamNames: string[];
   interval: BillingInterval;
   /** Licencias de técnico que se contratan con la de club. */
@@ -643,7 +690,8 @@ export interface PaymentEventDto {
   nextAttemptAt: string | null;
   error: string | null;
   licenseId: string | null;
-  clubName: string | null;
+  /** Dueño de la licencia: el club, o la persona con su tipo de cuenta. */
+  holderName: string | null;
   summary: string | null;
 }
 
@@ -730,6 +778,11 @@ export interface AccountDto {
   player: PlayerDto | null;
   coach: CoachDto | null;
   club: ClubDto | null;
+  /**
+   * Jugador sin plantilla o entrenador sin ninguna plantilla vigente: trabaja por su cuenta, sin club (seguimiento y, el
+   * entrenador, biblioteca, planificación y previas), con la licencia individual.
+   */
+  independent: boolean;
 }
 
 export interface AuthResponse {
@@ -3221,9 +3274,12 @@ export type AdminLicenseState = 'trial' | 'trial-plan' | 'active' | 'grace' | 'u
 
 export interface AdminLicenseDto {
   id: string;
-  clubId: string;
-  clubName: string;
-  /** Equipos que cubre: el primer equipo y sus filiales. */
+  /** La licencia de un club o la individual de un jugador o un entrenador. */
+  holder: LicenseHolder;
+  holderId: string;
+  /** El club, o el jugador o el entrenador de la individual. */
+  holderName: string;
+  /** Equipos que cubre la licencia de club: el primer equipo y sus filiales (vacío en la individual). */
   teamNames: string[];
   state: AdminLicenseState;
   hasAccess: boolean;
@@ -3247,7 +3303,8 @@ export interface AdminLicenseDto {
 
 export interface AdminLicensePaymentDto {
   id: string;
-  clubName: string;
+  holder: LicenseHolder;
+  holderName: string;
   kind: 'Subscription' | 'Renewal' | 'StaffSeats';
   interval: BillingInterval;
   /** Licencias de técnico de la suscripción con este pago. */
@@ -3541,3 +3598,4 @@ export interface LeaguePredictionEvolutionDto {
 }
 
 export * from './trainings';
+export * from './personal';

@@ -10,8 +10,8 @@ import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useSort } from '@/composables/useSort';
 import type { AdminLicenseDto, AdminLicensePaymentDto, AdminLicenseState, LicensesOverviewDto, PaymentEventDto, SimulatedLicenseEvent } from '@/types/api';
-import { billingIntervalLabels, formatDate, formatKickoff, formatMoney } from '@/utils/format';
-import { subscriptionLabel } from '@/components/licensing/plans';
+import { billingIntervalLabels, formatDate, formatKickoff, formatMoney, individualLicenseLabels } from '@/utils/format';
+import { planLabel } from '@/components/licensing/plans';
 
 /**
  * Licencias y cobros de todos los clubes para el administrador: quién está en prueba, quién paga, quién debe y cuánto,
@@ -67,12 +67,13 @@ const simulations: { event: SimulatedLicenseEvent; label: string; tone: string }
 ];
 const canSimulate = (row: AdminLicenseDto) => isMock.value && row.contracted && row.provider === 'mock';
 
-// Buscar por el nombre del club o de cualquiera de sus equipos, sin distinguir tildes ni mayúsculas.
+// Buscar por el titular (club, jugador o entrenador) o por cualquiera de los equipos del club, sin distinguir tildes ni
+// mayúsculas.
 const search = ref('');
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const matchesSearch = (row: AdminLicenseDto) => {
   const needle = normalize(search.value.trim());
-  return !needle || [row.clubName, ...row.teamNames].some((name) => normalize(name).includes(needle));
+  return !needle || [row.holderName, ...row.teamNames].some((name) => normalize(name).includes(needle));
 };
 
 const filtered = computed(() => {
@@ -96,7 +97,7 @@ type LicenseSortKey = 'club' | 'state' | 'plan' | 'paidUntil' | 'nextCharge' | '
 const { sorted: sortedLicenses, sortBy: sortLicenses, state: licenseSortState } = useSort<AdminLicenseDto, LicenseSortKey>(
   filtered,
   {
-    club: (r) => r.clubName,
+    club: (r) => r.holderName,
     state: (r) => stateOrder[r.state],
     // La prueba, por debajo de cualquier suscripción.
     plan: (r) => (r.contracted ? r.staffSeats : -1),
@@ -116,8 +117,8 @@ const { sorted: sortedPayments, sortBy: sortPayments, state: paymentSortState } 
   payments,
   {
     date: (p) => time(p.paidAt ?? p.createdAt),
-    club: (p) => p.clubName,
-    concept: (p) => `${paymentKindLabel(p.kind)} · ${subscriptionLabel(p.staffSeats)} ${billingIntervalLabels[p.interval].toLowerCase()}`,
+    club: (p) => p.holderName,
+    concept: (p) => `${paymentKindLabel(p.kind)} · ${planLabel(p.holder, p.staffSeats)} ${billingIntervalLabels[p.interval].toLowerCase()}`,
     status: (p) => paymentStatusLabels[p.status],
     amount: (p) => p.amountCents,
   },
@@ -153,7 +154,7 @@ async function simulate(row: AdminLicenseDto, event: SimulatedLicenseEvent) {
     const { summary } = await adminApi.simulateLicenseEvent(props.token, row.id, event);
     await settle();
     await load();
-    notice.value = `${row.clubName}: ${summary}`;
+    notice.value = `${row.holderName}: ${summary}`;
   } catch (e) {
     fail(e);
   } finally {
@@ -220,9 +221,9 @@ defineExpose({ load });
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <label class="relative w-full sm:w-56">
-              <span class="sr-only">Buscar club o equipo</span>
+              <span class="sr-only">Buscar club, equipo o persona</span>
               <Icon icon="magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input v-model="search" type="search" class="input w-full py-1.5 pl-9 text-sm" placeholder="Buscar club o equipo" />
+              <input v-model="search" type="search" class="input w-full py-1.5 pl-9 text-sm" placeholder="Buscar club, equipo o persona" />
             </label>
             <ChoiceToggle v-model="filter" :options="filterOptions" label="Qué licencias" size="xs" />
             <button type="button" class="btn-ghost text-xs" v-busy="loading" :disabled="loading" @click="load"><Icon icon="rotate-right" class="h-3 w-3" /></button>
@@ -236,7 +237,7 @@ defineExpose({ load });
           <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <SortHeader class="px-3 py-2 text-left" label="Club · equipo" title="Club" v-bind="licenseSortState('club')" @sort="sortLicenses('club')" />
+                <SortHeader class="px-3 py-2 text-left" label="Titular" title="El club (con sus equipos), o el jugador o el entrenador de la licencia individual" v-bind="licenseSortState('club')" @sort="sortLicenses('club')" />
                 <SortHeader class="px-3 py-2 text-left" label="Estado" v-bind="licenseSortState('state')" @sort="sortLicenses('state')" />
                 <SortHeader class="px-3 py-2 text-left" label="Licencia" title="Licencias de técnico contratadas" v-bind="licenseSortState('plan')" @sort="sortLicenses('plan')" />
                 <SortHeader class="px-3 py-2 text-left" label="Pagada hasta" v-bind="licenseSortState('paidUntil')" @sort="sortLicenses('paidUntil')" />
@@ -249,18 +250,19 @@ defineExpose({ load });
             <tbody class="divide-y divide-slate-100">
               <tr v-for="row in sortedLicenses" :key="row.id">
                 <td class="px-3 py-2">
-                  <span class="font-medium text-slate-800">{{ row.clubName }}</span>
-                  <span class="block text-xs text-slate-500">{{ row.teamNames.length === 1 ? row.teamNames[0] : `${row.teamNames.length} equipos: ${row.teamNames.join(', ')}` }}</span>
+                  <span class="font-medium text-slate-800">{{ row.holderName }}</span>
+                  <span v-if="row.holder !== 'Club'" class="block text-xs text-slate-500">{{ individualLicenseLabels[row.holder] }} · sin club</span>
+                  <span v-else class="block text-xs text-slate-500">{{ row.teamNames.length === 1 ? row.teamNames[0] : `${row.teamNames.length} equipos: ${row.teamNames.join(', ')}` }}</span>
                 </td>
                 <td class="px-3 py-2">
                   <Badge :tone="stateTone[row.state]">{{ stateLabels[row.state] }}</Badge>
                   <span v-if="!row.hasAccess" class="block text-xs text-danger">Sin acceso</span>
                 </td>
                 <td class="px-3 py-2 text-xs whitespace-nowrap text-slate-700">
-                  <template v-if="row.contracted">{{ subscriptionLabel(row.staffSeats) }} · {{ row.interval ? billingIntervalLabels[row.interval] : '—' }}</template>
+                  <template v-if="row.contracted">{{ planLabel(row.holder, row.staffSeats) }} · {{ row.interval ? billingIntervalLabels[row.interval] : '—' }}</template>
                   <template v-else>Prueba</template>
                   <span v-if="row.nextStaffSeats !== null || row.nextInterval" class="block text-slate-500">
-                    Pasa a {{ subscriptionLabel(row.nextStaffSeats ?? row.staffSeats) }} · {{ billingIntervalLabels[row.nextInterval ?? row.interval ?? 'Monthly'] }}
+                    Pasa a {{ planLabel(row.holder, row.nextStaffSeats ?? row.staffSeats) }} · {{ billingIntervalLabels[row.nextInterval ?? row.interval ?? 'Monthly'] }}
                   </span>
                   <span v-if="row.contracted && !row.autoRenew" class="block text-slate-500">Sin renovación</span>
                 </td>
@@ -313,7 +315,7 @@ defineExpose({ load });
             <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <SortHeader class="px-3 py-2 text-left" label="Fecha" v-bind="paymentSortState('date')" @sort="sortPayments('date')" />
-                <SortHeader class="px-3 py-2 text-left" label="Club · equipo" title="Club" v-bind="paymentSortState('club')" @sort="sortPayments('club')" />
+                <SortHeader class="px-3 py-2 text-left" label="Titular" title="El club, o el jugador o el entrenador de la licencia individual" v-bind="paymentSortState('club')" @sort="sortPayments('club')" />
                 <SortHeader class="px-3 py-2 text-left" label="Concepto" v-bind="paymentSortState('concept')" @sort="sortPayments('concept')" />
                 <SortHeader class="px-3 py-2 text-left" label="Estado" v-bind="paymentSortState('status')" @sort="sortPayments('status')" />
                 <SortHeader class="px-3 py-2 text-right" label="Importe" v-bind="paymentSortState('amount')" @sort="sortPayments('amount')" />
@@ -323,10 +325,10 @@ defineExpose({ load });
               <tr v-for="payment in sortedPayments" :key="payment.id">
                 <td class="px-3 py-2 text-xs whitespace-nowrap text-slate-600">{{ formatKickoff(payment.paidAt ?? payment.createdAt) }}</td>
                 <td class="px-3 py-2">
-                  <span class="text-slate-800">{{ payment.clubName }}</span>
+                  <span class="text-slate-800">{{ payment.holderName }}</span>
                 </td>
                 <td class="px-3 py-2 text-xs text-slate-700">
-                  {{ paymentKindLabel(payment.kind) }} · {{ subscriptionLabel(payment.staffSeats) }} {{ billingIntervalLabels[payment.interval].toLowerCase() }}
+                  {{ paymentKindLabel(payment.kind) }} · {{ planLabel(payment.holder, payment.staffSeats) }} {{ billingIntervalLabels[payment.interval].toLowerCase() }}
                   <span class="block text-slate-500">{{ payment.provider === 'mock' ? 'Pago simulado' : payment.provider }}</span>
                 </td>
                 <td class="px-3 py-2">

@@ -4,6 +4,7 @@ import type {
   BillingInterval,
   CompetitionDto,
   CompetitionLevel,
+  LicenseHolder,
   LicenseItem,
   LicenseStatus,
   MatchDto,
@@ -293,7 +294,18 @@ export const licenseStatusLabels: Record<LicenseStatus, string> = {
 
 export const licenseStatusTone: Record<LicenseStatus, Tone> = { Trial: 'blue', Active: 'green', Expired: 'red' };
 
-export const licenseItemLabels: Record<LicenseItem, string> = { Club: 'Licencia de club', StaffSeat: 'Licencia de técnico' };
+export const licenseItemLabels: Record<LicenseItem, string> = {
+  Club: 'Licencia de club',
+  StaffSeat: 'Licencia de técnico',
+  IndividualPlayer: 'Licencia de jugador sin club',
+  IndividualCoach: 'Licencia de entrenador sin club',
+};
+
+/** La licencia individual de cada tipo de cuenta (la de club se nombra por sus técnicos, con subscriptionLabel). */
+export const individualLicenseLabels: Record<Exclude<LicenseHolder, 'Club'>, string> = {
+  Player: 'Licencia de jugador',
+  Coach: 'Licencia de entrenador',
+};
 
 export const billingIntervalLabels: Record<BillingInterval, string> = { Monthly: 'Mensual', Yearly: 'Anual' };
 

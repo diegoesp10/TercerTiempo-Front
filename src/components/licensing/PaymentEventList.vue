@@ -28,7 +28,7 @@ const statusInfo: Record<PaymentEventStatus, { label: string; tone: 'green' | 'a
       <div class="min-w-0">
         <p class="text-sm font-semibold text-slate-800">
           {{ typeLabels[event.type] ?? event.type }}
-          <span v-if="admin && event.clubName" class="font-normal text-slate-500">· {{ event.clubName }}</span>
+          <span v-if="admin && event.holderName" class="font-normal text-slate-500">· {{ event.holderName }}</span>
         </p>
         <p class="font-mono text-2xs text-slate-500">{{ event.type }}<template v-if="admin"> · {{ event.externalId }}</template></p>
         <p v-if="event.summary" class="mt-0.5 text-xs text-slate-600">{{ event.summary }}</p>

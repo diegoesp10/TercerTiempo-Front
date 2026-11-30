@@ -1,4 +1,5 @@
-import type { BillingInterval, ClubLicenseDto, LicensePriceDto, LicensingCatalogDto } from '@/types/api';
+import type { BillingInterval, ClubLicenseDto, LicenseHolder, LicensePriceDto, LicensingCatalogDto } from '@/types/api';
+import { individualLicenseLabels } from '@/utils/format';
 
 /**
  * Textos y cálculos de las licencias. La licencia de club cubre el primer equipo y todos sus filiales: el club gestiona
@@ -38,6 +39,10 @@ export const freeMonths = (price: LicensePriceDto) =>
 /** «Club» o «Club + 3 técnicos». */
 export const subscriptionLabel = (staffSeats: number) =>
   staffSeats > 0 ? `Club + ${staffSeats === 1 ? '1 técnico' : `${staffSeats} técnicos`}` : 'Solo club';
+
+/** Qué se paga: la de club con sus técnicos, o la individual de un jugador o un entrenador. */
+export const planLabel = (holder: LicenseHolder, staffSeats: number) =>
+  holder === 'Club' ? subscriptionLabel(staffSeats) : individualLicenseLabels[holder];
 
 /** Suscripción en marcha: se renueva sola y el club tiene acceso. */
 export const isSubscribed = (license: ClubLicenseDto) => license.autoRenew && license.contracted && license.status !== 'Expired';
