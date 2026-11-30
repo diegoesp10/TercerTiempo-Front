@@ -231,7 +231,7 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
 <template>
   <div class="tt-calendar">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex min-w-0 items-center gap-1">
+      <div class="flex min-w-0 flex-wrap items-center gap-1">
         <button type="button" class="btn-ghost px-2" aria-label="Anterior" title="Anterior" @click="api()?.prev()"><Icon icon="chevron-left" class="h-4 w-4" /></button>
         <button type="button" class="btn-ghost px-2" aria-label="Siguiente" title="Siguiente" @click="api()?.next()"><Icon icon="chevron-right" class="h-4 w-4" /></button>
         <button type="button" class="btn-ghost px-2 text-xs" :disabled="showingToday" @click="api()?.today()">Hoy</button>
