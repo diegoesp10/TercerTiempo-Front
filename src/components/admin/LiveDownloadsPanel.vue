@@ -604,9 +604,10 @@ defineExpose({ load });
             </header>
             <ul class="divide-y divide-line">
               <li v-for="item in group.items" :key="item.matchId" class="grid grid-cols-1 gap-2 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center" :class="item.status === 'downloading' ? 'bg-brand-500/10' : ''">
-                <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-                  <span class="flex min-w-0 items-center justify-end gap-2 text-right"><span class="min-w-0 break-words text-slate-800">{{ item.home.name }}</span><TeamCrest :src="item.home.crestUrl" :name="item.home.name" size="sm" /></span>
-                  <RouterLink :to="{ name: 'match', params: { matchId: item.matchId } }" class="rounded-md bg-surface-2 px-2 py-0.5 text-center font-figures font-bold tabular-nums text-slate-900 hover:text-accent-400">
+                <!-- En móvil no caben los dos nombres a los lados del marcador: el marcador arriba y cada equipo en su línea. -->
+                <div class="grid min-w-0 grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+                  <span class="flex min-w-0 flex-row-reverse items-center justify-end gap-2 text-left sm:flex-row sm:text-right"><span class="min-w-0 break-words text-slate-800">{{ item.home.name }}</span><TeamCrest :src="item.home.crestUrl" :name="item.home.name" size="sm" /></span>
+                  <RouterLink :to="{ name: 'match', params: { matchId: item.matchId } }" class="row-start-1 justify-self-start rounded-md bg-surface-2 px-2 py-0.5 text-center font-figures font-bold tabular-nums text-slate-900 hover:text-accent-400 sm:row-start-auto sm:justify-self-auto">
                     {{ item.homeGoals !== null ? `${item.homeGoals} - ${item.awayGoals}` : 'vs' }}
                     <span class="block text-2xs font-normal text-slate-500">{{ formatKickoff(item.kickoffAt) }}</span>
                   </RouterLink>
