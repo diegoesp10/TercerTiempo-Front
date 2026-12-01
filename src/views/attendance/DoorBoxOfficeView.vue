@@ -8,7 +8,7 @@ defineProps<{ token: string }>();
 
 <template>
   <div class="mx-auto max-w-medium">
-    <PageHeader title="Taquilla" subtitle="Toca un botón por cada persona que entra. Se guarda al momento y, sin cobertura, se manda sola en cuanto vuelve." />
+    <PageHeader title="Taquilla" subtitle="Un toque por cada persona que entra." />
     <BoxOfficeBoard :key="token" :target="{ kind: 'door', token }" />
   </div>
 </template>

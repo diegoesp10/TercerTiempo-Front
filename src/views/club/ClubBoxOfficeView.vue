@@ -11,7 +11,7 @@ const auth = useAuthStore();
 
 <template>
   <div class="mx-auto max-w-medium">
-    <PageHeader title="Taquilla en directo" subtitle="Toca un botón por cada persona que entra. Se guarda al momento y, sin cobertura, se manda sola en cuanto vuelve.">
+    <PageHeader title="Taquilla en directo" subtitle="Un toque por cada persona que entra.">
       <template #actions>
         <RouterLink :to="{ name: 'club-attendance', query: { partido: matchId } }" class="btn-ghost"><Icon icon="calendar-days" class="h-3.5 w-3.5" />Todos los partidos</RouterLink>
       </template>

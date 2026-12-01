@@ -103,7 +103,9 @@ tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
   está cargando («Guardando el acta…»).
 - **En directo**: la convocatoria (cada 15 s), la compresión de los vídeos y su análisis se ponen al día solos:
   preguntan solo por una huella o por el avance y piden lo entero cuando cambia (`useLivePoll`); con la pestaña oculta
-  no preguntan. La campanita (`AlertBell`) es de cualquier cuenta y el latido de presencia (`usePresenceHeartbeat`)
+  no preguntan. La taquilla en directo (`useBoxOffice`) pinta cada toque al momento, lo guarda en una cola del
+  navegador y lo manda en lotes con su id (los reintentos no cuentan dos veces); sin cobertura, la cola espera y se manda
+  sola al volver (también tras recargar), y la huella, cada 5 s, trae lo de las otras puertas. La campanita (`AlertBell`) es de cualquier cuenta y el latido de presencia (`usePresenceHeartbeat`)
   alimenta «Gente en sesión».
 - **Buscador**: `SearchPalette` busca ligas, equipos, clubes, jugadores, técnicos, partidos y tus plantillas; se abre
   con Ctrl+F, ⌘F o «/» y tiene su página en `/buscar` (con cuenta).
@@ -158,8 +160,14 @@ de técnico (la prueba empieza con el alta del club) y paga en `/pago/:session`:
 formulario como el de Stripe con sus tarjetas de prueba (no se cobra nada); con Stripe, la vuelta desde su página. En
 *Pases* (`/club/pases`): solicitudes de acceso, «Generados» (todos los pases de sus equipos, con quién los dio y si se
 han canjeado), «Generar un pase», precios, ventas y cobros (el saldo se pide con «Cobrar»; sin la cuenta de cobro del
-club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`): asistentes y entradas de
-sus partidos, con exportación a CSV (pide la licencia del club vigente). En *Agenda* (`/club/agenda`): los
+club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`, pide la licencia del club
+vigente): solo los partidos en casa, en un calendario de la temporada con el de hoy recuadrado y el elegido arriba; el
+día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva a la **taquilla en directo**
+(`/club/taquilla/:matchId`): un botón grande por tipo de entrada y otro «Sin entrada» (cada toque, una persona),
+«Deshacer» siempre abajo, personas y recaudado a la vista y «Cerrar la taquilla». «Enlace para la puerta» saca un
+enlace con QR (`/taquilla/:token`) para quien cobra sin cuenta: la misma pantalla, solo de ese partido. Cerrada, se
+corrige a mano (por ejemplo, con lo contado en papel) y se exporta a CSV. Para probar el directo hace falta un partido
+en casa ese día. En *Agenda* (`/club/agenda`): los
 entrenamientos y partidos de todas sus plantillas en un solo calendario, cada uno con la etiqueta de su equipo («CAU»,
 «CAU B»), filtro por equipo y «Lo próximo»; en el mes salen todos los de cada día (la fila crece, sin «+N más»), y a
 la misma hora, en el orden de «Lo próximo»; cada cosa se abre en la agenda de su plantilla o en su convocatoria (también
@@ -352,7 +360,7 @@ src/
 ├── stores/       auth, adminSession, sessionSync (una sesión por navegador), season, alerts (campanita), search,
 │                 settings (tema), consent (cookies), loading y compareSelection
 ├── router/       rutas y guardas (requiresAuth, guestOnly, profileOnly, internal; ids de la URL solo GUID)
-├── composables/  useAsync, useSquad, useLivePoll, useFit, useSort, useBackFallback, useConfirm, useModalStack,
+├── composables/  useAsync, useSquad, useLivePoll, useBoxOffice (taquilla en directo), useFit, useSort, useBackFallback, useConfirm, useModalStack,
 │                 usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
 ├── directives/   v-busy (botón ocupado)
 ├── utils/        formato y etiquetas, ámbitos, lesiones (sitio y ocasión), sanciones, dato de cada puesto, acta en
@@ -383,6 +391,8 @@ src/
 │   │                 qué cuenta mandar el pase), las tablas de Mis pases (GivenPassesTable, PassesToRedeemTable,
 │   │                 RedeemedPassesTable y MyPassRequestsTable, con passes.ts), RequestAccessModal,
 │   │                 ClubBalanceCard («Cobrar»), ClubPayoutsTab
+│   ├── attendance/   taquilla: BoxOfficeBoard (la de la puerta, en directo), HomeMatchCalendar (partidos en casa),
+│   │                 TicketTypesModal (tipos y precios) y DoorLinkModal (enlace con QR)
 │   ├── licensing/    PlanCards, LicensePanel, LicenseBanner, IndividualLicenseSection (licencia individual),
 │   │                 MockCheckoutForm (pasarela simulada)
 │   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, AgendaCalendar
@@ -396,7 +406,9 @@ src/
                   TeamsView, TeamDetailView, PlayerCardView, MatchDetailView, LeagueView, SearchView, SettingsView,
                   ServerErrorView y NotFoundView
     ├── club/     ClubHomeView, LicensePlansView (/licencias), LicenseCheckoutView (/pago), ClubPassesView,
-    │             ClubAttendanceView (/club/taquilla), ClubAgendaView (/club/agenda)
+    │             ClubAttendanceView (/club/taquilla), ClubBoxOfficeView (/club/taquilla/:matchId, en directo),
+    │             ClubAgendaView (/club/agenda)
+    ├── attendance/ DoorBoxOfficeView (/taquilla/:token): la taquilla con el enlace de la puerta, sin cuenta
     ├── coach/    CoachHomeView, CoachProfileView, RedeemView (/codigo-acceso)
     ├── player/   PlayerDashboardView, MyCallUpsView, MyProfileView
     ├── squad/    SquadLayoutView (cabecera y pestañas) con SquadPlayersView, SquadMatchesView, SquadTrainingsView

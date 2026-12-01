@@ -106,8 +106,8 @@ function dismissNotice() {
     </div>
 
     <div v-else class="space-y-4">
-      <!-- El partido -->
-      <section class="card">
+      <!-- El partido (abierta, va dentro de la tarjeta de lo contado, para que en el móvil los botones quepan sin bajar) -->
+      <section v-if="status !== 'Open'" class="card">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div class="flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
             <TeamCrest :src="box.match.homeTeam.crestUrl" :name="box.match.homeTeam.name" :short-name="box.match.homeTeam.shortName" size="sm" />
@@ -117,16 +117,8 @@ function dismissNotice() {
             <p class="break-words font-semibold text-slate-900">{{ fixture }}</p>
             <p class="text-xs text-slate-500">{{ formatDayHeading(box.match.kickoffAt) }} · {{ formatTime(box.match.kickoffAt) }} · {{ box.teamName }}</p>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <Badge v-if="status === 'Open'" tone="green">
-              <span class="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-success" aria-hidden="true" />Abierta
-            </Badge>
-            <Badge v-else-if="status === 'Closed'" tone="slate"><Icon icon="lock" class="mr-1 h-2.5 w-2.5" />Cerrada</Badge>
-            <Badge v-else tone="slate">Sin abrir</Badge>
-            <Badge v-if="status === 'Open' && box.otherDevices > 0" tone="blue">
-              {{ box.otherDevices === 1 ? 'Otra puerta apuntando' : `${box.otherDevices} puertas más apuntando` }}
-            </Badge>
-          </div>
+          <Badge v-if="status === 'Closed'" tone="slate"><Icon icon="lock" class="mr-1 h-2.5 w-2.5" />Cerrada</Badge>
+          <Badge v-else tone="slate">Sin abrir</Badge>
         </div>
       </section>
 
@@ -176,8 +168,22 @@ function dismissNotice() {
 
       <!-- Abierta: los botones de la puerta -->
       <template v-else-if="status === 'Open'">
-        <section class="card" aria-live="polite">
-          <div class="grid grid-cols-2 gap-3">
+        <section class="card">
+          <div class="flex items-center gap-2">
+            <div class="flex shrink-0 items-center -space-x-1" aria-hidden="true">
+              <TeamCrest :src="box.match.homeTeam.crestUrl" :name="box.match.homeTeam.name" :short-name="box.match.homeTeam.shortName" size="xs" />
+              <TeamCrest :src="box.match.awayTeam.crestUrl" :name="box.match.awayTeam.name" :short-name="box.match.awayTeam.shortName" size="xs" />
+            </div>
+            <p class="min-w-0 flex-1 break-words text-sm font-semibold leading-tight text-slate-900">{{ fixture }}</p>
+            <Badge tone="green" class="shrink-0">
+              <span class="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-success" aria-hidden="true" />Abierta
+            </Badge>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">
+            {{ formatDayHeading(box.match.kickoffAt) }} · {{ formatTime(box.match.kickoffAt) }}<template v-if="box.otherDevices > 0">
+              · <span class="font-medium text-info">{{ box.otherDevices === 1 ? 'otra puerta apuntando' : `${box.otherDevices} puertas más apuntando` }}</span></template>
+          </p>
+          <div class="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3" aria-live="polite">
             <div>
               <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Personas</p>
               <p class="font-figures text-4xl font-extrabold tabular-nums text-slate-900 sm:text-5xl">{{ number(box.people) }}</p>
@@ -193,39 +199,41 @@ function dismissNotice() {
         </section>
 
         <div class="@container">
-          <div class="grid grid-cols-1 gap-3 @[20rem]:grid-cols-2 @3xl:grid-cols-3">
+          <!-- Siempre a dos columnas (tres en pantallas anchas): en un móvil de 280 px caben todos sin bajar. En los muy
+               estrechos el «+1» se esconde para que la cifra quepa: el botón es la tarjeta entera. -->
+          <div class="grid grid-cols-2 gap-2 @[17rem]:gap-3 @3xl:grid-cols-3">
             <button
               v-for="t in box.tickets"
               :key="t.id"
               type="button"
-              class="relative flex min-h-28 flex-col justify-between overflow-hidden rounded-2xl border-2 border-line bg-surface p-3 text-left shadow-card transition duration-100 select-none hover:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 active:scale-[0.97] active:border-action sm:p-4"
+              class="relative flex min-h-28 min-w-0 flex-col justify-between overflow-hidden rounded-2xl border-2 border-line bg-surface p-3 text-left shadow-card transition duration-100 select-none hover:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 active:scale-[0.97] active:border-action sm:p-4"
               :aria-label="`Entra una persona con entrada ${t.name} (${money(t.priceCents)}). Lleva ${number(t.count)}.`"
               @click="tap(t.id)"
             >
-              <span class="flex items-start justify-between gap-2">
-                <span class="min-w-0 break-words font-semibold text-slate-900">{{ t.name }}</span>
-                <span class="shrink-0 text-sm tabular-nums text-slate-600">{{ money(t.priceCents) }}</span>
+              <span class="min-w-0">
+                <span class="block break-words font-semibold leading-tight text-slate-900">{{ t.name }}</span>
+                <span class="mt-0.5 block text-xs tabular-nums text-slate-500">{{ money(t.priceCents) }}</span>
               </span>
-              <span class="mt-3 flex items-end justify-between gap-2">
-                <span class="font-figures text-4xl font-extrabold leading-none tabular-nums text-slate-900">{{ number(t.count) }}</span>
-                <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-action px-2.5 py-1 text-xs font-bold text-white"><Icon icon="plus" class="h-2.5 w-2.5" />1</span>
+              <span class="mt-3 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+                <span class="font-figures text-3xl font-extrabold leading-none tabular-nums text-slate-900 @[17rem]:text-4xl">{{ number(t.count) }}</span>
+                <span class="hidden shrink-0 items-center gap-1 rounded-full bg-action px-2.5 py-1 text-xs font-bold text-white @[17rem]:inline-flex"><Icon icon="plus" class="h-2.5 w-2.5" />1</span>
               </span>
               <span v-if="flashes[t.id]" :key="flashes[t.id]" class="box-office-plus pointer-events-none absolute right-4 top-9 font-figures text-xl font-extrabold text-success" aria-hidden="true">+1</span>
             </button>
 
             <button
               type="button"
-              class="relative flex min-h-28 flex-col justify-between overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-surface-2 p-3 text-left transition duration-100 select-none hover:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 active:scale-[0.97] active:border-action sm:p-4"
+              class="relative flex min-h-28 min-w-0 flex-col justify-between overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-surface-2 p-3 text-left transition duration-100 select-none hover:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 active:scale-[0.97] active:border-action sm:p-4"
               :aria-label="`Entra una persona sin entrada. Lleva ${number(box.freeEntries)}.`"
               @click="tap(null)"
             >
-              <span>
-                <span class="block font-semibold text-slate-900">Sin entrada</span>
-                <span class="block text-xs text-slate-500">Socios, invitados, niños...</span>
+              <span class="min-w-0">
+                <span class="block font-semibold leading-tight text-slate-900">Sin entrada</span>
+                <span class="mt-0.5 block text-xs text-slate-500">Socios, invitados...</span>
               </span>
-              <span class="mt-3 flex items-end justify-between gap-2">
-                <span class="font-figures text-4xl font-extrabold leading-none tabular-nums text-slate-900">{{ number(box.freeEntries) }}</span>
-                <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-700 px-2.5 py-1 text-xs font-bold text-surface"><Icon icon="plus" class="h-2.5 w-2.5" />1</span>
+              <span class="mt-3 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+                <span class="font-figures text-3xl font-extrabold leading-none tabular-nums text-slate-900 @[17rem]:text-4xl">{{ number(box.freeEntries) }}</span>
+                <span class="hidden shrink-0 items-center gap-1 rounded-full bg-slate-700 px-2.5 py-1 text-xs font-bold text-surface @[17rem]:inline-flex"><Icon icon="plus" class="h-2.5 w-2.5" />1</span>
               </span>
               <span v-if="flashes.free" :key="flashes.free" class="box-office-plus pointer-events-none absolute right-4 top-9 font-figures text-xl font-extrabold text-success" aria-hidden="true">+1</span>
             </button>
@@ -233,7 +241,7 @@ function dismissNotice() {
         </div>
 
         <!-- Siempre a mano: deshacer el último toque y si está todo guardado -->
-        <div class="sticky bottom-0 z-10 -mx-1 rounded-t-xl border border-line bg-surface/95 px-3 pb-3 pt-2 shadow-card backdrop-blur">
+        <div class="sticky bottom-0 z-10 rounded-t-xl border border-line bg-surface/95 px-3 pb-3 pt-2 shadow-card backdrop-blur">
           <p class="flex items-start gap-1.5 text-xs" :class="syncClass" role="status">
             <Icon :icon="sync.icon" class="mt-0.5 h-3 w-3 shrink-0" :class="{ 'animate-pulse': sending }" />
             <span class="min-w-0 break-words">{{ sync.text }}</span>
