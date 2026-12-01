@@ -173,7 +173,8 @@ entrenamientos y partidos de todas sus plantillas en un solo calendario, cada un
 la misma hora, en el orden de «Lo próximo»; cada cosa se abre en la agenda de su plantilla o en su convocatoria (también
 pide la licencia del club vigente). En la ficha de cada equipo suyo corrige la
 plantilla publicada (`ClubRosterEditor`) y apunta las medidas del terreno de juego (`TeamPitchEditor`, que usa el
-analizador de vídeo); el escudo se cambia en *Ajustes*.
+analizador de vídeo); el escudo se cambia en *Ajustes* y es el que se ve en la cabecera en lugar del icono del perfil
+(entero, sin círculo: `CrestImage`; también en el pie del menú del móvil; sin escudo, el icono).
 
 **Cuerpo técnico**: *Darme de alta* → «Cuerpo técnico» → «Con código de mi club» y el código de acceso (con la cuenta
 ya creada, en `/codigo-acceso`) → *Mis plantillas* → la plantilla, con cinco pestañas:
@@ -384,7 +385,7 @@ src/
 │   ├── squads/       SquadAccessCard, lesiones (InjuryPanel, InjuryFormModal, InjuryDocuments), DisciplineBadge,
 │   │                 SquadSeasonTable, AddSquadPlayerModal
 │   ├── players/      PlayerPhotoWizard y PhotoEditor (foto de la ficha), PlayerHeroCard, PlayerMatchLog…
-│   ├── teams/        TeamCrest, PlayerAvatar, ClubRosterEditor, TeamPitchEditor, TeamStaffCard, TeamShirtNumbers…
+│   ├── teams/        TeamCrest, CrestImage, PlayerAvatar, ClubRosterEditor, TeamPitchEditor, TeamStaffCard…
 │   ├── matches/      MatchPreview (previa), NextMatchCard, MatchResultPill, MatchdayFixtures, HeroMatchday…
 │   ├── league/       LeaguePredictor (previsor), PredictionList, TeamForecast
 │   ├── referees/     MatchOfficialsPanel y la nota al equipo arbitral (StarInput, StarRating…)

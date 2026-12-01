@@ -9,7 +9,7 @@ import LoadingBar from '@/components/layout/LoadingBar.vue';
 import SeasonSwitcher from '@/components/layout/SeasonSwitcher.vue';
 import BackButton from '@/components/ui/BackButton.vue';
 import Badge from '@/components/ui/Badge.vue';
-import TeamCrest from '@/components/teams/TeamCrest.vue';
+import CrestImage from '@/components/teams/CrestImage.vue';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
 import SearchPalette from '@/components/search/SearchPalette.vue';
 import SearchTrigger from '@/components/search/SearchTrigger.vue';
@@ -115,7 +115,9 @@ const profileTitle = computed(() => {
   const who = [auth.displayName, accountTypeLabels[auth.account.type], teamLabel.value].filter(Boolean).join(' · ');
   return auth.profileRoute ? `Mi perfil · ${who}` : `Ajustes · ${who}`;
 });
-// Con foto (jugador o técnico), su cara en lugar del icono; sin foto, el icono.
+// Con foto (jugador o técnico), su cara en lugar del icono; la cuenta de club, que es una por club, el escudo del club
+// (el de sus equipos), entero; sin foto ni escudo, el icono.
+const profileCrest = computed(() => (auth.isClub ? auth.clubCrestUrl : null));
 const profilePhoto = computed(() => auth.player?.photoUrl ?? auth.coach?.photoUrl ?? null);
 const profileActive = computed(() => {
   if (auth.isPlayer) return route.name === 'my-profile';
@@ -214,8 +216,16 @@ async function logoutAdmin() {
                 :title="profileTitle"
                 :aria-label="profileTitle"
               >
+                <!-- El escudo no va en un círculo: se ve entero. Si no carga, el icono. -->
+                <CrestImage
+                  v-if="profileCrest"
+                  :src="profileCrest"
+                  :class="profileActive ? 'rounded-sm outline outline-2 outline-offset-2 outline-brand-500' : ''"
+                >
+                  <Icon icon="circle-user" class="h-5 w-5" />
+                </CrestImage>
                 <PlayerAvatar
-                  v-if="profilePhoto"
+                  v-else-if="profilePhoto"
                   :src="profilePhoto"
                   :name="auth.displayName"
                   size="xs"
@@ -295,7 +305,7 @@ async function logoutAdmin() {
           </template>
           <template v-else-if="auth.isAuthenticated && auth.account">
             <p class="flex items-center gap-2 px-3 py-1 text-xs text-slate-500">
-              <TeamCrest v-if="auth.isClub" :src="auth.clubCrestUrl" :name="auth.displayName" size="xs" />
+              <CrestImage v-if="profileCrest" :src="profileCrest" :size="20" />
               {{ auth.displayName }} · {{ accountTypeLabels[auth.account.type] }}
             </p>
             <button type="button" class="btn-ghost w-full" @click="logout">Salir</button>
