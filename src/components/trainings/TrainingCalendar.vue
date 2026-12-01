@@ -327,7 +327,7 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
               <Icon v-if="result(itemOf(arg))" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
               <Icon v-else-if="itemOf(arg).done" icon="check" class="h-2.5 w-2.5 shrink-0" aria-label="Realizado" />
               <Icon v-else-if="itemOf(arg).kind === 'Match'" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
-              <span class="shrink-0 opacity-90">{{ formatTime(itemOf(arg).startsAt) }}<template v-if="!arg.isShort"> – {{ endTime(itemOf(arg)) }}</template></span>
+              <span class="opacity-90">{{ formatTime(itemOf(arg).startsAt) }}<template v-if="!arg.isShort && !arg.isNarrow"> – {{ endTime(itemOf(arg)) }}</template></span>
               <span v-if="arg.isShort" class="truncate font-semibold">{{ itemOf(arg).kind === 'Match' ? `J${itemOf(arg).match!.matchday} ${rival(itemOf(arg).match!, itemOf(arg)).shortName ?? rival(itemOf(arg).match!, itemOf(arg)).name}` : itemOf(arg).training!.title }}</span>
             </span>
             <template v-if="arg.isShort" />

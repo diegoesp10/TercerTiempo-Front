@@ -331,7 +331,7 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
               <Icon v-if="matchOf(entryOf(arg))" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
               <Icon v-else-if="entryDone(entryOf(arg))" icon="check" class="h-2.5 w-2.5 shrink-0" aria-label="Realizado" />
               <Icon v-else-if="sessionOf(entryOf(arg))" icon="pen" class="h-2.5 w-2.5 shrink-0" aria-label="Tu sesión" />
-              <span class="shrink-0 opacity-90">{{ formatTime(entryStart(entryOf(arg))) }}<template v-if="!arg.isShort"> – {{ endTime(entryOf(arg)) }}</template></span>
+              <span class="opacity-90">{{ formatTime(entryStart(entryOf(arg))) }}<template v-if="!arg.isShort && !arg.isNarrow"> – {{ endTime(entryOf(arg)) }}</template></span>
               <span v-if="arg.isShort" class="truncate font-semibold">{{ matchOf(entryOf(arg)) ? `J${matchOf(entryOf(arg))!.matchday} ${rival(entryOf(arg)).shortName ?? rival(entryOf(arg)).name}` : sessionOf(entryOf(arg))?.title ?? trainingOf(entryOf(arg))!.title }}</span>
             </span>
             <template v-if="arg.isShort" />
