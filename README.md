@@ -28,7 +28,7 @@ La API vive en su propio repositorio: [TercerTiempo-Back](https://github.com/die
   (`src/charts/theme.ts`) y en un chunk aparte que solo se descarga en las páginas con gráficos
 - [FullCalendar 7](https://fullcalendar.io) (`@fullcalendar/vue3`, con `temporal-polyfill`) para las agendas (la del
   técnico y la del club), también en su propio chunk
-- [Three.js](https://threejs.org) usado directamente y solo para el césped del fondo (`GrassField`): el viento y la profundidad
+- [Three.js](https://threejs.org) usado directamente y solo para mover con el viento el césped del fondo (`GrassField`)
 - [Plyr](https://plyr.io) para el reproductor de vídeo, jsPDF para el acta en papel y `qrcode` para el QR del segundo
   factor del administrador
 - MediaPipe Tasks Vision (`@mediapipe/tasks-vision`) para recortar en el navegador la foto de la ficha: modelo en
@@ -70,11 +70,8 @@ blanco pintado).
 
 Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
 la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en escritorio, se mueve con el viento con
-un shader de Three.js. En ese mismo shader, el césped cercano se desplaza un poco con el ratón (como mucho, un 2,4 % de su
-altura) y el fondo apenas se mueve, según un mapa de profundidad calculado una sola vez (`pitch-sideline.depth.png`, 8 KB; cómo
-rehacerlo, en el `LICENSE.txt`), así que no se descarga ni se ejecuta ningún modelo. Se queda quieta con «reducir
-movimiento», en pantallas pequeñas o táctiles, con poca memoria o sin WebGL 2, se para con una ventana abierta o tras 20 s
-sin actividad, y con «ahorro de datos» no se carga. Las
+un shader de Three.js; se queda quieta con «reducir movimiento», en pantallas pequeñas o táctiles, con poca memoria o
+sin WebGL 2, se para con una ventana abierta o tras 20 s sin actividad, y con «ahorro de datos» no se carga. Las
 pantallas de acceso (`AuthPanel`) llevan la pizarra táctica de `AuthPitchPlay`, una jugada que se dibuja sola en bucle;
 lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo animado (`BrandMark`,
 el mismo dibujo que `public/favicon.svg`) hace de indicador de carga (`Spinner`, `LoadingBar`) y encabeza las páginas
@@ -398,7 +395,7 @@ src/
 ├── charts/       ECharts: registro y tema, ejes, degradados, constructores de opciones y gráficos del previsor
 ├── components/
 │   ├── layout/       AppShell (cabecera, «Volver» y pie), AuthPanel, BrandMark, LoadingBar, SeasonSwitcher
-│   ├── backgrounds/  GrassField (césped del fondo con viento y profundidad)
+│   ├── backgrounds/  GrassField (césped del fondo con viento)
 │   ├── auth/         AuthPitchPlay (pizarra de las pantallas de acceso), AppFeaturesInfo («Qué incluye»),
 │   │                 ChangePasswordCard
 │   ├── ui/           SearchSelect, ChoiceToggle, SearchCombobox, ResponsiveTabs, FitBox, SortHeader, SortPicker,
