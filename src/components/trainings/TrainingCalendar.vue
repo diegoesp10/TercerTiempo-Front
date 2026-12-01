@@ -17,12 +17,14 @@ import Badge from '@/components/ui/Badge.vue';
 import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import { sheetOpenHint, sheetOpenLabel, sheetOpenShortLabel } from '@/components/sheet/sheetOpen';
 import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
+import TeamCrest from '@/components/teams/TeamCrest.vue';
 import TeamName from '@/components/teams/TeamName.vue';
 import { callUpClosed, callUpDueLabel } from '@/components/trainings/callUpState';
 import { trainingKindStyle } from '@/components/trainings/trainingKinds';
 import { unavailableOf, unavailableSummary } from '@/components/trainings/unavailable';
-import type { MatchDto, SquadAgendaItemDto, TrainingSummaryDto } from '@/types/api';
-import { opponentOf } from '@/utils/crests';
+import type { MatchDto, TrainingSummaryDto } from '@/types/api';
+import type { AgendaCalendarItem } from '@/types/clubAgenda';
+import { crestFor, opponentOf } from '@/utils/crests';
 import { formatDurationMinutes, formatTime, toDateKey } from '@/utils/format';
 
 /**
@@ -33,20 +35,24 @@ import { formatDurationMinutes, formatTime, toDateKey } from '@/utils/format';
  * Los partidos van rellenos y con balón; los entrenamientos, con borde del color de su tipo. Lo ya realizado se atenúa
  * y lleva un check, para distinguirlo de un vistazo de lo pendiente; el partido jugado, en cambio, se pinta del color de
  * su resultado (verde si se ganó, amarillo si se empató y rojo si se perdió) con la letra y el marcador.
+ *
+ * En la agenda del club junta las plantillas de varios equipos: cada evento trae su equipo (`team`), que decide el rival
+ * y el resultado y sale con su escudo delante.
  */
 const props = withDefaults(
   defineProps<{
-    items: SquadAgendaItemDto[];
-    /** Equipo de la plantilla, para saber quién es el rival. */
-    teamId: string;
+    items: AgendaCalendarItem[];
+    /** Equipo de la plantilla, para saber quién es el rival (si el evento no trae el suyo). */
+    teamId?: string;
     canPlan?: boolean;
     selectedId?: string | null;
   }>(),
-  { canPlan: false, selectedId: null },
+  { teamId: '', canPlan: false, selectedId: null },
 );
 const emit = defineEmits<{
   select: [session: TrainingSummaryDto];
-  match: [match: MatchDto];
+  /** Con el evento, para saber de qué equipo es cuando el calendario junta varios. */
+  match: [match: MatchDto, item: AgendaCalendarItem];
   /** Día pulsado y, en las vistas por horas, la hora del hueco. */
   plan: [dateKey: string, time: string | null];
   /** Días que se ven (de `from` a `to`, ambos incluidos): el padre carga su agenda. */
@@ -90,15 +96,17 @@ function changeView(key: ViewKey) {
 }
 
 const MATCH_MINUTES = 105;
-const minutesOf = (item: SquadAgendaItemDto) => (item.kind === 'Match' ? MATCH_MINUTES : item.training!.durationMinutes);
-const itemKey = (item: SquadAgendaItemDto) => (item.kind === 'Match' ? `m:${item.match!.id}` : `t:${item.training!.id}`);
-const rival = (match: MatchDto) => opponentOf(match, props.teamId);
+const minutesOf = (item: AgendaCalendarItem) => (item.kind === 'Match' ? MATCH_MINUTES : item.training!.durationMinutes);
+// Con varios equipos, un partido entre dos del club sale dos veces: una por equipo.
+const itemKey = (item: AgendaCalendarItem) => `${item.team?.teamId ?? ''}${item.kind === 'Match' ? `m:${item.match!.id}` : `t:${item.training!.id}`}`;
+const teamOf = (item: AgendaCalendarItem) => item.team?.teamId ?? props.teamId;
+const rival = (match: MatchDto, item: AgendaCalendarItem) => opponentOf(match, teamOf(item));
 const score = (match: MatchDto) => (match.homeGoals !== null && match.awayGoals !== null ? `${match.homeGoals}-${match.awayGoals}` : null);
 // Resultado del partido ya jugado para el equipo de la plantilla; null en lo demás (también si aún no hay marcador).
-const result = (item: SquadAgendaItemDto) => (item.kind === 'Match' && item.done ? outcomeFor(item.match!, props.teamId) : null);
+const result = (item: AgendaCalendarItem) => (item.kind === 'Match' && item.done ? outcomeFor(item.match!, teamOf(item)) : null);
 // Cómo va la convocatoria de un partido por jugar: la del próximo, mientras no esté enviada, va en ámbar para quien la
 // prepara; la de uno ya empezado que no se envió, como «Sin convocatoria» (al empezar se cierra).
-function callUpState(item: SquadAgendaItemDto): { label: string; tone: 'green' | 'amber' | 'slate'; due: boolean } {
+function callUpState(item: AgendaCalendarItem): { label: string; tone: 'green' | 'amber' | 'slate'; due: boolean } {
   if (item.callUp?.status === 'Published') return { label: 'Convocatoria publicada', tone: 'green', due: false };
   if (props.canPlan && item.isNext) return { label: callUpDueLabel(item.callUp?.status), tone: 'amber', due: true };
   if (item.callUp && !callUpClosed(item.match!)) return { label: 'Convocatoria en borrador', tone: 'amber', due: false };
@@ -106,15 +114,16 @@ function callUpState(item: SquadAgendaItemDto): { label: string; tone: 'green' |
 }
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function plainTitle(item: SquadAgendaItemDto) {
+function plainTitle(item: AgendaCalendarItem) {
   const state = item.done ? ' · ya realizado' : '';
+  const team = item.team ? `${item.team.name} · ` : '';
   if (item.kind === 'Match') {
-    const played = item.done ? resultText(item.match!, props.teamId) : null;
+    const played = item.done ? resultText(item.match!, teamOf(item)) : null;
     const missing = unavailableSummary(unavailableOf(item));
     const open = item.match!.officialSheetProvisional ? ` · ${sheetOpenLabel.toLowerCase()}` : '';
-    return `J${item.match!.matchday} vs ${rival(item.match!).name} · ${formatTime(item.startsAt)}${played ? ` · ${played.toLowerCase()}` : state}${open}${missing ? ` · ${missing}` : ''}`;
+    return `${team}J${item.match!.matchday} vs ${rival(item.match!, item).name} · ${formatTime(item.startsAt)}${played ? ` · ${played.toLowerCase()}` : state}${open}${missing ? ` · ${missing}` : ''}`;
   }
-  return `${item.training!.title} · ${item.training!.kindLabel} · ${formatTime(item.startsAt)}${state}`;
+  return `${team}${item.training!.title} · ${item.training!.kindLabel} · ${formatTime(item.startsAt)}${state}`;
 }
 
 const events = computed<EventInput[]>(() =>
@@ -164,14 +173,14 @@ function onDatesSet(info: DatesSetInfo) {
   emit('range', { from: toDateKey(info.start), to: toDateKey(last) });
 }
 
-function open(item: SquadAgendaItemDto) {
-  if (item.kind === 'Match') emit('match', item.match!);
+function open(item: AgendaCalendarItem) {
+  if (item.kind === 'Match') emit('match', item.match!, item);
   else emit('select', item.training!);
 }
 
 function onEventClick(info: EventClickInfo) {
   info.jsEvent.preventDefault();
-  open(info.event.extendedProps.item as SquadAgendaItemDto);
+  open(info.event.extendedProps.item as AgendaCalendarItem);
 }
 
 function onDateClick(info: DateClickInfo) {
@@ -218,7 +227,7 @@ const doneClass = 'border-dashed border-slate-300 bg-surface-2/70 text-slate-500
 const matchClass = 'border-action bg-action text-white shadow-sm';
 const matchDoneClass = 'border-dashed border-brand-500/40 bg-brand-500/10 text-slate-500';
 
-function chipClass(item: SquadAgendaItemDto) {
+function chipClass(item: AgendaCalendarItem) {
   const r = result(item);
   if (r) return `${resultStyle[r].tint} ${resultStyle[r].bar} border-l-[3px] text-slate-700`;
   if (item.kind === 'Match') return item.done ? matchDoneClass : matchClass;
@@ -226,9 +235,9 @@ function chipClass(item: SquadAgendaItemDto) {
 }
 
 const legendResults = ['win', 'draw', 'loss'] as const;
-const isSelected = (item: SquadAgendaItemDto) => item.kind === 'Training' && item.training!.id === props.selectedId;
-const itemOf = (arg: { event: { extendedProps: Record<string, unknown> } }) => arg.event.extendedProps.item as SquadAgendaItemDto;
-const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.startsAt).getTime() + minutesOf(item) * 60_000).toISOString());
+const isSelected = (item: AgendaCalendarItem) => item.kind === 'Training' && item.training!.id === props.selectedId;
+const itemOf = (arg: { event: { extendedProps: Record<string, unknown> } }) => arg.event.extendedProps.item as AgendaCalendarItem;
+const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.startsAt).getTime() + minutesOf(item) * 60_000).toISOString());
 </script>
 
 <template>
@@ -255,11 +264,12 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
           <!-- Lista: una línea con todo lo importante -->
           <div v-if="arg.view.type === 'listWeek'" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" :title="arg.event.title">
             <span class="w-full shrink-0 text-xs font-semibold tabular-nums text-slate-500 sm:w-24">{{ formatTime(itemOf(arg).startsAt) }} – {{ endTime(itemOf(arg)) }}</span>
+            <TeamName v-if="itemOf(arg).team" class="shrink-0 text-xs font-semibold text-slate-700" :name="itemOf(arg).team!.shortName" :team-id="itemOf(arg).team!.teamId" :crest-url="itemOf(arg).team!.crestUrl" :short-name="itemOf(arg).team!.shortName" />
             <template v-if="itemOf(arg).kind === 'Match'">
               <Icon icon="futbol" class="h-3 w-3 shrink-0 text-brand-500" />
               <span class="font-semibold text-slate-900">J{{ itemOf(arg).match!.matchday }}</span>
-              <TeamName class="min-w-0 font-medium text-slate-900" prefix="vs" :name="rival(itemOf(arg).match!).name" :crest-url="rival(itemOf(arg).match!).crestUrl" :short-name="rival(itemOf(arg).match!).shortName" />
-              <MatchResultPill v-if="result(itemOf(arg))" :match="itemOf(arg).match!" :team-id="teamId" />
+              <TeamName class="min-w-0 font-medium text-slate-900" prefix="vs" :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
+              <MatchResultPill v-if="result(itemOf(arg))" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
               <Badge v-else-if="itemOf(arg).done" tone="slate"><Icon icon="check" class="mr-1 h-2.5 w-2.5" />Jugado<template v-if="score(itemOf(arg).match!)"> · {{ score(itemOf(arg).match!) }}</template></Badge>
               <Badge v-else :tone="callUpState(itemOf(arg)).tone">
                 <Icon v-if="callUpState(itemOf(arg)).due" icon="triangle-exclamation" class="mr-1 h-2.5 w-2.5" />{{ callUpState(itemOf(arg)).label }}
@@ -288,18 +298,19 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
             :title="arg.event.title"
           >
             <span class="flex min-w-0 items-center gap-1 tabular-nums">
+              <TeamCrest v-if="itemOf(arg).team" :src="crestFor(itemOf(arg).team!.crestUrl, itemOf(arg).team!.teamId)" :name="itemOf(arg).team!.name" :short-name="itemOf(arg).team!.shortName" size="xs" />
               <Icon v-if="result(itemOf(arg))" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
               <Icon v-else-if="itemOf(arg).done" icon="check" class="h-2.5 w-2.5 shrink-0" aria-label="Realizado" />
               <Icon v-else-if="itemOf(arg).kind === 'Match'" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
               <span class="shrink-0 opacity-90">{{ formatTime(itemOf(arg).startsAt) }}<template v-if="!arg.isShort"> – {{ endTime(itemOf(arg)) }}</template></span>
-              <span v-if="arg.isShort" class="truncate font-semibold">{{ itemOf(arg).kind === 'Match' ? `J${itemOf(arg).match!.matchday} ${rival(itemOf(arg).match!).shortName ?? rival(itemOf(arg).match!).name}` : itemOf(arg).training!.title }}</span>
+              <span v-if="arg.isShort" class="truncate font-semibold">{{ itemOf(arg).kind === 'Match' ? `J${itemOf(arg).match!.matchday} ${rival(itemOf(arg).match!, itemOf(arg)).shortName ?? rival(itemOf(arg).match!, itemOf(arg)).name}` : itemOf(arg).training!.title }}</span>
             </span>
             <template v-if="arg.isShort" />
             <template v-else-if="itemOf(arg).kind === 'Match'">
               <span class="flex min-w-0 items-center gap-1 font-semibold">
                 J{{ itemOf(arg).match!.matchday }}
-                <TeamName class="min-w-0" truncate :name="rival(itemOf(arg).match!).name" :crest-url="rival(itemOf(arg).match!).crestUrl" :short-name="rival(itemOf(arg).match!).shortName" />
-                <MatchResultPill v-if="result(itemOf(arg))" class="ml-auto" :match="itemOf(arg).match!" :team-id="teamId" />
+                <TeamName class="min-w-0" truncate :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
+                <MatchResultPill v-if="result(itemOf(arg))" class="ml-auto" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
                 <span v-else-if="itemOf(arg).done && score(itemOf(arg).match!)" class="ml-auto shrink-0 tabular-nums">{{ score(itemOf(arg).match!) }}</span>
               </span>
               <span v-if="itemOf(arg).match!.venue" class="truncate opacity-80">{{ itemOf(arg).match!.venue }}</span>
@@ -331,14 +342,15 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
             :class="[chipClass(itemOf(arg)), isSelected(itemOf(arg)) ? 'ring-2 ring-brand-400' : '', arg.isNarrow ? 'justify-center px-0 text-2xs' : 'px-1 text-xs']"
             :title="arg.event.title"
           >
+            <TeamCrest v-if="itemOf(arg).team && !arg.isNarrow" :src="crestFor(itemOf(arg).team!.crestUrl, itemOf(arg).team!.teamId)" :name="itemOf(arg).team!.name" :short-name="itemOf(arg).team!.shortName" size="xs" />
             <!-- Partido jugado: sin hora (ya no importa) para que quepan el rival y el resultado -->
             <template v-if="result(itemOf(arg))">
-              <MatchResultPill v-if="arg.isNarrow" size="xs" :match="itemOf(arg).match!" :team-id="teamId" />
+              <MatchResultPill v-if="arg.isNarrow" size="xs" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
               <template v-else>
                 <span class="shrink-0 font-semibold">J{{ itemOf(arg).match!.matchday }}</span>
-                <TeamName class="min-w-0" truncate :name="rival(itemOf(arg).match!).name" :crest-url="rival(itemOf(arg).match!).crestUrl" :short-name="rival(itemOf(arg).match!).shortName" />
+                <TeamName class="min-w-0" truncate :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
                 <Icon v-if="itemOf(arg).match!.officialSheetProvisional" icon="hourglass-half" class="ml-auto h-2.5 w-2.5 shrink-0 text-warning-strong" :aria-label="sheetOpenLabel" />
-                <MatchResultPill :class="itemOf(arg).match!.officialSheetProvisional ? '' : 'ml-auto'" size="xs" :match="itemOf(arg).match!" :team-id="teamId" />
+                <MatchResultPill :class="itemOf(arg).match!.officialSheetProvisional ? '' : 'ml-auto'" size="xs" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
               </template>
             </template>
             <!-- Lo demás: hora y lo que sea -->
@@ -351,7 +363,7 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
               <template v-if="!arg.isNarrow">
                 <template v-if="itemOf(arg).kind === 'Match'">
                   <span class="shrink-0 font-semibold">J{{ itemOf(arg).match!.matchday }}</span>
-                  <TeamName class="min-w-0" truncate :name="rival(itemOf(arg).match!).name" :crest-url="rival(itemOf(arg).match!).crestUrl" :short-name="rival(itemOf(arg).match!).shortName" />
+                  <TeamName class="min-w-0" truncate :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
                   <span v-if="itemOf(arg).done && score(itemOf(arg).match!)" class="ml-auto shrink-0 tabular-nums">{{ score(itemOf(arg).match!) }}</span>
                   <span v-else-if="unavailableOf(itemOf(arg)).length" class="ml-auto inline-flex shrink-0 items-center gap-0.5 tabular-nums" aria-label="No disponibles"><Icon icon="ban" class="h-2.5 w-2.5" />{{ unavailableOf(itemOf(arg)).length }}</span>
                 </template>

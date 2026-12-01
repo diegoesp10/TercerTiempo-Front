@@ -6,7 +6,8 @@ import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import TeamName from '@/components/teams/TeamName.vue';
 import { callUpClosed, callUpDueLabel } from '@/components/trainings/callUpState';
 import { unavailableOf, unavailableReason, unavailableSummary } from '@/components/trainings/unavailable';
-import type { SquadAgendaItemDto, TrainingSummaryDto } from '@/types/api';
+import type { TrainingSummaryDto } from '@/types/api';
+import type { AgendaCalendarItem } from '@/types/clubAgenda';
 import { opponentOf } from '@/utils/crests';
 import { callUpResponseLabels, callUpResponseTone, formatDayHeading, formatDurationMinutes, formatTime, toDateKey } from '@/utils/format';
 
@@ -16,18 +17,22 @@ import { callUpResponseLabels, callUpResponseTone, formatDayHeading, formatDurat
  * abre donde diga el padre. Lo ya realizado va atenuado con un check; el partido jugado, con el color de su resultado
  * (verde, amarillo o rojo) y el marcador. El partido que está por jugar dice quién no puede jugarlo (sancionados y
  * lesionados). En el panel de inicio se usa en versión compacta (una línea por elemento).
+ *
+ * En la agenda del club junta varias plantillas: cada elemento trae su equipo (`team`), que sale encima con su escudo y
+ * decide el rival, el resultado y la plantilla a la que enlaza.
  */
 const props = withDefaults(
   defineProps<{
-    items: SquadAgendaItemDto[];
-    squadId: string;
-    teamId: string;
+    items: AgendaCalendarItem[];
+    /** Plantilla y equipo de los elementos que no traen los suyos. */
+    squadId?: string;
+    teamId?: string;
     canManage?: boolean;
     /** Quien mira solo consulta (el club): ve el mismo estado, pero el aviso no le pide preparar nada. */
     readonly?: boolean;
     compact?: boolean;
   }>(),
-  { canManage: false, readonly: false, compact: false },
+  { squadId: '', teamId: '', canManage: false, readonly: false, compact: false },
 );
 const emit = defineEmits<{ training: [session: TrainingSummaryDto] }>();
 
@@ -45,23 +50,25 @@ function day(at: string) {
   return formatDayHeading(at);
 }
 
-const score = (item: SquadAgendaItemDto) =>
+const score = (item: AgendaCalendarItem) =>
   item.match && item.match.homeGoals !== null && item.match.awayGoals !== null ? `${item.match.homeGoals}-${item.match.awayGoals}` : null;
-const rival = (item: SquadAgendaItemDto) => opponentOf(item.match!, props.teamId);
-const result = (item: SquadAgendaItemDto) => (item.kind === 'Match' && item.done ? outcomeFor(item.match!, props.teamId) : null);
+const teamOf = (item: AgendaCalendarItem) => item.team?.teamId ?? props.teamId;
+const squadOf = (item: AgendaCalendarItem) => item.team?.squadId ?? props.squadId;
+const rival = (item: AgendaCalendarItem) => opponentOf(item.match!, teamOf(item));
+const result = (item: AgendaCalendarItem) => (item.kind === 'Match' && item.done ? outcomeFor(item.match!, teamOf(item)) : null);
 
-function matchCard(item: SquadAgendaItemDto) {
+function matchCard(item: AgendaCalendarItem) {
   const r = result(item);
   if (r) return props.compact ? '' : `${resultStyle[r].bar} border-l-4`;
   if (!item.done) return '';
   return props.compact ? 'opacity-60' : 'border-dashed border-l-slate-500 bg-surface-2/60 opacity-70';
 }
-const key = (item: SquadAgendaItemDto) => (item.kind === 'Match' ? `m:${item.match!.id}` : `t:${item.training!.id}`);
+const key = (item: AgendaCalendarItem) => `${item.team?.teamId ?? ''}${item.kind === 'Match' ? `m:${item.match!.id}` : `t:${item.training!.id}`}`;
 // La convocatoria se cierra al empezar el partido: si no se llegó a enviar, ya no la habrá.
-const closedWithout = (item: SquadAgendaItemDto) => callUpClosed(item.match!) && item.callUp?.status !== 'Published';
+const closedWithout = (item: AgendaCalendarItem) => callUpClosed(item.match!) && item.callUp?.status !== 'Published';
 // La del próximo partido, mientras no esté enviada, es la que hay que hacer: en ámbar para quien la prepara.
-const due = (item: SquadAgendaItemDto) => props.canManage && !!item.isNext && item.callUp?.status !== 'Published';
-const dueLabel = (item: SquadAgendaItemDto) => callUpDueLabel(item.callUp?.status, props.readonly);
+const due = (item: AgendaCalendarItem) => props.canManage && !!item.isNext && item.callUp?.status !== 'Published';
+const dueLabel = (item: AgendaCalendarItem) => callUpDueLabel(item.callUp?.status, props.readonly);
 </script>
 
 <template>
@@ -70,7 +77,7 @@ const dueLabel = (item: SquadAgendaItemDto) => callUpDueLabel(item.callUp?.statu
       <!-- Partido: a su página, en la pestaña de la convocatoria -->
       <RouterLink
         v-if="item.kind === 'Match'"
-        :to="{ name: 'sheet', params: { squadId, matchId: item.match!.id }, query: { tab: 'convocatoria' } }"
+        :to="{ name: 'sheet', params: { squadId: squadOf(item), matchId: item.match!.id }, query: { tab: 'convocatoria' } }"
         class="flex items-start gap-3 transition"
         :class="[compact ? 'rounded-lg px-1 py-2 hover:bg-surface-2' : `card border-l-4 p-3 hover:border-brand-400/60 sm:p-3 ${result(item) ? '' : 'border-l-brand-500'}`, matchCard(item)]"
       >
@@ -83,13 +90,14 @@ const dueLabel = (item: SquadAgendaItemDto) => callUpDueLabel(item.callUp?.statu
         <span class="min-w-0 flex-1">
           <!-- El rival baja de línea entero si no cabe junto a «Partido · J13»: sin flex-wrap, la fila no deja estrechar la
                tarjeta del inicio y en un móvil estrecho saca la página de la pantalla. -->
+          <TeamName v-if="item.team" class="mb-0.5 text-xs font-semibold text-slate-600" :name="item.team.name" :team-id="item.team.teamId" :crest-url="item.team.crestUrl" :short-name="item.team.shortName" />
           <span class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 font-medium" :class="item.done ? 'text-slate-500' : 'text-slate-900'">
             <span class="shrink-0">Partido · J{{ item.match!.matchday }}</span>
             <TeamName class="min-w-0" prefix="vs" :name="rival(item).name" :crest-url="rival(item).crestUrl" :short-name="rival(item).shortName" />
           </span>
           <span class="block text-xs text-slate-500">{{ day(item.startsAt) }} · {{ formatTime(item.startsAt) }}<template v-if="item.match!.venue && !compact"> · {{ item.match!.venue }}</template></span>
           <span class="mt-1 flex flex-wrap gap-1 text-xs">
-            <MatchResultPill v-if="result(item)" :match="item.match!" :team-id="teamId" />
+            <MatchResultPill v-if="result(item)" :match="item.match!" :team-id="teamOf(item)" />
             <template v-else-if="item.done">
               <Badge tone="slate">Ya realizado<template v-if="score(item)"> · {{ score(item) }}</template></Badge>
             </template>
@@ -138,6 +146,7 @@ const dueLabel = (item: SquadAgendaItemDto) => callUpDueLabel(item.callUp?.statu
           <Icon :icon="item.done ? 'circle-check' : 'calendar-check'" class="h-3.5 w-3.5" />
         </span>
         <span class="min-w-0 flex-1">
+          <TeamName v-if="item.team" class="mb-0.5 text-xs font-semibold text-slate-600" :name="item.team.name" :team-id="item.team.teamId" :crest-url="item.team.crestUrl" :short-name="item.team.shortName" />
           <span class="block break-words font-medium" :class="item.done ? 'text-slate-500' : 'text-slate-900'">Entrenamiento · {{ item.training!.title }}</span>
           <span class="block text-xs text-slate-500">
             {{ day(item.startsAt) }} · {{ formatTime(item.startsAt) }} · {{ formatDurationMinutes(item.training!.durationMinutes) }}

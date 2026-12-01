@@ -130,6 +130,7 @@ const router = createRouter({
     { path: '/planificacion', name: 'my-planner', component: () => import('@/views/personal/PlannerView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/club/pases', name: 'club-passes', component: () => import('@/views/club/ClubPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/club/taquilla', name: 'club-attendance', component: () => import('@/views/club/ClubAttendanceView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
+    { path: '/club/agenda', name: 'club-agenda', component: () => import('@/views/club/ClubAgendaView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/privacidad', name: 'privacy', component: () => import('@/views/legal/PrivacyView.vue') },
     { path: '/condiciones', name: 'terms', component: () => import('@/views/legal/TermsView.vue') },
     { path: '/cookies', name: 'cookies', component: () => import('@/views/legal/CookiesView.vue') },

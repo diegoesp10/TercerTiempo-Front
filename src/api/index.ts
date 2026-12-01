@@ -151,6 +151,7 @@ import type {
   SquadTrainingAttendanceDto,
 } from '@/types/trainings';
 import type { ClubAttendanceDto, MatchAttendanceDto, MatchAttendanceRequest } from '@/types/attendance';
+import type { ClubAgendaDto } from '@/types/clubAgenda';
 
 /** «?a=1&b=2» con los valores que haya (vacío si no hay ninguno). */
 function qs(params: Record<string, string | null | undefined>): string {
@@ -623,6 +624,10 @@ export const api = {
     startPayoutAccount: () => http<PayoutOnboardingDto>('/api/clubs/me/payouts/account', { method: 'POST' }),
     /** «Cobrar»: todo el saldo a la cuenta de cobro del club. */
     requestPayout: () => http<ClubPayoutsDto>('/api/clubs/me/payouts', { method: 'POST' }),
+  },
+  /** Agenda de todos los equipos del club (entrenamientos y partidos de cada plantilla). Solo la cuenta de club. */
+  clubAgenda: {
+    get: (from: string, to: string, teamId?: string | null) => http<ClubAgendaDto>(`/api/clubs/me/agenda${qs({ from, to, teamId })}`),
   },
   /** Taquilla del club: asistentes y entradas de los partidos de sus equipos. Solo la cuenta de club. */
   attendance: {

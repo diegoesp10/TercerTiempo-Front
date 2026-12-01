@@ -183,12 +183,15 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
     <Alert v-if="actionError" kind="error" class="mb-4">{{ actionError }}</Alert>
     <Alert v-if="notice" kind="success" class="mb-4">{{ notice }}</Alert>
 
-    <!-- Lo primero al entrar: lo que gestiona el club. Cuatro accesos que se apilan si la tarjeta no es ancha (@container). -->
+    <!-- Lo primero al entrar: lo que gestiona el club. Cinco accesos que se apilan si la tarjeta no es ancha (@container). -->
     <section class="card mb-6" aria-labelledby="club-management">
       <h2 id="club-management" class="font-semibold text-slate-900">Gestión del club</h2>
-      <p class="mt-1 text-xs text-slate-500">La agenda, los partidos, los entrenamientos y las convocatorias los prepara tu cuerpo técnico: tú los consultas desde la plantilla de cada equipo.</p>
+      <p class="mt-1 text-xs text-slate-500">La agenda, los partidos, los entrenamientos y las convocatorias los prepara tu cuerpo técnico: tú los consultas, todos juntos en «Agenda del club» o en la plantilla de cada equipo.</p>
       <div class="@container mt-3">
-        <nav class="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-4" aria-label="Gestión del club">
+        <nav class="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5" aria-label="Gestión del club">
+          <RouterLink :to="{ name: 'club-agenda' }" class="btn-secondary justify-center py-2.5">
+            <Icon icon="calendar-days" class="mr-1.5 h-3.5 w-3.5" />Agenda del club
+          </RouterLink>
           <RouterLink :to="{ name: 'club-attendance' }" class="btn-primary justify-center py-2.5">
             <Icon icon="ticket" class="mr-1.5 h-3.5 w-3.5" />Taquilla
           </RouterLink>
