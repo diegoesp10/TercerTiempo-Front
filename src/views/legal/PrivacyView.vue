@@ -114,9 +114,9 @@ import { dataSources, legalEntity } from '@/legal/entity';
             <td data-label="Base jurídica">Ejecución del contrato y obligación legal (art. 6.1.b y c).</td>
           </tr>
           <tr>
-            <td data-label="Datos"><strong>Taquilla de los partidos</strong>: por partido, cuántas personas asistieron, cada tipo de entrada con su precio y las vendidas, y unas notas libres del club. No recoge quién compró ni quién asistió.</td>
-            <td data-label="Origen">El club.</td>
-            <td data-label="Finalidad">Que el club lleve, consulte y exporte la asistencia y la recaudación de sus partidos.</td>
+            <td data-label="Datos"><strong>Taquilla de los partidos en casa</strong>: por partido, cuántas personas asistieron, cada tipo de entrada con su precio y las vendidas, y unas notas libres del club; en la taquilla en directo, cada entrada apuntada con su hora y un identificador aleatorio del móvil que la apuntó (para distinguir las puertas y no contar nada dos veces), y el enlace de la puerta. No recoge quién compró, quién asistió ni quién cobra con el enlace.</td>
+            <td data-label="Origen">El club y quien cobra en la puerta con el enlace que le da el club.</td>
+            <td data-label="Finalidad">Que el club lleve, consulte y exporte la asistencia y la recaudación de sus partidos, también apuntándolas en directo desde uno o varios móviles.</td>
             <td data-label="Base jurídica">Ejecución del contrato con el club (art. 6.1.b).</td>
           </tr>
           <tr>
@@ -187,7 +187,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Son públicos, como lo son en sus fuentes, los calendarios, resultados, clasificaciones y actas oficiales; también el perfil de cada técnico con su cuenta (sus equipos y su balance, sacados de las actas oficiales) y las notas a los árbitros.</li>
         <li>Las estadísticas comparativas «frente a la liga» y «En la liga» de un jugador usan, de forma agregada (medias, mejor cifra, percentiles y su puesto), las actas internas de su plantilla y las de las plantillas abiertas a solicitudes, y solo las ve quien puede ver la ficha de ese jugador. Para comparar uno a uno solo salen sus compañeros de plantilla y, de otras plantillas abiertas a solicitudes, los jugadores que han hecho público su perfil (con su nombre, su equipo y sus cifras de la temporada); los demás solo cuentan en las medias. Quien no quiera salir puede dejar su perfil como privado en cualquier momento.</li>
         <li>El personal de administración de Tercer Tiempo puede consultar los datos en modo de solo lectura para dar soporte, garantizar la seguridad y atender requerimientos legales, con verificación en dos pasos y deber de confidencialidad. No puede abrir los documentos médicos.</li>
-        <li>La <strong>taquilla</strong> de los partidos solo la ve la cuenta del club, que es la que la lleva; ni su cuerpo técnico ni sus jugadores.</li>
+        <li>La <strong>taquilla</strong> de los partidos solo la ve la cuenta del club, que es la que la lleva; ni su cuerpo técnico ni sus jugadores. Con el <strong>enlace de la puerta</strong> que saca el club, quien lo tenga ve y lleva la taquilla de ese partido mientras el enlace vale, sin cuenta y sin ver nada más del club.</li>
         <li>La <strong>agenda del club</strong> junta, solo para la cuenta del club, los entrenamientos y partidos de todas sus plantillas con lo mismo que ya ve en cada una (convocatorias, quién viene y quién no puede jugar). No incluye la agenda propia de cada entrenador.</li>
         <li>Un jugador vinculado puede desvincularse de su ficha en cualquier momento desde su panel.</li>
       </ul>
@@ -243,7 +243,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Vídeos y su análisis: hasta que los elimine quien los subió o se cierre la plantilla.</li>
         <li>Notas a los árbitros: mientras la temporada esté disponible en la plataforma.</li>
         <li>Seguimientos con sus notas, biblioteca de ejercicios y sesiones planificadas propias: mientras exista la cuenta, también con la licencia individual caducada (para cuando la renueve o entre en un club); quien los crea los cambia o los borra cuando quiera, y se borran con la cuenta. Si su club retira de la plantilla publicada a un jugador seguido, deja de mostrarse y solo queda la nota de quien le sigue, hasta que la borre o deje de seguirle.</li>
-        <li>Taquilla de los partidos: mientras exista la cuenta del club (también con la licencia caducada, para cuando la renueve), que la corrige o la borra cuando quiera.</li>
+        <li>Taquilla de los partidos: mientras exista la cuenta del club (también con la licencia caducada, para cuando la renueve), que la corrige o la borra cuando quiera. Las entradas apuntadas en directo, cada una con su hora y su móvil, se quedan hasta que el club corrige las cifras a mano (entonces se suman a ellas y se borran) o borra la taquilla. El enlace de la puerta deja de valer al acabar el día siguiente al del partido, o antes si el club lo quita. Lo que el navegador guarda mientras no hay cobertura se borra en cuanto llega al servidor.</li>
         <li>Datos de compras, y los movimientos del saldo de cada club con sus cobros: los exigidos por la normativa fiscal y contable (en general, 4 a 6 años).</li>
         <li>Datos deportivos de fuentes públicas: mientras se mantengan publicados y la temporada esté disponible en la plataforma.</li>
         <li>Analítica propia: 13 meses. Registros técnicos del servidor: 12 meses.</li>

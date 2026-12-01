@@ -37,7 +37,9 @@ const sections: { icon: string; title: string; items: string[] }[] = [
     items: [
       'Todo lo de tus plantillas a la vista: agenda, partidos, entrenamientos, convocatorias, actas internas, lesiones y vídeos. Lo lleva tu cuerpo técnico; tú lo consultas.',
       'La agenda de todo el club: los entrenamientos y partidos de todos tus equipos en un solo calendario, cada uno con la etiqueta de su equipo, y lo próximo de todos de un vistazo.',
-      'La taquilla de cada partido: cuánta gente vino, cada tipo de entrada con su precio y las vendidas, lo recaudado en la temporada y un archivo para tu hoja de cálculo.',
+      'La taquilla de tus partidos en casa, en directo desde el móvil: eliges el de hoy en el calendario de la temporada, inicias la recaudación y apuntas a cada uno que entra con un toque (por tipo de entrada o sin entrada), con las personas y lo recaudado siempre a la vista; si se va la cobertura, no se pierde nada.',
+      'Un enlace o un QR para quien cobra en la puerta, sin cuenta: solo ve la taquilla de ese partido, pueden usarlo dos puertas a la vez y se suma todo; vale hasta el día siguiente y lo quitas cuando quieras.',
+      'Lo de cada partido apuntado: cuánta gente vino, cada tipo de entrada con su precio y las vendidas, lo recaudado en la temporada y un archivo para tu hoja de cálculo; si cobraste en papel, lo metes después a mano.',
       'Tus equipos y su cuerpo técnico, temporada a temporada.',
       'La licencia del club.',
       'Los pases de partido: abres el acta interna y el vídeo a quien tú decidas, gratis o, con la cuenta de cobro del club activa, con precio.',

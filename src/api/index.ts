@@ -153,7 +153,17 @@ import type {
   MyTrainingAttendanceDto,
   SquadTrainingAttendanceDto,
 } from '@/types/trainings';
-import type { ClubAttendanceDto, MatchAttendanceDto, MatchAttendanceRequest } from '@/types/attendance';
+import type {
+  BoxOfficeDto,
+  BoxOfficeEntriesResultDto,
+  BoxOfficeOperationInput,
+  BoxOfficeStampDto,
+  BoxOfficeTarget,
+  ClubAttendanceDto,
+  MatchAttendanceDto,
+  MatchAttendanceRequest,
+  TicketTypeInput,
+} from '@/types/attendance';
 import type { ClubAgendaDto } from '@/types/clubAgenda';
 
 /** «?a=1&b=2» con los valores que haya (vacío si no hay ninguno). */
@@ -172,6 +182,11 @@ const SQUAD_READ_CACHE_MS = 30_000;
 // Páginas a las que se vuelve (ficha del equipo, la plantilla y sus partidos, la página del partido): al volver se pintan
 // al momento con la respuesta anterior y se revalidan por detrás (useAsync con `revalidate`).
 const PAGE_STALE_MS = 5 * 60_000;
+
+const boxOfficePath = (target: BoxOfficeTarget) =>
+  target.kind === 'club'
+    ? `/api/clubs/me/attendance/matches/${target.matchId}/box-office`
+    : `/api/box-office/${encodeURIComponent(target.token)}`;
 
 export const api = {
   /** Lo que una página va a pedir en cuanto llegue su primera respuesta: sale ya, a la vez (prefetch en http.ts). */
@@ -639,16 +654,45 @@ export const api = {
   clubAgenda: {
     get: (from: string, to: string, teamId?: string | null) => http<ClubAgendaDto>(`/api/clubs/me/agenda${qs({ from, to, teamId })}`),
   },
-  /** Taquilla del club: asistentes y entradas de los partidos de sus equipos. Solo la cuenta de club. */
+  /** Taquilla del club: personas y entradas de los partidos en casa de sus equipos. Solo la cuenta de club. */
   attendance: {
-    get: (teamId?: string | null) => http<ClubAttendanceDto>(`/api/clubs/me/attendance${qs({ teamId })}`),
+    get: (teamId?: string | null, silent = false) => http<ClubAttendanceDto>(`/api/clubs/me/attendance${qs({ teamId })}`, { silent }),
+    /** Apuntar o corregir a mano (con la taquilla cerrada): las cifras quedan como vienen, con lo contado en la puerta dentro. */
     record: (matchId: string, body: MatchAttendanceRequest) =>
       http<MatchAttendanceDto>(`/api/clubs/me/attendance/matches/${matchId}`, { method: 'PUT', body }),
-    remove: (matchId: string, teamId: string) =>
-      http<MatchAttendanceDto>(`/api/clubs/me/attendance/matches/${matchId}${qs({ teamId })}`, { method: 'DELETE' }),
+    remove: (matchId: string) => http<MatchAttendanceDto>(`/api/clubs/me/attendance/matches/${matchId}`, { method: 'DELETE' }),
     /** CSV para Excel (punto y coma, coma decimal): un renglón por tipo de entrada y el total al final. */
-    export: (teamId?: string | null, homeOnly = false) =>
-      httpBlob(`/api/clubs/me/attendance/export${qs({ teamId, homeOnly: homeOnly ? 'true' : null })}`),
+    export: (teamId?: string | null) => httpBlob(`/api/clubs/me/attendance/export${qs({ teamId })}`),
+  },
+  /**
+   * Taquilla en directo de un partido: la de la cuenta del club (por el partido) o la del enlace de la puerta (sin cuenta,
+   * por su código). Los toques y la huella van sin barra de carga: se mandan y se preguntan sin parar mientras se cobra.
+   */
+  boxOffice: {
+    get: (target: BoxOfficeTarget, deviceId: string, silent = false) =>
+      http<BoxOfficeDto>(`${boxOfficePath(target)}${qs({ deviceId })}`, { anonymous: target.kind === 'door', silent }),
+    stamp: (target: BoxOfficeTarget) =>
+      http<BoxOfficeStampDto>(`${boxOfficePath(target)}/stamp`, { anonymous: target.kind === 'door', silent: true }),
+    /** Iniciar la recaudación; la cuenta del club puede traer los tipos y precios con los que se abre. */
+    open: (target: BoxOfficeTarget, deviceId: string, tickets: TicketTypeInput[] | null = null) =>
+      target.kind === 'club'
+        ? http<BoxOfficeDto>(`${boxOfficePath(target)}/open`, { method: 'POST', body: { tickets, deviceId } })
+        : http<BoxOfficeDto>(`${boxOfficePath(target)}/open${qs({ deviceId })}`, { method: 'POST', anonymous: true }),
+    entries: (target: BoxOfficeTarget, deviceId: string, operations: BoxOfficeOperationInput[]) =>
+      http<BoxOfficeEntriesResultDto>(`${boxOfficePath(target)}/entries`, {
+        method: 'POST',
+        body: { deviceId, operations },
+        anonymous: target.kind === 'door',
+        silent: true,
+        keepCache: true,
+      }),
+    close: (target: BoxOfficeTarget, deviceId: string) =>
+      http<BoxOfficeDto>(`${boxOfficePath(target)}/close${qs({ deviceId })}`, { method: 'POST', anonymous: target.kind === 'door' }),
+    /** Solo la cuenta del club: tipos de entrada y precios antes de abrirla o con ella abierta. */
+    setTickets: (matchId: string, tickets: TicketTypeInput[]) =>
+      http<BoxOfficeDto>(`${boxOfficePath({ kind: 'club', matchId })}/tickets`, { method: 'PUT', body: { tickets } }),
+    createDoorLink: (matchId: string) => http<BoxOfficeDto>(`${boxOfficePath({ kind: 'club', matchId })}/door-link`, { method: 'POST' }),
+    removeDoorLink: (matchId: string) => http<BoxOfficeDto>(`${boxOfficePath({ kind: 'club', matchId })}/door-link`, { method: 'DELETE' }),
   },
   stats: {
     // Previsor de resultados: público, va sin token.
