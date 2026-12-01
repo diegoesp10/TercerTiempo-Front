@@ -2291,6 +2291,13 @@ export interface MatchVideoDto {
   height: number | null;
   /** Por qué no se pudo comprimir (solo para el club y el cuerpo técnico). */
   processingError: string | null;
+  /**
+   * Cuántas personas distintas lo han visto (sin quien lo subió ni el club del equipo, que no cuentan); null si quien
+   * mira no puede verlo.
+   */
+  views: number | null;
+  /** Quien lo subió y el club del equipo ven quién lo ha visto; los demás, solo cuántos. */
+  canSeeViewers: boolean;
 }
 
 /**
@@ -2591,6 +2598,30 @@ export interface VideoTicketDto {
   videoId: string;
   ticket: string;
   expiresAt: string;
+}
+
+/** Lo que responde el servicio de vídeo al apuntar una visualización: cuántas personas lo han visto ya. */
+export interface VideoViewCountDto {
+  videoId: string;
+  views: number;
+}
+
+/** Una persona que ha visto un vídeo, para quien lo subió y el club del equipo. */
+export interface VideoViewerDto {
+  name: string;
+  kind: AccountType;
+  /** Lo vio con un pase del partido (no es de la plantilla). */
+  viaPass: boolean;
+  firstViewedAt: string;
+  lastViewedAt: string;
+  /** Veces que lo ha visto: volver a verlo cuenta otra vez pasada media hora desde la última. */
+  times: number;
+}
+
+export interface VideoViewersDto {
+  videoId: string;
+  views: number;
+  viewers: VideoViewerDto[];
 }
 
 // --- Pases por partido: lo único que abre lo interno (acta interna y vídeo) a quien no es de la plantilla ---

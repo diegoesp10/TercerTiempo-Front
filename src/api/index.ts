@@ -127,6 +127,8 @@ import type {
   VideoPart,
   VideoTicketDto,
   VideoUploadDto,
+  VideoViewCountDto,
+  VideoViewersDto,
 } from '@/types/api';
 import type {
   AttendanceInput,
@@ -611,6 +613,14 @@ export const api = {
     /** Ticket para descargar el archivo: solo el club, el cuerpo técnico o un pase con descarga. */
     downloadTicket: (videoId: string) => http<VideoTicketDto>(`/media/videos/${videoId}/download-ticket`, { method: 'POST' }),
     remove: (videoId: string) => http<boolean>(`/media/videos/${videoId}`, { method: 'DELETE' }),
+    /**
+     * Apunta que quien mira ha visto el vídeo: lo manda el reproductor tras unos segundos reproduciéndolo, con el ticket con
+     * el que lo abrió. Va por detrás y no vacía la caché de lecturas (solo cambia el contador).
+     */
+    recordView: (ticket: VideoTicketDto) =>
+      http<VideoViewCountDto>(`/media/videos/${ticket.videoId}/views`, { method: 'POST', body: { ticket: ticket.ticket }, silent: true, keepCache: true }),
+    /** Quién ha visto el vídeo: solo quien lo subió y el club del equipo (a los demás, 403). */
+    viewers: (videoId: string) => http<VideoViewersDto>(`/media/videos/${videoId}/views`),
     /** URL que se pasa al reproductor (el ticket sustituye al JWT). */
     streamUrl: (ticket: VideoTicketDto) => `${mediaBaseUrl}/media/videos/${ticket.videoId}/stream?ticket=${encodeURIComponent(ticket.ticket)}`,
     downloadUrl: (ticket: VideoTicketDto) => `${mediaBaseUrl}/media/videos/${ticket.videoId}/download?ticket=${encodeURIComponent(ticket.ticket)}`,

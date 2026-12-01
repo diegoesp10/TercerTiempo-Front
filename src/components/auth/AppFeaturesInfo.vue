@@ -36,6 +36,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
     title: 'Clubes',
     items: [
       'Todo lo de tus plantillas a la vista: agenda, partidos, entrenamientos, convocatorias, actas internas, lesiones y vídeos. Lo lleva tu cuerpo técnico; tú lo consultas.',
+      'Quién ha visto cada vídeo de tus equipos, cuándo y cuántas veces (lo que ve el club no cuenta); los demás que pueden verlo solo ven cuántas personas.',
       'La agenda de todo el club: los entrenamientos y partidos de todos tus equipos en un solo calendario, cada uno con el escudo de su equipo (el filial, con su letra), y lo próximo de todos de un vistazo.',
       'La taquilla de tus partidos en casa, en directo desde el móvil: eliges el de hoy en el calendario de la temporada, inicias la recaudación y apuntas a cada uno que entra con un toque (por tipo de entrada o sin entrada), con las personas y lo recaudado siempre a la vista; si se va la cobertura, no se pierde nada.',
       'Un enlace o un QR para quien cobra en la puerta, sin cuenta: solo ve la taquilla de ese partido, pueden usarlo dos puertas a la vez y se suma todo; vale hasta el día siguiente y lo quitas cuando quieras.',
@@ -77,6 +78,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Del vídeo, solo las acciones que se ven: pases con el balón golpeado, pérdidas y recuperaciones con el balón controlado, y del portero, paradas y saques desde su área (nunca pases ni pérdidas).',
       'En el análisis manda el balón: se le busca también entre fotograma y fotograma, su recorrido sigue a la cámara y la calidad se mide sobre el tiempo en juego; a quien no se le ve el dorsal se le reconoce por su aspecto, solo si en ese mismo partido se comprueba que acierta.',
       'Cada vídeo, con el nombre del partido (los dos equipos y la fecha) en cuanto se sube; lo que ocupa solo lo ve quien lo subió.',
+      'Cuántas personas han visto cada vídeo, con su contador como en las plataformas de vídeo; en los que subes tú, también quién lo ha visto, cuándo y cuántas veces (lo que ves tú no cuenta).',
       'Cada análisis dice con qué versión del analizador (Ojeador) se hizo, también en los datos del equipo que se vuelcan de él.',
       'Cada acción del análisis, a un clic de verla en el vídeo: los pases, las recuperaciones, las pérdidas, los tiros, los goles, las faltas, los córners y los saques de cada jugador y de los dos equipos, en el segundo en que pasaron, de una en una o seguidas.',
       'Estadísticas y comparador, con el dato de cada puesto (paradas, despejes, pases, tiros) y el resumen de cada jugador como si jugase en otro, el partido a partido y tablas ordenables.',

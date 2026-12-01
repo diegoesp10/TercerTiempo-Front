@@ -221,7 +221,11 @@ jugadores en forma del rival). Cuando ya se ha jugado, además:
 - **«Comparador»**: acta interna frente a la oficial, con las discrepancias marcadas y las líneas oficiales sin ficha.
 - **«Vídeo»**: subida por trozos que se reanuda aunque se recargue la página; el servicio de vídeo lo comprime;
   «Analizar el vídeo» lleva a «Del vídeo» y «Generar un pase», a «Pases». La API solo admite análisis donde tiene
-  `Analysis:Enabled` (hoy, Development y FakeDatos).
+  `Analysis:Enabled` (hoy, Development y FakeDatos). Cada vídeo dice cuántas personas distintas lo han visto («N
+  visualizaciones», a todos los que pueden verlo): `VideoPlayer` emite `watched` cuando lleva 10 s de vídeo avanzando
+  reproduciéndose (los saltos no cuentan) y la lista lo apunta con el mismo ticket (`api.videos.recordView`, también desde
+  «Ver en el vídeo»); un fallo ahí no se enseña. Quien lo subió y el club del equipo (`canSeeViewers`) tienen «Quién lo
+  ha visto» (`VideoViewersModal`: persona, primera y última vez y veces, ordenable y en bloques si no cabe).
 - **«Pases»**: quién de fuera ve el acta interna o el vídeo de este partido. **«Árbitros»**: la nota al equipo arbitral.
 
 **Acta sin cerrar por el árbitro**: mientras la federación tiene publicadas las alineaciones pero el árbitro aún no ha
@@ -405,7 +409,8 @@ src/
 │   ├── sheet/        InternalSheetTable (acta interna), OfficialSheetPanel, SheetComparison, SheetReferees,
 │   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal), SheetOpenBadge (acta
 │   │                 sin cerrar por el árbitro)
-│   ├── videos/       MatchVideos (lista, análisis y pases), VideoUploader (por trozos), VideoPlayer (Plyr)
+│   ├── videos/       MatchVideos (lista, análisis, pases y visualizaciones), VideoUploader (por trozos), VideoPlayer
+│   │                 (Plyr; avisa cuando cuenta como visto), VideoViewersModal (quién lo ha visto)
 │   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club, cada uno con
 │   │                 CalendarTeamMark: su escudo y la letra del filial de teamMarks), squadDesks.ts (lo de cada plantilla en las agendas del
 │   │                 técnico y del club), SquadAgendaBoard (la agenda de una sola plantilla: la del jugador y la que

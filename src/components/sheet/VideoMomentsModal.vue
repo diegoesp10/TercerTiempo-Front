@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, ref, shallowRef, watch } from 'vue';
 import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
@@ -14,6 +14,7 @@ import {
   type MomentVideo,
   type VideoMoment,
 } from '@/components/sheet/videoMoments';
+import type { VideoTicketDto } from '@/types/api';
 import { formatVideoClock } from '@/utils/format';
 
 // «Ver en el vídeo»: cada acción que vio el analizador, en el segundo del vídeo en que pasó. Empieza unos segundos antes
@@ -91,6 +92,8 @@ const clock = (moment: VideoMoment) =>
 const VideoPlayer = defineAsyncComponent(() => import('@/components/videos/VideoPlayer.vue'));
 const player = ref<InstanceType<typeof VideoPlayerComponent> | null>(null);
 const src = ref<string | null>(null);
+// Con el ticket con el que se abrió se apunta la visualización cuando se lleva unos segundos viéndolo (como en la lista de vídeos).
+const ticket = shallowRef<VideoTicketDto | null>(null);
 const shownVideo = ref<string | null>(null);
 const startAt = ref(0);
 const loadingVideo = ref(false);
@@ -109,11 +112,12 @@ async function show(moment: VideoMoment) {
   loadingVideo.value = true;
   videoError.value = null;
   try {
-    const ticket = await api.videos.ticket(moment.videoId);
+    const issued = await api.videos.ticket(moment.videoId);
     if (mine !== request) return;
     startAt.value = at;
     shownVideo.value = moment.videoId;
-    src.value = api.videos.streamUrl(ticket);
+    ticket.value = issued;
+    src.value = api.videos.streamUrl(issued);
   } catch (e) {
     if (mine === request) videoError.value = errorMessage(e);
   } finally {
@@ -121,11 +125,17 @@ async function show(moment: VideoMoment) {
   }
 }
 
+// Si no se puede apuntar, el vídeo se sigue viendo igual y no se dice nada.
+function watched() {
+  if (ticket.value) void api.videos.recordView(ticket.value).catch(() => undefined);
+}
+
 watch(
   () => props.open,
   (open) => {
     request++;
     src.value = null;
+    ticket.value = null;
     shownVideo.value = null;
     current.value = null;
     videoError.value = null;
@@ -180,6 +190,7 @@ watch(current, () =>
           :type="shown?.contentType ?? 'video/mp4'"
           :title="shown?.title"
           :start="startAt"
+          @watched="watched"
         />
         <div v-else class="flex aspect-video items-center justify-center rounded-xl bg-black px-4 text-center text-xs font-semibold uppercase tracking-[0.18em] text-white/80">
           {{ loadingVideo ? 'Preparando el vídeo…' : 'Elige una acción de la lista' }}

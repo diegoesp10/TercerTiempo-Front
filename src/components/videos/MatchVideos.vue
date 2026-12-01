@@ -6,8 +6,8 @@ import VideoUploader from '@/components/videos/VideoUploader.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Spinner from '@/components/ui/Spinner.vue';
-import type { MatchVideoDto } from '@/types/api';
-import { formatBytes, formatKickoff, formatMinutes, videoAccessLabels, videoPartLabels } from '@/utils/format';
+import type { MatchVideoDto, VideoTicketDto } from '@/types/api';
+import { formatBytes, formatKickoff, formatMinutes, formatViews, videoAccessLabels, videoPartLabels } from '@/utils/format';
 import { confirmDialog } from '@/composables/useConfirm';
 import TeamName from '@/components/teams/TeamName.vue';
 import { useViewer } from '@/composables/useViewer';
@@ -15,6 +15,8 @@ import { useLivePoll } from '@/composables/useLivePoll';
 
 // El reproductor (Plyr y su CSS) solo se descarga cuando hay un vídeo que ver, no con cada partido.
 const VideoPlayer = defineAsyncComponent(() => import('@/components/videos/VideoPlayer.vue'));
+// La lista de quién lo ha visto, igual: solo se descarga la primera vez que alguien que puede verla la abre.
+const VideoViewersModal = defineAsyncComponent(() => import('@/components/videos/VideoViewersModal.vue'));
 
 const props = defineProps<{
   matchId: string;
@@ -97,6 +99,8 @@ const myVideos = computed(() => videos.value.filter((v) => v.squadId === props.u
 // --- Reproducción y descarga ---
 const playing = ref<string | null>(null);
 const streamUrl = ref<string | null>(null);
+// El ticket con el que se abrió: con él se apunta la visualización (el servicio de vídeo comprueba que es de quien mira).
+const streamTicket = shallowRef<VideoTicketDto | null>(null);
 const busy = ref<string | null>(null);
 const actionError = ref<string | null>(null);
 
@@ -105,6 +109,7 @@ async function play(video: MatchVideoDto) {
   actionError.value = null;
   try {
     const ticket = await api.videos.ticket(video.id);
+    streamTicket.value = ticket;
     streamUrl.value = api.videos.streamUrl(ticket);
     playing.value = video.id;
   } catch (e) {
@@ -117,6 +122,33 @@ async function play(video: MatchVideoDto) {
 function close() {
   playing.value = null;
   streamUrl.value = null;
+  streamTicket.value = null;
+}
+
+function setViews(videoId: string, views: number) {
+  if (videos.value.some((v) => v.id === videoId && v.views !== views)) {
+    videos.value = videos.value.map((v) => (v.id === videoId ? { ...v, views } : v));
+  }
+}
+
+// El reproductor avisa cuando se lleva unos segundos viéndolo: se apunta la visualización y el contador se pone al día al
+// momento. Si no se puede apuntar, el vídeo se sigue viendo igual y no se dice nada.
+async function watched(video: MatchVideoDto) {
+  const ticket = streamTicket.value;
+  if (ticket?.videoId !== video.id) return;
+  try {
+    setViews(video.id, (await api.videos.recordView(ticket)).views);
+  } catch {
+    /* el contador se queda como estaba */
+  }
+}
+
+// --- Quién lo ha visto (quien lo subió y el club del equipo) ---
+const viewersVideo = shallowRef<MatchVideoDto | null>(null);
+const viewersOpen = ref(false);
+function showViewers(video: MatchVideoDto) {
+  viewersVideo.value = video;
+  viewersOpen.value = true;
 }
 
 // La descarga va con su propio ticket (el de reproducción no sirve); el navegador guarda el archivo y puede reanudarlo.
@@ -214,6 +246,8 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
                 <!-- Lo que ocupa solo le importa a quien lo subió: a los demás la API no se lo manda. -->
                 <template v-if="video.sizeBytes != null"><span class="mx-1.5 text-slate-300">·</span>{{ formatBytes(video.sizeBytes) }}<template v-if="video.originalSizeBytes"> (antes {{ formatBytes(video.originalSizeBytes) }})</template></template>
                 <template v-if="video.durationSeconds"><span class="mx-1.5 text-slate-300">·</span>{{ formatMinutes(video.durationSeconds) }}</template>
+                <!-- Cuántas personas distintas lo han visto: para todos los que pueden verlo (quién, solo quien lo subió y el club). -->
+                <template v-if="video.views != null"><span class="mx-1.5 text-slate-300">·</span><span class="whitespace-nowrap"><Icon icon="eye" class="mr-1 h-3 w-3 text-slate-400" />{{ formatViews(video.views) }}</span></template>
               </p>
             </div>
 
@@ -231,6 +265,9 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
               </template>
               <button v-if="video.canDownload" type="button" class="btn-secondary btn-sm py-1.5" title="Descargar el archivo" :disabled="busy === video.id" @click="download(video)">
                 <Icon icon="download" class="mr-1.5 h-3 w-3" />Descargar
+              </button>
+              <button v-if="video.canSeeViewers" type="button" class="btn-secondary btn-sm py-1.5" title="Quién lo ha visto, cuándo y cuántas veces" @click="showViewers(video)">
+                <Icon icon="eye" class="mr-1.5 h-3 w-3" />Quién lo ha visto
               </button>
               <template v-if="video.access === 'Locked' && requestable?.includes(video.squadId)">
                 <button v-if="signedIn" type="button" class="btn-secondary btn-sm py-1.5" @click="emit('request', video.squadId)">
@@ -272,12 +309,20 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
           </div>
 
           <div v-if="playing === video.id && streamUrl" class="border-t border-line p-3">
-            <VideoPlayer :key="streamUrl" :src="streamUrl" :type="video.contentType" :title="video.title" />
+            <VideoPlayer :key="streamUrl" :src="streamUrl" :type="video.contentType" :title="video.title" @watched="watched(video)" />
           </div>
         </li>
       </ul>
 
       <VideoUploader v-if="canUploadHere && uploadSquadId" class="mt-5" :squad-id="uploadSquadId" :match-id="matchId" :existing="myVideos" @uploaded="load()" @share="emit('share', $event)" />
     </template>
+
+    <VideoViewersModal
+      v-if="viewersVideo"
+      :open="viewersOpen"
+      :video="viewersVideo"
+      @counted="(views) => viewersVideo && setViews(viewersVideo.id, views)"
+      @close="viewersOpen = false"
+    />
   </section>
 </template>

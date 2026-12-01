@@ -421,6 +421,10 @@ export const videoStatusLabels: Record<VideoStatus, string> = {
 
 export const formatMinutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
+/** Contador de un vídeo (personas distintas que lo han visto): «Sin visualizaciones», «1 visualización», «12 visualizaciones». */
+export const formatViews = (views: number) =>
+  views === 0 ? 'Sin visualizaciones' : views === 1 ? '1 visualización' : `${formatNumber(views, 0)} visualizaciones`;
+
 /** Momento del vídeo como lo escribe el analizador: «03:26» y, pasada la hora, «1:01:35». */
 export function formatVideoClock(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));

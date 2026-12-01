@@ -6,13 +6,44 @@ import BrandMark from '@/components/layout/BrandMark.vue';
 
 // Visor del partido sobre Plyr: el navegador pide el archivo por rangos (la API responde 206), así que se puede saltar
 // en la línea de tiempo sin descargarlo entero. Mientras el navegador espera datos se muestra el logo animado. Con start
-// (segundos) empieza ahí y en marcha; seek() salta a otro momento sin volver a cargar el vídeo.
+// (segundos) empieza ahí y en marcha; seek() salta a otro momento sin volver a cargar el vídeo. «watched» avisa una vez
+// por vídeo cuando se lleva un rato viéndolo de verdad: es lo que cuenta como visualización.
 const props = defineProps<{ src: string; type: string; title?: string; start?: number | null }>();
+const emit = defineEmits<{ watched: [] }>();
 
 const video = ref<HTMLVideoElement | null>(null);
 const buffering = ref(false);
 const failed = ref(false);
 let player: Plyr | null = null;
+
+// Una visualización no es abrir el vídeo: se suman los segundos de vídeo que avanzan reproduciéndose (los saltos en la
+// línea de tiempo no cuentan) y al llegar a WATCHED_SECONDS se avisa. El servicio de vídeo pide a su vez unos segundos
+// desde que dio el ticket, así que ni a doble velocidad cuenta antes de tiempo.
+const WATCHED_SECONDS = 10;
+let watchedFor = 0;
+let lastTime: number | null = null;
+let notified = false;
+function resetWatched() {
+  watchedFor = 0;
+  lastTime = null;
+  notified = false;
+}
+function trackWatched(element: HTMLVideoElement) {
+  if (notified) return;
+  if (element.paused || element.seeking) {
+    lastTime = null;
+    return;
+  }
+  const now = element.currentTime;
+  // timeupdate llega varias veces por segundo: un paso mayor que unos segundos de vídeo es un salto, no reproducción.
+  const step = lastTime === null ? 0 : now - lastTime;
+  if (step > 0 && step <= 2 * Math.max(1, element.playbackRate)) watchedFor += step;
+  lastTime = now;
+  if (watchedFor >= WATCHED_SECONDS) {
+    notified = true;
+    emit('watched');
+  }
+}
 
 // Hasta que el navegador conoce la duración no se puede saltar: se guarda el último salto pedido y se hace entonces.
 let pendingSeek: number | null = null;
@@ -66,13 +97,15 @@ function attach() {
   element.addEventListener('canplay', () => { buffering.value = false; });
   element.addEventListener('pause', () => { buffering.value = false; });
   element.addEventListener('error', () => { failed.value = true; buffering.value = false; });
+  element.addEventListener('timeupdate', () => trackWatched(element));
+  element.addEventListener('seeking', () => { lastTime = null; });
 }
 
 onMounted(() => {
   attach();
   if (props.start != null) seek(props.start);
 });
-watch(() => props.src, () => { failed.value = false; buffering.value = false; player?.source && (player.source = { type: 'video', title: props.title, sources: [{ src: props.src, type: props.type }] }); });
+watch(() => props.src, () => { failed.value = false; buffering.value = false; resetWatched(); player?.source && (player.source = { type: 'video', title: props.title, sources: [{ src: props.src, type: props.type }] }); });
 onBeforeUnmount(() => { player?.destroy(); player = null; });
 </script>
 
