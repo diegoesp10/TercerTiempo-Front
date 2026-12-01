@@ -204,8 +204,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="relative" data-no-track>
-    <div v-if="modelValue" class="flex items-center gap-2.5 rounded-lg border border-brand-400/60 bg-surface px-3 py-1.5 text-sm">
-      <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-brand-500/10 text-brand-500">
+    <!-- Estrecha (un móvil de 280 a 380 px), sin el icono: el tipo ya lo dice la línea de debajo y el nombre gana sitio. -->
+    <div v-if="modelValue" class="@container flex items-center gap-2.5 rounded-lg border border-brand-400/60 bg-surface px-3 py-1.5 text-sm">
+      <span class="hidden h-7 w-7 shrink-0 place-items-center rounded-md bg-brand-500/10 text-brand-500 @3xs:grid">
         <Icon :icon="recipientKindIcon[modelValue.kind]" class="h-3 w-3" />
       </span>
       <span class="min-w-0 flex-1">

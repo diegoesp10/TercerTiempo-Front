@@ -43,11 +43,19 @@ export const passRequestTone: Record<MatchPassRequestStatus, Tone> = {
   Cancelled: 'slate',
 };
 
-/** Pregunta antes de revocar un pase: si ya está canjeado, quien lo canjeó deja de ver lo que incluye. */
+/**
+ * Pregunta antes de revocar un pase: si ya está canjeado, quien lo canjeó deja de ver lo que incluye; si se mandó a una
+ * cuenta, esa cuenta lo sigue viendo en «Mis pases», pero como retirado.
+ */
 export const confirmRevoke = (pass: MatchPassDto) =>
   confirmDialog({
     title: 'Revocar el pase',
-    message: pass.status === 'Redeemed' ? `${pass.redeemedBy ?? 'Quien lo canjeó'} dejará de ver lo que incluye.` : 'El código dejará de valer.',
+    message:
+      pass.status === 'Redeemed'
+        ? `${pass.redeemedBy ?? 'Quien lo canjeó'} dejará de ver lo que incluye.`
+        : pass.forAccount
+          ? `El código dejará de valer: ${pass.forAccount} lo verá como retirado en «Mis pases».`
+          : 'El código dejará de valer.',
     confirmLabel: 'Revocar',
     danger: true,
   });
