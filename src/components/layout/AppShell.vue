@@ -103,7 +103,7 @@ const isActive = (link: NavLink) =>
 
 const teamLabel = computed(() => {
   if (auth.playerSquad) return auth.playerSquad.teamShortName;
-  if (auth.isClub) return auth.club ? `${auth.club.teams.length} equipos` : null;
+  if (auth.isClub) return auth.club ? (auth.club.teams.length === 1 ? '1 equipo' : `${auth.club.teams.length} equipos`) : null;
   const squads = auth.coachSquads;
   if (squads.length === 1) return squads[0]?.teamShortName ?? null;
   return squads.length > 1 ? `${squads.length} plantillas` : null;
