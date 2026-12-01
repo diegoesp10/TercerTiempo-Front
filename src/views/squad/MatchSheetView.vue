@@ -817,8 +817,8 @@ const suggestMounted = useLazyMount(suggesting);
       </Alert>
       <Alert v-if="canEdit && data.match.officialSheetProvisional" kind="warning" class="mb-3">
         <Icon icon="hourglass-half" class="mr-1.5" />
-        <strong>{{ sheetOpenLabel }}:</strong> la federación ya ha publicado las alineaciones, pero sin los goles, los cambios ni las tarjetas
-        todavía no se puede precargar el acta con ella. La app vuelve a mirarla sola: cuando el árbitro la cierre, al abrir esta página la tabla se
+        <strong>{{ sheetOpenLabel }}:</strong> la federación ya ha publicado las alineaciones, pero sin los goles, los cambios ni las tarjetas,
+        así que todavía no se puede precargar el acta con ella. La app vuelve a mirarla sola: cuando el árbitro la cierre, al abrir esta página la tabla se
         precargará con ella (si ya hay líneas guardadas, con «Completar con el acta oficial»).
       </Alert>
       <Alert v-if="officialUnmatched.length > 0 || playedNotInOfficial.length > 0" kind="warning" class="mb-3">
