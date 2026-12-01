@@ -163,8 +163,11 @@ async function logoutAdmin() {
     <!-- z-45: la cabecera y sus desplegables (avisos, temporada, cuenta) quedan por encima de todo lo de la página y del aviso de
          cookies (z-40); solo los modales (z-50) la tapan. -->
     <header ref="header" class="sticky top-0 z-45 border-b border-line bg-surface/95">
-      <!-- La fila se mide (useFit) y sus marcas data-* dicen qué se ve; nada de ella encoge (todo shrink-0). -->
-      <div ref="headerRow" class="group/hdr mx-auto flex h-16 w-full max-w-page items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
+      <!-- La fila se mide (useFit) y sus marcas data-* dicen qué se ve; nada de ella encoge (todo shrink-0). Ocupa todo el
+           ancho, sin el marco de la página (max-w-page): en una pantalla ancha la marca queda a la izquierda del todo, la
+           cuenta y «Salir» a la derecha del todo, y el sitio que sobra es para el menú, el nombre de la marca y el
+           buscador, que así no se pliegan. -->
+      <div ref="headerRow" class="group/hdr flex h-16 w-full items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
         <RouterLink to="/" class="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="Tercer Tiempo: inicio">
           <BrandMark :size="34" />
           <span class="whitespace-nowrap font-display text-xl font-bold uppercase tracking-wide text-slate-900 group-data-[nobrand]/hdr:hidden sm:text-2xl">Tercer <span class="text-brand-500">Tiempo</span></span>
