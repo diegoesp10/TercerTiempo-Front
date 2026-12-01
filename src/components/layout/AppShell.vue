@@ -166,14 +166,17 @@ async function logoutAdmin() {
       <!-- La fila se mide (useFit) y sus marcas data-* dicen qué se ve; nada de ella encoge (todo shrink-0). Ocupa todo el
            ancho, sin el marco de la página (max-w-page): en una pantalla ancha la marca queda a la izquierda del todo, la
            cuenta y «Salir» a la derecha del todo, y el sitio que sobra es para el menú, el nombre de la marca y el
-           buscador, que así no se pliegan. -->
-      <div ref="headerRow" class="group/hdr flex h-16 w-full items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
-        <RouterLink to="/" class="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="Tercer Tiempo: inicio">
+           buscador, que así no se pliegan. Es una rejilla de tres columnas (1fr / auto / 1fr) para que el menú quede
+           centrado en la pantalla y no en el hueco entre los lados, que no miden lo mismo. Si el lado más ancho no cabe en
+           su mitad, el menú se aparta del centro lo justo; si ni así cabe, useFit pasa al paso siguiente. Cada pieza
+           tiene su columna fija: con la hamburguesa, el menú no está y la cuenta sigue a la derecha. -->
+      <div ref="headerRow" class="group/hdr grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-4 data-[burger]:gap-x-3 sm:px-6 lg:px-10">
+        <RouterLink to="/" class="col-start-1 flex shrink-0 items-center gap-2 justify-self-start sm:gap-3" aria-label="Tercer Tiempo: inicio">
           <BrandMark :size="34" />
           <span class="whitespace-nowrap font-display text-xl font-bold uppercase tracking-wide text-slate-900 group-data-[nobrand]/hdr:hidden sm:text-2xl">Tercer <span class="text-brand-500">Tiempo</span></span>
         </RouterLink>
 
-        <nav class="flex shrink-0 items-center gap-1 group-data-[burger]/hdr:hidden" aria-label="Principal">
+        <nav class="col-start-2 flex shrink-0 items-center gap-1 justify-self-center group-data-[burger]/hdr:hidden" aria-label="Principal">
           <RouterLink
             v-for="link in links"
             :key="link.to"
@@ -186,7 +189,7 @@ async function logoutAdmin() {
           </RouterLink>
         </nav>
 
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="col-start-3 flex shrink-0 items-center gap-2 justify-self-end">
           <div v-if="canSearch" class="w-60 shrink-0 group-data-[narrow]/hdr:w-44 group-data-[compact]/hdr:hidden">
             <SearchTrigger />
           </div>

@@ -57,8 +57,10 @@ Tipografía: **Archivo** (variable) para todo; titulares y etiquetas la estrecha
 usan números tabulares (`font-figures`). La letra más pequeña es `text-2xs` (11 px). Hay tres anchos de página:
 `max-w-narrow` (formularios y listas de una columna), `max-w-medium` (páginas de dos columnas, como el buscador o el
 pago) y `max-w-page` (el marco de todo lo demás: en una pantalla de 2560 px el contenido no pasa de 1536 px). La
-cabecera no lleva marco y ocupa todo el ancho: en una pantalla ancha la marca va a la izquierda del todo, la cuenta y
-«Salir» a la derecha del todo, y el sitio de sobra es para el menú, el nombre de la marca y el buscador.
+cabecera no lleva marco y ocupa todo el ancho. En una pantalla ancha la marca va a la izquierda del todo, la cuenta y
+«Salir» a la derecha del todo, y el menú, centrado en la pantalla. Para eso es una rejilla 1fr / auto / 1fr: si el lado
+más ancho no cabe en su mitad, el menú se aparta del centro lo justo. El sitio de sobra es para el menú, el nombre de la
+marca y el buscador.
 
 La regla es que nada se desborde ni se corte con «…», de 280 a 2560 px de ancho: la cabecera (`AppShell`) mide lo que
 cabe con `useFit` y pasa de buscador ancho a lupa y de menú a hamburguesa; las pestañas son `ResponsiveTabs` (se pliegan
