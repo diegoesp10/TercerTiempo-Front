@@ -7,6 +7,7 @@ import type {
   MatchPassRequestStatus,
   MatchPassStatus,
   MyPendingPassDto,
+  PassPreviewDto,
   PassRecipientKind,
   PassTransactionKind,
   PayoutAccountDto,
@@ -27,6 +28,18 @@ export const recipientKindIcon: Record<PassRecipientKind, string> = {
 /** De dónde viene un pase por canjear: «De tu solicitud» o quién se lo mandó (el técnico, con su club, o el club). */
 export const pendingPassOrigin = (pass: MyPendingPassDto) =>
   pass.fromRequest ? 'De tu solicitud' : `Te lo mandó ${pass.sentByCoach ? `${pass.sentByCoach} (${pass.clubName})` : pass.clubName}`;
+
+// Sin tildes, mayúsculas, puntos ni espacios: «C.D. Vallobín» y «CD Vallobín» son el mismo nombre.
+const bareName = (name: string) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/**
+ * Quién da un pase, en la página de canje: el técnico que se lo mandó a esta cuenta, con su club (como en «Por canjear»);
+ * si no, el club y, solo si se llama distinto, el equipo: «CD Vallobín (CD Vallobín B)», nunca «CD Vallobín (CD Vallobín)».
+ */
+export function passGiver(pass: PassPreviewDto) {
+  if (pass.sentByCoach) return `${pass.sentByCoach} (${pass.clubName})`;
+  return bareName(pass.teamName) === bareName(pass.clubName) ? pass.clubName : `${pass.clubName} (${pass.teamName})`;
+}
 
 /** Estado de un pase: sin canjear en azul, canjeado en verde; caducado o revocado, en gris (ya no abre nada nuevo). */
 export const passStatusTone: Record<MatchPassStatus, Tone> = {

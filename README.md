@@ -280,8 +280,9 @@ clasificación con las plazas reales de ascenso y descenso y el previsor de resu
 cuerpo técnico de las actas y dorsales usados); la página de cada partido, con el acta oficial, el equipo arbitral y las
 notas que le ponen los equipos; *Árbitros*, por categoría y función; *Licencias* y los textos legales. Con cualquier
 cuenta, además: el buscador, la ficha de cada jugador con sus actas oficiales y el perfil de cada técnico. Lo interno de
-otra plantilla solo se ve con un pase de su club (`/pase/CÓDIGO`), que se le puede pedir desde el partido si su
-plantilla está «Abierta a solicitudes». *Mis pases* (`/mis-pases`, cada pestaña con `?tab=`) lo reúne todo:
+otra plantilla solo se ve con un pase de su club (`/pase/CÓDIGO`, que dice quién lo da: el club o, a la cuenta a la que
+se lo mandó, el técnico con su club, con `passGiver`), que se le puede pedir desde el partido si su plantilla está
+«Abierta a solicitudes». *Mis pases* (`/mis-pases`, cada pestaña con `?tab=`) lo reúne todo:
 «Canjeados», «Por canjear» (los pases de sus solicitudes aprobadas y los que le han mandado, con quién se lo mandó),
 «Solicitudes» y, el cuerpo técnico, «Generados» (los que ha dado, si se han canjeado, quién y cuándo) y «Generar un
 pase» (`PassGenerator`: elige plantilla y partido y debajo sale el mismo `MatchPassesPanel` de la pestaña «Pases» del

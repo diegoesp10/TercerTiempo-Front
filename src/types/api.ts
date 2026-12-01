@@ -2681,6 +2681,8 @@ export interface PassPreviewDto {
   forSomeoneElse: boolean;
   /** El club que lo da tiene activa su cuenta de cobro; sin ella, un pase con precio no se puede canjear todavía. */
   clubCanCharge: boolean;
+  /** Técnico que se lo mandó a esta cuenta; null si lo mandó el club, salió de una solicitud o el pase no es para ella. */
+  sentByCoach: string | null;
 }
 
 export interface MyPassDto {

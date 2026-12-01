@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
+import { passGiver } from '@/components/passes/passes';
 import { confirmDialog } from '@/composables/useConfirm';
 import type { PassPreviewDto } from '@/types/api';
 import { formatKickoff, passContents, passPrice, passStatusLabels } from '@/utils/format';
@@ -108,7 +109,7 @@ async function redeem() {
 
       <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt class="text-slate-500">Lo da</dt>
-        <dd class="text-slate-900">{{ preview.clubName }} ({{ preview.teamName }})</dd>
+        <dd class="text-slate-900">{{ passGiver(preview) }}</dd>
         <dt class="text-slate-500">Incluye</dt>
         <dd class="text-slate-900">{{ passContents(preview.includesSheet, preview.includesVideo, preview.allowsDownload) }}</dd>
         <dt class="text-slate-500">Precio</dt>
