@@ -160,7 +160,8 @@ formulario como el de Stripe con sus tarjetas de prueba (no se cobra nada); con 
 de cobro del club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`): asistentes y entradas de
 sus partidos, con exportación a CSV (pide la licencia del club vigente). En *Agenda* (`/club/agenda`): los
 entrenamientos y partidos de todas sus plantillas en un solo calendario, cada uno con la etiqueta de su equipo («CAU»,
-«CAU B»), filtro por equipo y «Lo próximo»; cada cosa se abre en la agenda de su plantilla o en su convocatoria (también
+«CAU B»), filtro por equipo y «Lo próximo»; en el mes salen todos los de cada día (la fila crece, sin «+N más»), y a
+la misma hora, en el orden de «Lo próximo»; cada cosa se abre en la agenda de su plantilla o en su convocatoria (también
 pide la licencia del club vigente). En la ficha de cada equipo suyo corrige la
 plantilla publicada (`ClubRosterEditor`) y apunta las medidas del terreno de juego (`TeamPitchEditor`, que usa el
 analizador de vídeo); el escudo se cambia en *Ajustes*.

@@ -36,7 +36,8 @@ import { formatDurationMinutes, formatTime, toDateKey } from '@/utils/format';
  * su resultado (verde si se ganó, amarillo si se empató y rojo si se perdió) con la letra y el marcador.
  *
  * En la agenda del club junta las plantillas de varios equipos: cada evento trae su equipo (`team`), que decide el rival
- * y el resultado y sale delante con su etiqueta («CAU», «CAU B»: el primer equipo y el filial comparten escudo).
+ * y el resultado y sale delante con su etiqueta («CAU», «CAU B»: el primer equipo y el filial comparten escudo). Ahí el
+ * mes enseña todos los eventos de cada día, con las filas tan altas como el día más cargado.
  */
 const props = withDefaults(
   defineProps<{
@@ -125,12 +126,25 @@ function plainTitle(item: AgendaCalendarItem) {
   return `${team}${item.training!.title} · ${item.training!.kindLabel} · ${formatTime(item.startsAt)}${state}`;
 }
 
+// `order`: el de la agenda que llega (por hora, tipo y equipo), para que a la misma hora salgan como en «Lo próximo».
 const events = computed<EventInput[]>(() =>
-  props.items.map((item) => {
+  props.items.map((item, order) => {
     const start = new Date(item.startsAt);
-    return { id: itemKey(item), title: plainTitle(item), start, end: new Date(start.getTime() + minutesOf(item) * 60_000), extendedProps: { item } };
+    return { id: itemKey(item), title: plainTitle(item), start, end: new Date(start.getTime() + minutesOf(item) * 60_000), extendedProps: { item, order } };
   }),
 );
+
+// La agenda del club (eventos con su equipo) junta varios partidos el mismo día: en el mes se ven todos y la fila crece
+// lo que haga falta, en vez de esconderlos tras «+N más».
+const severalTeams = computed(() => props.items.some((item) => item.team));
+const mostInADay = computed(() => {
+  const perDay = new Map<string, number>();
+  for (const item of props.items) {
+    const day = toDateKey(new Date(item.startsAt));
+    perDay.set(day, (perDay.get(day) ?? 0) + 1);
+  }
+  return Math.max(0, ...perDay.values());
+});
 
 // Horas de las vistas por horas: de 9 a 22 como poco, ampliadas si algo empieza antes o acaba después.
 const hours = computed(() => {
@@ -153,6 +167,13 @@ const HEADER_PX = 60;
 // (un partido y un entrenamiento); si hay más, «+N más».
 const MONTH_ROW_PX = 90;
 const MONTH_HEADER_PX = 36;
+// Lo que ocupa en el mes el número del día, cada pastilla (la del partido, con el escudo del rival) y el margen de abajo.
+const MONTH_DAY_TOP_PX = 32;
+const MONTH_EVENT_PX = 32;
+const MONTH_ROW_END_PX = 8;
+const monthRowPx = computed(() =>
+  severalTeams.value ? Math.max(MONTH_ROW_PX, MONTH_DAY_TOP_PX + mostInADay.value * MONTH_EVENT_PX + MONTH_ROW_END_PX) : MONTH_ROW_PX,
+);
 
 // En la lista, la columna del día es la cuarta parte de la fila: en un calendario estrecho no caben «miércoles» ni
 // «septiembre», que se montan sobre lo de al lado, así que ahí el día y la fecha van cortos («mié» y «23 sept»).
@@ -196,7 +217,7 @@ const options = computed<CalendarOptions>(() => ({
   firstDay: 1,
   height: 'auto',
   views: {
-    dayGridMonth: { height: undefined, contentHeight: 6 * MONTH_ROW_PX + MONTH_HEADER_PX, expandRows: true, dayMaxEvents: true },
+    dayGridMonth: { height: undefined, contentHeight: 6 * monthRowPx.value + MONTH_HEADER_PX, expandRows: true, dayMaxEvents: !severalTeams.value },
     timeGrid: { height: undefined, contentHeight: hours.value.slots * SLOT_PX + HEADER_PX, expandRows: true },
     timeGridWeek: { titleFormat: { day: 'numeric', month: 'long', year: 'numeric' } },
   },
@@ -206,6 +227,7 @@ const options = computed<CalendarOptions>(() => ({
   navLinkDayClick: 'timeGridDay',
   dayMaxEvents: 3,
   eventDisplay: 'block',
+  eventOrder: 'start,order',
   eventColor: 'transparent',
   slotDuration: '00:30:00',
   slotMinTime: hours.value.min,
