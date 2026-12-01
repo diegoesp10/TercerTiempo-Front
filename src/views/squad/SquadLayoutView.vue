@@ -10,6 +10,7 @@ import Spinner from '@/components/ui/Spinner.vue';
 import type { TabItem } from '@/components/ui/tabs';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import { squadKey } from '@/composables/useSquad';
+import { useViewer } from '@/composables/useViewer';
 import { useAuthStore } from '@/stores/auth';
 import type { SquadDetailDto } from '@/types/api';
 import { levelLabel, staffRoleLabels, visibilityLabels } from '@/utils/format';
@@ -60,8 +61,10 @@ provide(squadKey, { squadId: toRef(props, 'squadId'), detail, reload });
 
 const summary = computed(() => detail.value?.summary ?? null);
 const isMyPlayerSquad = computed(() => auth.playerSquad?.squadId === props.squadId);
+const { isAdmin } = useViewer();
 
-// La agenda (entrenamientos y partidos) ya no es una pestaña: está en la agenda de cada cuenta, en la cabecera.
+// La agenda (entrenamientos y partidos) ya no es una pestaña: está en la agenda de cada cuenta, en la cabecera. El
+// administrador, que no tiene agenda propia, la abre en su página con el botón «Agenda» de la cabecera de la plantilla.
 const tabs = computed<TabItem[]>(() =>
   [
     { name: 'squad', label: 'Plantilla' },
@@ -109,6 +112,14 @@ const activeTab = computed(() => String(route.name ?? ''));
         <Badge v-else-if="auth.isClub && detail?.canSupervise" tone="blue" title="El club consulta todo lo de la plantilla; la lleva su cuerpo técnico">Tu club · consulta</Badge>
         <Badge v-else-if="isMyPlayerSquad" tone="green">Tu plantilla</Badge>
         <span class="text-xs text-slate-500">{{ summary.playersCount }} jugadores · {{ summary.staffCount }} en el staff</span>
+        <RouterLink
+          v-if="isAdmin"
+          :to="{ name: 'squad-trainings', params: { squadId } }"
+          class="btn-secondary btn-sm"
+          title="Los entrenamientos y partidos de la plantilla en un calendario, en solo lectura"
+        >
+          <Icon icon="calendar-check" class="mr-1.5 h-3.5 w-3.5" />Agenda
+        </RouterLink>
       </div>
     </div>
 

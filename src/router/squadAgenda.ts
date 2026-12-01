@@ -6,7 +6,8 @@ import { useAuthStore } from '@/stores/auth';
  * cuenta tiene una sola agenda, la de la cabecera, y la de cada plantilla está dentro con esa plantilla elegida
  * (`?plantilla=`): el técnico de su cuerpo técnico, en su Agenda; el club, en la agenda de todos sus equipos. El jugador
  * tiene la de su plantilla, sin elegir nada. Con `sessionId`, ese entrenamiento abierto (`?sesion=`). null si quien mira
- * no tiene la agenda de esa plantilla en ningún sitio.
+ * no tiene la agenda de esa plantilla en la de su cuenta: el administrador, sin cuenta, la consulta en la dirección de la
+ * antigua pestaña (ver el router); cualquier otro no la ve.
  */
 export function squadAgendaLocation(squadId: string, sessionId?: string | null): RouteLocationNamedRaw | null {
   const auth = useAuthStore();

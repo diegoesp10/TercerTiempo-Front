@@ -292,7 +292,10 @@ cuenta de técnico, a su pestaña; `/agenda` y `/mi-agenda` llevan a la agenda d
 club o la del jugador). La antigua pestaña de la plantilla (`/plantillas/:squadId/agenda`, también
 `/entrenamientos`, con o sin `?sesion=`), a la que siguen llevando los avisos de la API, lleva al técnico de esa
 plantilla a su Agenda con ella elegida, al club a la suya y al jugador de esa plantilla a la suya (`router/squadAgenda.ts`,
-que usa también `SquadAccessCard`); a cualquier otro, a la plantilla. Además, el técnico ve la previa en la página de cualquier partido que no sea de su
+que usa también `SquadAccessCard`); a cualquier otro, a la plantilla. El administrador, que no tiene agenda propia, la
+consulta en esa misma dirección (`SquadAgendaView` con `SquadAgendaBoard`, en solo lectura: calendario, «Lo próximo»,
+cada entrenamiento con sus ejercicios, la convocatoria de cada partido y la biblioteca), a la que lleva el botón
+«Agenda» de la cabecera de la plantilla, que solo ve él. Además, el técnico ve la previa en la página de cualquier partido que no sea de su
 equipo. Sin una licencia que le cubra, cada herramienta dice lo que falta y dónde contratarla (`OwnToolsLocked`); lo
 guardado se conserva.
 
@@ -403,7 +406,8 @@ src/
 │   ├── videos/       MatchVideos (lista, análisis y pases), VideoUploader (por trozos), VideoPlayer (Plyr)
 │   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club, cada uno con
 │   │                 CalendarTeamMark: su escudo y la letra del filial de teamMarks), squadDesks.ts (lo de cada plantilla en las agendas del
-│   │                 técnico y del club), SquadAgendaBoard (la agenda de una sola plantilla, la del jugador),
+│   │                 técnico y del club), SquadAgendaBoard (la agenda de una sola plantilla: la del jugador y la que
+│   │                 consulta el administrador),
 │   │                 sesiones, ejercicios y biblioteca, jugadores a prueba,
 │   │                 MatchCallUpPanel (convocatoria) y attendance/ (asistencia en cuatro vistas)
 │   ├── squads/       SquadAccessCard, lesiones (InjuryPanel, InjuryFormModal, InjuryDocuments), DisciplineBadge,
@@ -439,7 +443,8 @@ src/
     ├── player/   PlayerDashboardView, MyCallUpsView, PlayerAgendaView (/mi-agenda), MyProfileView
     ├── squad/    SquadLayoutView (cabecera y pestañas) con SquadPlayersView, SquadMatchesView, SquadStatsView,
     │             SquadCompareView, SquadPlayerProfileView y MatchSheetView (el partido); las antiguas direcciones de
-    │             la convocatoria y de la agenda redirigen (a su pestaña y a la agenda de cada cuenta)
+    │             la convocatoria y de la agenda redirigen (a su pestaña y a la agenda de cada cuenta), salvo la de
+    │             la agenda para el administrador: SquadAgendaView, la agenda de la plantilla en solo lectura
     ├── personal/ AgendaLayoutView (/agenda) con AgendaView, MyLibraryView y FollowsView; FollowsView (/seguimiento)
     ├── passes/   PassRedeemView (/pase), MyPassesView (/mis-pases)
     ├── referees/ RefereesView, RefereeView

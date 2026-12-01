@@ -21,7 +21,8 @@ const TrainingSessionModal = defineAsyncComponent(() => import('@/components/tra
 const ExerciseLibraryModal = defineAsyncComponent(() => import('@/components/trainings/ExerciseLibraryModal.vue'));
 
 /**
- * La agenda de una sola plantilla para quien la consulta sin prepararla: el jugador, en la suya. Es lo que tenía la
+ * La agenda de una sola plantilla para quien la consulta sin prepararla: el jugador, en la suya, y el administrador, en
+ * la página a la que lleva el botón «Agenda» de la cabecera de la plantilla. Es lo que tenía la
  * antigua pestaña «Agenda» de la plantilla: el calendario con sus entrenamientos y partidos, «Lo próximo» al lado, el
  * entrenamiento abierto aquí mismo (sus ejercicios y, el jugador, el aviso de que falta; también con `?sesion=`, como
  * llegan los avisos), el partido en su convocatoria y la biblioteca de ejercicios de la plantilla, en solo lectura. Para

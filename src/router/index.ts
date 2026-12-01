@@ -108,17 +108,21 @@ const router = createRouter({
     },
     // La agenda de la plantilla ya no es una pestaña suya: está en la agenda de cada cuenta (01-12-2026). Su dirección (y
     // la de antes, «entrenamientos») sigue valiendo para los avisos ya enviados y lleva a la agenda de quien entra, con
-    // esa plantilla elegida y, con `?sesion=`, ese entrenamiento abierto; quien no la tiene, a la plantilla.
+    // esa plantilla elegida y, con `?sesion=`, ese entrenamiento abierto. El administrador, que no tiene agenda propia, la
+    // consulta aquí (el botón «Agenda» de la cabecera de la plantilla); cualquier otro, a la plantilla.
     {
       path: '/plantillas/:squadId/agenda',
       alias: '/plantillas/:squadId/entrenamientos',
       name: 'squad-trainings',
-      component: { render: () => null },
+      component: () => import('@/views/squad/SquadAgendaView.vue'),
+      props: true,
       meta: { internal: true },
       beforeEnter: (to) => {
         const squadId = String(to.params.squadId);
         const target = squadAgendaLocation(squadId, typeof to.query.sesion === 'string' ? to.query.sesion : null);
-        return { ...(target ?? { name: 'squad', params: { squadId } }), replace: true };
+        if (target) return { ...target, replace: true };
+        if (useAdminSessionStore().isActive && !useAuthStore().isAuthenticated) return true;
+        return { name: 'squad', params: { squadId }, replace: true };
       },
     },
     {
