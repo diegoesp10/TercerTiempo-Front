@@ -122,7 +122,7 @@ async function redeem() {
         <RouterLink v-if="preview.mine" :to="{ name: 'match', params: { matchId: preview.match.id }, query: { vista: 'visitante' } }" class="btn-primary">Ir al partido</RouterLink>
         <Alert v-else-if="preview.status === 'Redeemed'" kind="warning">Este pase ya lo ha canjeado otra cuenta. Cada código vale una sola vez.</Alert>
         <Alert v-else-if="preview.forSomeoneElse" kind="warning">Este pase es para otra cuenta: solo puede canjearlo la que lo pidió o a la que se lo mandaron.</Alert>
-        <Alert v-else-if="preview.status === 'Revoked'" kind="warning">El club ha revocado este pase.</Alert>
+        <Alert v-else-if="preview.status === 'Revoked'" kind="warning">Este pase se ha revocado: el código ya no vale.</Alert>
         <Alert v-else-if="preview.status === 'Expired'" kind="warning">Este pase caducó sin canjearse. Pídele al club uno nuevo.</Alert>
         <Alert v-else-if="preview.priceCents > 0 && !preview.clubCanCharge" kind="warning">
           El club no puede cobrar pases ahora mismo porque su cuenta de cobro no está activa, así que este pase aún no se puede
