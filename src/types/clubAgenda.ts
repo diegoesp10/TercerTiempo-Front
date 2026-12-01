@@ -29,6 +29,7 @@ export interface AgendaTeamRef {
   teamId: string;
   squadId: string;
   name: string;
+  /** Etiqueta corta que lo distingue de los demás equipos del calendario («CAU», «CAU B»). */
   shortName: string;
   crestUrl: string | null;
 }

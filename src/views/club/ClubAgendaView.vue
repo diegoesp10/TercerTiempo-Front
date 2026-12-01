@@ -10,7 +10,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useAuthStore } from '@/stores/auth';
 import type { MatchDto, TrainingSummaryDto } from '@/types/api';
-import type { AgendaCalendarItem, AgendaTeamRef, ClubAgendaDto } from '@/types/clubAgenda';
+import type { AgendaCalendarItem, AgendaTeamRef, ClubAgendaDto, ClubAgendaTeamDto } from '@/types/clubAgenda';
 import { toDateKey } from '@/utils/format';
 
 // El calendario (FullCalendar) va en su propio trozo, como en la agenda de la plantilla.
@@ -85,15 +85,30 @@ const teamOptions = computed(() => [
   { value: '', label: 'Todos', title: 'Los eventos de todos los equipos del club' },
   ...teams.value
     .filter((t) => t.squadId)
-    .map((t) => ({ value: t.teamId, label: t.teamShortName || t.teamName, title: t.teamName })),
+    .map((t) => ({ value: t.teamId, label: t.teamName })),
 ]);
+
+// Etiqueta de cada equipo en el calendario: el primer equipo y sus filiales suelen compartir abreviatura y escudo, así
+// que a la abreviatura repetida se le añade la letra del filial («CAU» y «CAU B»); si ni así se distinguen, el nombre.
+const FILIAL_SUFFIX = /[‘'"«]\s*([\p{L}\d]{1,3})\s*[’'"»]\s*$|\s([B-Z])$/u;
+const tags = computed(() => {
+  const list = teams.value;
+  const base = (t: ClubAgendaTeamDto) => t.teamShortName || t.teamName;
+  const repeated = (value: string, of: (t: ClubAgendaTeamDto) => string) => list.filter((t) => of(t) === value).length > 1;
+  const withSuffix = (t: ClubAgendaTeamDto) => {
+    if (!repeated(base(t), base)) return base(t);
+    const match = FILIAL_SUFFIX.exec(t.teamName);
+    return match ? `${base(t)} ${match[1] ?? match[2]}` : base(t);
+  };
+  return new Map(list.map((t) => [t.teamId, repeated(withSuffix(t), withSuffix) ? t.teamName : withSuffix(t)]));
+});
 
 function toItems(agenda: ClubAgendaDto | null): AgendaCalendarItem[] {
   if (!agenda) return [];
   const refs = new Map<string, AgendaTeamRef>(
     agenda.teams
       .filter((t) => t.squadId)
-      .map((t) => [t.teamId, { teamId: t.teamId, squadId: t.squadId!, name: t.teamName, shortName: t.teamShortName, crestUrl: t.crestUrl }]),
+      .map((t) => [t.teamId, { teamId: t.teamId, squadId: t.squadId!, name: t.teamName, shortName: tags.value.get(t.teamId) ?? t.teamShortName, crestUrl: t.crestUrl }]),
   );
   return agenda.items
     .filter((i) => !teamFilter.value || i.teamId === teamFilter.value)
@@ -151,7 +166,7 @@ function openMatch(match: MatchDto, item: AgendaCalendarItem) {
         <div class="grid gap-6 xl:grid-cols-[1fr_20rem]">
           <div class="min-w-0" :class="calendarLoading ? 'is-refreshing' : ''">
             <TrainingCalendar :items="calendarItems" @select="openTraining" @match="openMatch" @range="onRange" />
-            <p class="mt-1 text-xs text-slate-500">Cada evento lleva el escudo de su equipo. Pulsa un entrenamiento para ver sus ejercicios y la asistencia en la agenda de su plantilla, o un partido para ver su convocatoria.</p>
+            <p class="mt-1 text-xs text-slate-500">Cada evento lleva la etiqueta de su equipo. Pulsa un entrenamiento para ver sus ejercicios y la asistencia en la agenda de su plantilla, o un partido para ver su convocatoria.</p>
           </div>
 
           <aside class="min-w-0">

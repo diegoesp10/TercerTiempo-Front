@@ -17,14 +17,13 @@ import Badge from '@/components/ui/Badge.vue';
 import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import { sheetOpenHint, sheetOpenLabel, sheetOpenShortLabel } from '@/components/sheet/sheetOpen';
 import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
-import TeamCrest from '@/components/teams/TeamCrest.vue';
 import TeamName from '@/components/teams/TeamName.vue';
 import { callUpClosed, callUpDueLabel } from '@/components/trainings/callUpState';
 import { trainingKindStyle } from '@/components/trainings/trainingKinds';
 import { unavailableOf, unavailableSummary } from '@/components/trainings/unavailable';
 import type { MatchDto, TrainingSummaryDto } from '@/types/api';
 import type { AgendaCalendarItem } from '@/types/clubAgenda';
-import { crestFor, opponentOf } from '@/utils/crests';
+import { opponentOf } from '@/utils/crests';
 import { formatDurationMinutes, formatTime, toDateKey } from '@/utils/format';
 
 /**
@@ -37,7 +36,7 @@ import { formatDurationMinutes, formatTime, toDateKey } from '@/utils/format';
  * su resultado (verde si se ganó, amarillo si se empató y rojo si se perdió) con la letra y el marcador.
  *
  * En la agenda del club junta las plantillas de varios equipos: cada evento trae su equipo (`team`), que decide el rival
- * y el resultado y sale con su escudo delante.
+ * y el resultado y sale delante con su etiqueta («CAU», «CAU B»: el primer equipo y el filial comparten escudo).
  */
 const props = withDefaults(
   defineProps<{
@@ -235,6 +234,8 @@ function chipClass(item: AgendaCalendarItem) {
 }
 
 const legendResults = ['win', 'draw', 'loss'] as const;
+// Etiqueta del equipo del evento (agenda del club), legible sobre cualquier relleno.
+const teamTagClass = 'shrink-0 rounded bg-surface px-1 text-2xs font-bold leading-4 text-slate-700 ring-1 ring-line';
 const isSelected = (item: AgendaCalendarItem) => item.kind === 'Training' && item.training!.id === props.selectedId;
 const itemOf = (arg: { event: { extendedProps: Record<string, unknown> } }) => arg.event.extendedProps.item as AgendaCalendarItem;
 const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.startsAt).getTime() + minutesOf(item) * 60_000).toISOString());
@@ -298,7 +299,7 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
             :title="arg.event.title"
           >
             <span class="flex min-w-0 items-center gap-1 tabular-nums">
-              <TeamCrest v-if="itemOf(arg).team" :src="crestFor(itemOf(arg).team!.crestUrl, itemOf(arg).team!.teamId)" :name="itemOf(arg).team!.name" :short-name="itemOf(arg).team!.shortName" size="xs" />
+              <span v-if="itemOf(arg).team" :class="teamTagClass" :title="itemOf(arg).team!.name">{{ itemOf(arg).team!.shortName }}</span>
               <Icon v-if="result(itemOf(arg))" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
               <Icon v-else-if="itemOf(arg).done" icon="check" class="h-2.5 w-2.5 shrink-0" aria-label="Realizado" />
               <Icon v-else-if="itemOf(arg).kind === 'Match'" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
@@ -342,7 +343,7 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
             :class="[chipClass(itemOf(arg)), isSelected(itemOf(arg)) ? 'ring-2 ring-brand-400' : '', arg.isNarrow ? 'justify-center px-0 text-2xs' : 'px-1 text-xs']"
             :title="arg.event.title"
           >
-            <TeamCrest v-if="itemOf(arg).team && !arg.isNarrow" :src="crestFor(itemOf(arg).team!.crestUrl, itemOf(arg).team!.teamId)" :name="itemOf(arg).team!.name" :short-name="itemOf(arg).team!.shortName" size="xs" />
+            <span v-if="itemOf(arg).team && !arg.isNarrow" :class="teamTagClass" :title="itemOf(arg).team!.name">{{ itemOf(arg).team!.shortName }}</span>
             <!-- Partido jugado: sin hora (ya no importa) para que quepan el rival y el resultado -->
             <template v-if="result(itemOf(arg))">
               <MatchResultPill v-if="arg.isNarrow" size="xs" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
