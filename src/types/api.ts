@@ -495,7 +495,8 @@ export interface PendingRefereeRatingDto {
  * cuerpo técnico y al club): la crónica de un partido cuenta que un jugador se lesionó, para registrarlo o descartarlo.
  * CallUpDue (al cuerpo técnico y al club): el día antes del partido, su convocatoria sigue sin enviar; se resuelve al
  * enviarla o al empezar el partido. PassRequestAnswered (a quien pidió un pase, tenga club o no): el club ha aceptado o
- * rechazado su solicitud.
+ * rechazado su solicitud. PassReceived (a la cuenta a la que un club o un técnico manda un pase sin que lo pidiera): le
+ * espera en «Mis pases», en «Por canjear»; se resuelve al canjearlo o si se lo retiran.
  */
 export type AlertKind =
   | 'LicenseExpiring'
@@ -508,7 +509,8 @@ export type AlertKind =
   | 'LeagueSuspension'
   | 'InjuryProposal'
   | 'CallUpDue'
-  | 'PassRequestAnswered';
+  | 'PassRequestAnswered'
+  | 'PassReceived';
 
 export interface AlertDto {
   id: string;
@@ -2608,6 +2610,8 @@ export interface MatchPassDto {
   recipient: string | null;
   status: MatchPassStatus;
   fromRequest: boolean;
+  /** Cuenta a la que va ligado (la de la solicitud o la elegida al mandarlo): solo ella puede canjearlo. Null = cualquiera con el código. */
+  forAccount: string | null;
   createdAt: string;
   /** Hasta cuándo se puede canjear. */
   expiresAt: string;
@@ -2639,6 +2643,22 @@ export interface CreateMatchPassRequest {
   /** Céntimos; null = el precio del club para ese partido. */
   priceCents: number | null;
   recipient: string | null;
+  /** Mandarlo a esa cuenta (una fila del buscador de destinatarios): solo ella podrá canjearlo y le llega un aviso. */
+  sendTo?: PassRecipientRef | null;
+}
+
+export type PassRecipientKind = 'Club' | 'Coach' | 'Player';
+
+/** La cuenta a la que se manda un pase, por su perfil (el club, el técnico o el jugador). */
+export interface PassRecipientRef {
+  kind: PassRecipientKind;
+  id: string;
+}
+
+export interface PassRecipientDto extends PassRecipientRef {
+  name: string;
+  /** Por qué sale: «Club», «Técnico» o «Jugador» con sus equipos, o cómo trató ya contigo (pidió acceso, canjeó o recibió un pase). */
+  detail: string;
 }
 
 export interface PassPreviewDto {
@@ -2657,7 +2677,7 @@ export interface PassPreviewDto {
   expiresAt: string;
   /** Ya lo canjeó esta cuenta. */
   mine: boolean;
-  /** Es de una solicitud de otra persona: esta cuenta no puede canjearlo. */
+  /** Es para otra cuenta (de su solicitud o se lo mandaron a ella) o ya lo canjeó otra: esta cuenta no puede canjearlo. */
   forSomeoneElse: boolean;
   /** El club que lo da tiene activa su cuenta de cobro; sin ella, un pase con precio no se puede canjear todavía. */
   clubCanCharge: boolean;
@@ -2698,7 +2718,7 @@ export interface MyPassRequestDto {
   passRedeemed: boolean;
 }
 
-/** Pase de una solicitud aprobada que solo puede canjear esta cuenta y que aún no ha canjeado. */
+/** Pase que solo puede canjear esta cuenta (de una solicitud suya aprobada o que le han mandado) y que aún no ha canjeado. */
 export interface MyPendingPassDto {
   id: string;
   /** Se canjea en /pase/{code}. */
@@ -2719,6 +2739,10 @@ export interface MyPendingPassDto {
   expiresAt: string;
   /** El club que lo da tiene activa su cuenta de cobro; sin ella, uno con precio no se puede canjear todavía. */
   clubCanCharge: boolean;
+  /** Salió de una solicitud suya que el club aprobó; si no, se lo mandaron sin pedirlo. */
+  fromRequest: boolean;
+  /** Técnico que se lo mandó; null si lo mandó el club (clubName) o salió de una solicitud. */
+  sentByCoach: string | null;
 }
 
 export interface MyPassesDto {

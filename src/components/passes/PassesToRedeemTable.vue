@@ -8,10 +8,10 @@ import SortPicker from '@/components/ui/SortPicker.vue';
 import { useSort } from '@/composables/useSort';
 import type { MyPendingPassDto } from '@/types/api';
 import { formatDate, passContents, passPrice, passStatusLabels } from '@/utils/format';
-import { fixture, passStatusTone, passTable as t, passTableSteps } from '@/components/passes/passes';
+import { fixture, pendingPassOrigin, passStatusTone, passTable as t, passTableSteps } from '@/components/passes/passes';
 
-// Por canjear: los pases de las solicitudes aprobadas de la cuenta, que solo puede canjear ella. Los que aún valen, con su
-// botón; los caducados y los que el club revocó, para que se sepa qué pasó con cada solicitud.
+// Por canjear: los pases que solo puede canjear la cuenta, los de sus solicitudes aprobadas y los que le han mandado un
+// club o un técnico. Los que aún valen, con su botón; los caducados y los revocados, para que se sepa qué pasó con cada uno.
 const props = defineProps<{ passes: MyPendingPassDto[] }>();
 
 // Uno con precio no se puede canjear mientras el club no tenga activa su cuenta de cobro.
@@ -19,8 +19,8 @@ const redeemable = (p: MyPendingPassDto) => p.status === 'Pending' && (p.priceCe
 
 function stateDetail(p: MyPendingPassDto) {
   if (p.status === 'Pending') return p.priceCents > 0 && !p.clubCanCharge ? 'El club aún no puede cobrarlo: inténtalo más adelante' : `Hasta el ${formatDate(p.expiresAt)}`;
-  if (p.status === 'Expired') return `Caducó el ${formatDate(p.expiresAt)}: vuelve a pedirlo desde el partido`;
-  return 'El club lo revocó antes de que lo canjearas';
+  if (p.status === 'Expired') return p.fromRequest ? `Caducó el ${formatDate(p.expiresAt)}: vuelve a pedirlo desde el partido` : `Caducó el ${formatDate(p.expiresAt)} sin canjearse`;
+  return p.fromRequest ? 'El club lo revocó antes de que lo canjearas' : 'Te lo retiraron antes de que lo canjearas';
 }
 
 // De partida, como llegan: primero los que aún valen (el que caduca antes, arriba).
@@ -72,6 +72,9 @@ const sortOptions: SelectOption[] = [
             <p class="break-words font-medium text-slate-900">{{ fixture(pass.match) }}</p>
             <p class="text-xs text-slate-500">
               J{{ pass.match.matchday }} · {{ formatDate(pass.match.kickoffAt) }} · de {{ pass.teamName }}<template v-if="pass.clubName !== pass.teamName"> ({{ pass.clubName }})</template>
+            </p>
+            <p class="break-words text-xs text-slate-500">
+              <Icon :icon="pass.fromRequest ? 'hand' : 'paper-plane'" class="mr-1 h-2.5 w-2.5 text-slate-400" />{{ pendingPassOrigin(pass) }}
             </p>
           </td>
           <td :class="t.td">

@@ -65,6 +65,7 @@ const kindInfo: Record<AlertKind, { icon: string; label: string }> = {
   LeagueSuspension: { icon: 'ban', label: 'Sanción · comité de competición' },
   InjuryProposal: { icon: 'user-injured', label: 'Lesión · crónica del partido' },
   PassRequestAnswered: { icon: 'ticket', label: 'Solicitud de acceso · respuesta' },
+  PassReceived: { icon: 'paper-plane', label: 'Pase · te lo han mandado' },
 };
 
 const remaining = (days: number) => (days <= 0 ? 'Acaba hoy' : days === 1 ? 'Acaba mañana' : `Quedan ${days} días`);

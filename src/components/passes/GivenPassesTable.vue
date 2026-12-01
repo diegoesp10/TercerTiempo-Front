@@ -127,9 +127,10 @@ async function revoke(row: GivenPassDto) {
               <p class="whitespace-nowrap">
                 <code class="font-figures tracking-widest text-slate-900">{{ r.pass.code }}</code>
                 <Badge v-if="r.pass.fromRequest" tone="slate" class="ml-1.5">Solicitud</Badge>
+                <Badge v-else-if="r.pass.forAccount" tone="blue" class="ml-1.5">Mandado</Badge>
               </p>
               <p class="text-xs text-slate-500">
-                Generado el {{ formatDate(r.pass.createdAt) }}<template v-if="r.pass.recipient"> · para {{ r.pass.recipient }}</template>
+                Generado el {{ formatDate(r.pass.createdAt) }}<template v-if="r.pass.forAccount && !r.pass.fromRequest"> · mandado a {{ r.pass.forAccount }}</template><template v-if="r.pass.recipient"> · para {{ r.pass.recipient }}</template>
               </p>
             </td>
             <td :class="[t.td, t.match]">

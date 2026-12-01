@@ -109,8 +109,9 @@ const subtitle = computed(() =>
       <section v-else-if="tab === 'por-canjear'" class="card">
         <h2 class="sr-only">Pases por canjear</h2>
         <p class="text-xs text-slate-500">
-          Los pases de tus solicitudes aprobadas: solo los puedes canjear tú, hasta la fecha que dice cada uno. Si tienen
-          precio, se paga al canjearlos. Si alguien te da un código suelto, canjéalo con «Canjear un código».
+          Los pases de tus solicitudes aprobadas y los que te han mandado un club o un técnico: solo los puedes canjear tú,
+          hasta la fecha que dice cada uno. Si tienen precio, se paga al canjearlos. Si alguien te da un código suelto,
+          canjéalo con «Canjear un código».
         </p>
         <p v-if="mine.toRedeem.length === 0" class="mt-3 text-sm text-slate-500">No tienes ningún pase por canjear.</p>
         <PassesToRedeemTable v-else :passes="mine.toRedeem" class="mt-3" />

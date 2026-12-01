@@ -5,8 +5,9 @@ import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Spinner from '@/components/ui/Spinner.vue';
+import PassRecipientPicker from '@/components/passes/PassRecipientPicker.vue';
 import { useAuthStore } from '@/stores/auth';
-import type { MatchPassDto, MatchPassesDto } from '@/types/api';
+import type { MatchPassDto, MatchPassesDto, PassRecipientDto } from '@/types/api';
 import { formatKickoff, passContents, passPrice, passStatusLabels } from '@/utils/format';
 import { centsToEuros, confirmRevoke, eurosToCents, passLink, passStatusTone, useCopy } from '@/components/passes/passes';
 
@@ -47,6 +48,9 @@ const includesSheet = ref(true);
 const includesVideo = ref(false);
 const allowsDownload = ref(false);
 const recipient = ref('');
+// La cuenta a la que se manda (opcional): solo ella podrá canjearlo. Al cambiar de plantilla se elige de nuevo.
+const sendTo = ref<PassRecipientDto | null>(null);
+watch(() => props.squadId, () => (sendTo.value = null));
 const price = ref('');
 const priceTouched = ref(false);
 const busy = ref(false);
@@ -102,8 +106,10 @@ async function create() {
       allowsDownload: allowsDownload.value,
       priceCents: priceCents.value,
       recipient: recipient.value.trim() || null,
+      sendTo: sendTo.value ? { kind: sendTo.value.kind, id: sendTo.value.id } : null,
     });
     recipient.value = '';
+    sendTo.value = null;
     priceTouched.value = false;
     price.value = centsToEuros(suggested.value);
     emit('changed');
@@ -137,7 +143,7 @@ async function revoke(pass: MatchPassDto) {
     <p class="mt-1 text-xs text-slate-500">
       Lo interno (acta interna y vídeo) solo lo ve tu plantilla. Para que lo vea alguien de fuera, genera un pase: es un
       código de un solo uso que se canjea dentro de Tercer Tiempo y queda ligado a la cuenta que lo canjea. Si tiene precio,
-      lo paga al canjearlo.
+      lo paga al canjearlo. También puedes mandárselo a una cuenta de la app: solo ella podrá canjearlo.
     </p>
 
     <Alert v-if="error" kind="error" class="mt-3">{{ error }}</Alert>
@@ -178,6 +184,17 @@ async function revoke(pass: MatchPassDto) {
             <input v-model="allowsDownload" type="checkbox" class="h-4 w-4 accent-brand-500" :disabled="!includesVideo" />Permitir descargar el vídeo
           </label>
         </div>
+        <div>
+          <label class="label" for="pass-send-to">Mandarlo a una cuenta (opcional)</label>
+          <PassRecipientPicker id="pass-send-to" v-model="sendTo" :squad-id="squadId" :disabled="busy" />
+          <p class="mt-1 text-xs text-slate-500">
+            <template v-if="sendTo">Solo esa cuenta podrá canjearlo: le llegará un aviso y lo tendrá en «Mis pases», en «Por canjear».</template>
+            <template v-else>
+              Búscala por su nombre: salen los clubes y los técnicos con perfil, los jugadores de tus plantillas y quien ya ha
+              tratado contigo por los pases. Si no eliges ninguna, el código vale para quien lo canjee primero.
+            </template>
+          </p>
+        </div>
         <div class="flex flex-wrap items-end gap-3">
           <div class="w-32">
             <label class="label" for="pass-price">Precio (€)</label>
@@ -198,7 +215,7 @@ async function revoke(pass: MatchPassDto) {
             <input id="pass-recipient" v-model="recipient" type="text" maxlength="100" class="input" placeholder="Ej.: analista del rival, ojeador…" />
           </div>
           <button type="submit" class="btn-primary" v-busy="busy" :disabled="busy || priceInvalid || (!includesSheet && !includesVideo)">
-            <Icon icon="ticket" class="mr-1.5 h-3.5 w-3.5" />Generar pase
+            <Icon :icon="sendTo ? 'paper-plane' : 'ticket'" class="mr-1.5 h-3.5 w-3.5" />{{ sendTo ? 'Generar y mandar' : 'Generar pase' }}
           </button>
         </div>
         <p v-if="data.canCharge" class="text-xs text-slate-500">0 = gratis. De lo que se cobre, tu club se queda el {{ data.clubSharePercent }} % y la plataforma el {{ 100 - data.clubSharePercent }} %.</p>
@@ -212,7 +229,11 @@ async function revoke(pass: MatchPassDto) {
           <button type="button" class="btn-secondary btn-sm" @click="copy(created.code, 'code')"><Icon icon="copy" class="mr-1.5 h-3 w-3" />{{ copied === 'code' ? 'Copiado ✓' : 'Copiar código' }}</button>
           <button type="button" class="btn-secondary btn-sm" @click="copy(passLink(created.code), 'link')"><Icon icon="link" class="mr-1.5 h-3 w-3" />{{ copied === 'link' ? 'Copiado ✓' : 'Copiar enlace' }}</button>
         </div>
-        <p class="mt-1 text-xs">Envíaselo a quien quieras. Se canjea una sola vez, con su cuenta, antes del {{ formatKickoff(created.expiresAt) }}.</p>
+        <p v-if="created.forAccount" class="mt-1 text-xs">
+          Mandado a {{ created.forAccount }}: le ha llegado un aviso y lo tiene en «Mis pases». Solo esa cuenta puede canjearlo,
+          antes del {{ formatKickoff(created.expiresAt) }}.
+        </p>
+        <p v-else class="mt-1 text-xs">Envíaselo a quien quieras. Se canjea una sola vez, con su cuenta, antes del {{ formatKickoff(created.expiresAt) }}.</p>
       </div>
 
       <h3 class="mt-5 text-sm font-semibold text-slate-900">Generados</h3>
@@ -224,9 +245,11 @@ async function revoke(pass: MatchPassDto) {
               <code class="mr-2 font-figures tracking-widest">{{ pass.code }}</code>
               <Badge :tone="passStatusTone[pass.status]">{{ passStatusLabels[pass.status] }}</Badge>
               <Badge v-if="pass.fromRequest" tone="slate" class="ml-1">Solicitud</Badge>
+              <Badge v-else-if="pass.forAccount" tone="blue" class="ml-1">Mandado</Badge>
             </p>
             <p class="text-xs text-slate-500">
               {{ passContents(pass.includesSheet, pass.includesVideo, pass.allowsDownload) }} · {{ passPrice(pass.priceCents, pass.currency) }}
+              <template v-if="pass.forAccount && !pass.fromRequest"> · mandado a {{ pass.forAccount }}</template>
               <template v-if="pass.recipient"> · para {{ pass.recipient }}</template>
               <template v-if="pass.redeemedBy && pass.redeemedAt"> · canjeado por {{ pass.redeemedBy }} el {{ formatKickoff(pass.redeemedAt) }}</template>
               <template v-else-if="pass.status === 'Pending'"> · canjeable hasta el {{ formatKickoff(pass.expiresAt) }}</template>

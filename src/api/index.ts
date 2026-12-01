@@ -17,6 +17,7 @@ import type {
   PassAccessRequest,
   PassEarningsDto,
   PassPreviewDto,
+  PassRecipientDto,
   AccountDto,
   AppointmentDto,
   AuthResponse,
@@ -604,6 +605,9 @@ export const api = {
     forMatch: (squadId: string, matchId: string) => http<MatchPassesDto>(`/api/squads/${squadId}/matches/${matchId}/passes`),
     create: (squadId: string, matchId: string, body: CreateMatchPassRequest) =>
       http<MatchPassDto>(`/api/squads/${squadId}/matches/${matchId}/passes`, { method: 'POST', body }),
+    /** A qué cuenta se puede mandar un pase de esa plantilla (desde 2 letras; hasta 20). Lo usa el buscador mientras se escribe. */
+    recipients: (squadId: string, q: string) =>
+      http<PassRecipientDto[]>(`/api/squads/${squadId}/pass-recipients?q=${encodeURIComponent(q)}`, { silent: true }),
     revoke: (squadId: string, matchId: string, passId: string) =>
       http<MatchPassesDto>(`/api/squads/${squadId}/matches/${matchId}/passes/${passId}`, { method: 'DELETE' }),
     mine: () => http<MyPassesDto>('/api/passes/mine'),

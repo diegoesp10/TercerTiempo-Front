@@ -6,6 +6,8 @@ import type {
   MatchPassDto,
   MatchPassRequestStatus,
   MatchPassStatus,
+  MyPendingPassDto,
+  PassRecipientKind,
   PassTransactionKind,
   PayoutAccountDto,
   PayoutAccountStatus,
@@ -14,6 +16,17 @@ import { formatMoney, type Tone } from '@/utils/format';
 
 /** «Local - Visitante». */
 export const fixture = (match: MatchDto) => `${match.homeTeam.name} - ${match.awayTeam.name}`;
+
+/** Icono de la cuenta a la que se manda un pase: los mismos que en el buscador de la cabecera. */
+export const recipientKindIcon: Record<PassRecipientKind, string> = {
+  Club: 'house',
+  Coach: 'clipboard-user',
+  Player: 'user',
+};
+
+/** De dónde viene un pase por canjear: «De tu solicitud» o quién se lo mandó (el técnico, con su club, o el club). */
+export const pendingPassOrigin = (pass: MyPendingPassDto) =>
+  pass.fromRequest ? 'De tu solicitud' : `Te lo mandó ${pass.sentByCoach ? `${pass.sentByCoach} (${pass.clubName})` : pass.clubName}`;
 
 /** Estado de un pase: sin canjear en azul, canjeado en verde; caducado o revocado, en gris (ya no abre nada nuevo). */
 export const passStatusTone: Record<MatchPassStatus, Tone> = {

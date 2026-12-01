@@ -274,9 +274,14 @@ notas que le ponen los equipos; *Árbitros*, por categoría y función; *Licenci
 cuenta, además: el buscador, la ficha de cada jugador con sus actas oficiales y el perfil de cada técnico. Lo interno de
 otra plantilla solo se ve con un pase de su club (`/pase/CÓDIGO`), que se le puede pedir desde el partido si su
 plantilla está «Abierta a solicitudes». *Mis pases* (`/mis-pases`, cada pestaña con `?tab=`) lo reúne todo:
-«Canjeados», «Por canjear» (los pases de sus solicitudes aprobadas), «Solicitudes» y, el cuerpo técnico, «Generados»
-(los que ha dado, si se han canjeado, quién y cuándo) y «Generar un pase» (`PassGenerator`: elige plantilla y partido y
-debajo sale el mismo `MatchPassesPanel` de la pestaña «Pases» del acta interna; plantilla y partido van en la dirección).
+«Canjeados», «Por canjear» (los pases de sus solicitudes aprobadas y los que le han mandado, con quién se lo mandó),
+«Solicitudes» y, el cuerpo técnico, «Generados» (los que ha dado, si se han canjeado, quién y cuándo) y «Generar un
+pase» (`PassGenerator`: elige plantilla y partido y debajo sale el mismo `MatchPassesPanel` de la pestaña «Pases» del
+acta interna; plantilla y partido van en la dirección). Al generar, «Mandarlo a una cuenta» (`PassRecipientPicker`)
+pregunta al servidor mientras se escribe (`GET /api/squads/{id}/pass-recipients`, desde 2 letras y tras 250 ms; una
+respuesta que llega tarde no pisa la lista) y lo escrito no va a la analítica (sin `trackSearch` y con `data-no-track`,
+porque son nombres de personas). El pase mandado sale como «Mandado» en los generados y al destinatario le llega un
+aviso (`PassReceived`) que lleva a «Por canjear».
 
 **Administración**: `/jobs` (también `/cargatrabajo`), sin enlace en el menú. Entra con el usuario del administrador
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
@@ -374,9 +379,10 @@ src/
 │   ├── matches/      MatchPreview (previa), NextMatchCard, MatchResultPill, MatchdayFixtures, HeroMatchday…
 │   ├── league/       LeaguePredictor (previsor), PredictionList, TeamForecast
 │   ├── referees/     MatchOfficialsPanel y la nota al equipo arbitral (StarInput, StarRating…)
-│   ├── passes/       MatchPassesPanel (pestaña «Pases» del acta interna), PassGenerator, las tablas de Mis pases
-│   │                 (GivenPassesTable, PassesToRedeemTable, RedeemedPassesTable y MyPassRequestsTable, con
-│   │                 passes.ts), RequestAccessModal, ClubBalanceCard («Cobrar»), ClubPayoutsTab
+│   ├── passes/       MatchPassesPanel (pestaña «Pases» del acta interna), PassGenerator, PassRecipientPicker (a
+│   │                 qué cuenta mandar el pase), las tablas de Mis pases (GivenPassesTable, PassesToRedeemTable,
+│   │                 RedeemedPassesTable y MyPassRequestsTable, con passes.ts), RequestAccessModal,
+│   │                 ClubBalanceCard («Cobrar»), ClubPayoutsTab
 │   ├── licensing/    PlanCards, LicensePanel, LicenseBanner, IndividualLicenseSection (licencia individual),
 │   │                 MockCheckoutForm (pasarela simulada)
 │   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, AgendaCalendar
