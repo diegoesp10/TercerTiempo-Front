@@ -56,7 +56,11 @@ const move = (delta: number) => {
   if (next >= bounds.value.min && next <= bounds.value.max) shown.value = fromIndex(next);
 };
 
-const title = computed(() => monthTitle.format(new Date(shown.value.year, shown.value.month, 1)));
+// «Diciembre de 2026»: solo la primera en mayúscula (con `capitalize` saldría «Diciembre De 2026»).
+const title = computed(() => {
+  const text = monthTitle.format(new Date(shown.value.year, shown.value.month, 1));
+  return text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
+});
 const cells = computed(() => {
   const { year, month } = shown.value;
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
@@ -72,13 +76,15 @@ const cells = computed(() => {
 type Kind = 'live' | 'done' | 'pending' | 'upcoming' | 'off';
 const kindOf = (m: MatchAttendanceDto): Kind =>
   m.isOpen ? 'live' : m.recorded ? 'done' : m.match.status === 'Cancelled' || m.match.status === 'Postponed' ? 'off' : m.started ? 'pending' : 'upcoming';
+// Cada estado con un color que no se confunda con otro (el azul es solo para la taquilla abierta ahora).
 const dotClass: Record<Kind, string> = {
   live: 'bg-action animate-pulse',
   done: 'bg-success',
   pending: 'bg-warning',
-  upcoming: 'bg-brand-400',
-  off: 'bg-slate-400',
+  upcoming: 'bg-slate-400',
+  off: 'bg-danger',
 };
+const anyOff = computed(() => props.matches.some((m) => kindOf(m) === 'off'));
 const kindLabel: Record<Kind, string> = {
   live: 'taquilla abierta',
   done: 'apuntado',
@@ -105,7 +111,7 @@ const dayLabel = (cell: { key: string; matches: MatchAttendanceDto[] }) =>
       <button type="button" class="btn-ghost btn-sm px-2" :disabled="index(shown) <= bounds.min" aria-label="Mes anterior" @click="move(-1)">
         <Icon icon="chevron-left" class="h-3 w-3" />
       </button>
-      <p class="min-w-0 truncate text-center text-sm font-semibold capitalize text-slate-900" aria-live="polite">{{ title }}</p>
+      <p class="min-w-0 truncate text-center text-sm font-semibold text-slate-900" aria-live="polite">{{ title }}</p>
       <button type="button" class="btn-ghost btn-sm px-2" :disabled="index(shown) >= bounds.max" aria-label="Mes siguiente" @click="move(1)">
         <Icon icon="chevron-right" class="h-3 w-3" />
       </button>
@@ -148,7 +154,8 @@ const dayLabel = (cell: { key: string; matches: MatchAttendanceDto[] }) =>
       <li class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-action" aria-hidden="true" />Abierta ahora</li>
       <li class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-success" aria-hidden="true" />Apuntada</li>
       <li class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />Sin apuntar</li>
-      <li class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-brand-400" aria-hidden="true" />Por jugar</li>
+      <li class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />Por jugar</li>
+      <li v-if="anyOff" class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-danger" aria-hidden="true" />Aplazado o cancelado</li>
       <li class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full ring-2 ring-accent-400" aria-hidden="true" />Hoy</li>
     </ul>
   </div>

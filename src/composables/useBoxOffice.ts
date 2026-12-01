@@ -154,6 +154,24 @@ export function useBoxOffice(target: BoxOfficeTarget) {
     };
   });
 
+  // «Deshacer» solo ofrece toques de este móvil que siguen contando: los que una corrección a mano ya juntó en las cifras
+  // (o los de un partido sin abrir) no se pueden deshacer y el botón no haría nada. Por cada tipo de entrada se quedan
+  // los últimos tantos como lleve este móvil (con lo que aún está en la cola).
+  watch(box, (snapshot) => {
+    if (!snapshot) return;
+    const left = new Map<string | null, number>(snapshot.tickets.map((t) => [t.id, t.mine]));
+    left.set(null, snapshot.freeEntriesMine);
+    const kept: UndoableTap[] = [];
+    for (let i = undoable.value.length - 1; i >= 0; i--) {
+      const tap = undoable.value[i];
+      const count = left.get(tap.ticketId) ?? 0;
+      if (count <= 0) continue;
+      left.set(tap.ticketId, count - 1);
+      kept.unshift(tap);
+    }
+    if (kept.length !== undoable.value.length) undoable.value = kept;
+  });
+
   const pending = computed(() => queue.value.length);
   const lastTap = computed(() => undoable.value.at(-1) ?? null);
   const isOpen = computed(() => server.value?.status === 'Open');

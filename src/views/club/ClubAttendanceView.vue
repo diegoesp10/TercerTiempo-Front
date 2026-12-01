@@ -480,11 +480,14 @@ async function exportCsv() {
               <Badge v-else-if="selected.prepared" tone="slate">Preparada</Badge>
             </div>
 
-            <dl v-if="selected.recorded || selected.isOpen" class="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-surface-2 p-3 text-center">
-              <div class="min-w-0"><dt class="text-2xs uppercase tracking-wide text-slate-500">Personas</dt><dd class="font-figures text-xl font-extrabold tabular-nums text-slate-900">{{ number(selected.spectators ?? 0) }}</dd></div>
-              <div class="min-w-0"><dt class="text-2xs uppercase tracking-wide text-slate-500">Entradas</dt><dd class="font-figures text-xl font-extrabold tabular-nums text-slate-900">{{ number(selected.ticketsSold) }}</dd></div>
-              <div class="min-w-0"><dt class="text-2xs uppercase tracking-wide text-slate-500">Recaudado</dt><dd class="break-words font-figures text-xl font-extrabold tabular-nums text-slate-900">{{ money(selected.revenueCents) }}</dd></div>
-            </dl>
+            <!-- En estrecho, lo recaudado va debajo a todo el ancho: en un tercio, «1.520,00 €» partiría línea. -->
+            <div v-if="selected.recorded || selected.isOpen" class="@container mt-4">
+              <dl class="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 p-3 text-center @[24rem]:grid-cols-3">
+                <div class="min-w-0"><dt class="text-2xs uppercase tracking-wide text-slate-500">Personas</dt><dd class="font-figures text-xl font-extrabold tabular-nums text-slate-900">{{ number(selected.spectators ?? 0) }}</dd></div>
+                <div class="min-w-0"><dt class="text-2xs uppercase tracking-wide text-slate-500">Entradas</dt><dd class="font-figures text-xl font-extrabold tabular-nums text-slate-900">{{ number(selected.ticketsSold) }}</dd></div>
+                <div class="col-span-2 min-w-0 @[24rem]:col-span-1"><dt class="text-2xs uppercase tracking-wide text-slate-500">Recaudado</dt><dd class="break-words font-figures text-xl font-extrabold tabular-nums text-slate-900">{{ money(selected.revenueCents) }}</dd></div>
+              </dl>
+            </div>
 
             <p class="mt-3 text-sm text-slate-600">
               <template v-if="heroState === 'open'">La taquilla está abierta<template v-if="selected.openedAt"> desde las {{ formatTime(selected.openedAt) }}</template>: las cifras se ponen al día solas.</template>
@@ -627,9 +630,12 @@ async function exportCsv() {
     <Modal :open="editing !== null" :title="editing ? `Taquilla · ${fixture(editing)}` : 'Taquilla'" size="lg" @close="editing = null">
       <form v-if="editing" id="attendance-form" class="space-y-4" novalidate @submit.prevent="save">
         <p class="text-xs text-slate-500">{{ formatKickoff(editing.match.kickoffAt) }} · {{ editing.teamName }} en casa</p>
-        <p class="text-sm text-slate-600">
-          Escribe las cifras buenas: lo contado en la puerta ya está dentro. Si mientras corriges alguien sigue apuntando, te
+        <p v-if="editing.recorded" class="text-sm text-slate-600">
+          Escribe las cifras buenas: lo contado en la puerta ya está dentro. Si mientras corriges llega algo de la puerta, te
           avisamos antes de guardar.
+        </p>
+        <p v-else class="text-sm text-slate-600">
+          Apunta cuántas personas entraron sin entrada y las entradas vendidas de cada tipo (por ejemplo, las contadas en papel).
         </p>
         <Alert v-if="formError" kind="error">
           {{ formError }}
