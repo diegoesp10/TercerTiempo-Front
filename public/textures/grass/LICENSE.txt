@@ -1,3 +1,7 @@
 pitch-sideline.webp: imagen generada con IA para Tercer Tiempo (generacion de imagenes de OpenAI, desde Codex, el 26-11-2026),
 convertida a WebP sin metadatos (calidad 85). No es una foto de terceros: segun las condiciones de uso de OpenAI, lo generado
 pertenece a quien lo genera.
+
+pitch-sideline.depth.png: mapa de profundidad de esa imagen (lo cercano en claro, 518x168 en grises), calculado una vez el
+01-12-2026 con img-auto-parallax-build 0.2.1 (MIT) y el modelo Depth Anything V2 Small (Apache-2.0). Si cambia la imagen, se
+rehace convirtiendola a PNG y ejecutando: npx img-auto-parallax-build@0.2.1 precompute pitch-sideline.png
