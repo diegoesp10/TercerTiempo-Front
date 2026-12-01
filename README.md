@@ -8,7 +8,7 @@ convocatorias), genera un código personal para cada jugador y, tras cada partid
 goles, asistencias, tiros, pases, paradas, tarjetas…; la nota se calcula sola), la compara con el **acta oficial de la
 federación** (asturfutbol.es) y puede subir el **vídeo del partido** y pedir su análisis automático, que propone datos
 para el acta. Cada **jugador** se vincula a su ficha, ve en su panel cuánto aporta a nivel individual, a su equipo y
-frente al resto de la liga, y firma sus convocatorias. Jugadores y técnicos también pueden darse de alta **sin club**,
+frente al resto de la liga, tiene la agenda de su equipo y firma sus convocatorias. Jugadores y técnicos también pueden darse de alta **sin club**,
 con una licencia individual; con club o sin él, tienen sus herramientas propias: el seguimiento de equipos y jugadores
 y, el técnico, su agenda y su biblioteca de ejercicios. Lo interno de cada plantilla es privado: alguien de
 fuera solo ve el acta interna o el vídeo de un partido con un **pase** que le da el club.
@@ -238,7 +238,13 @@ el árbitro acaba de cerrar).
 mi ficha»** (la cuenta se crea con el nombre de la ficha y el código solo vale una vez) → *Mi panel*: convocatorias y
 entrenamientos pendientes, su temporada, sus dorsales, su aporte al equipo, frente a la liga (y «Compárate con los de
 tu puesto», que abre *En la liga*), sus gráficos, sus sugerencias al acta y sus últimas actas. *Mi plantilla* y *Partidos* muestran la plantilla y las actas de su equipo;
-*Mis convocatorias*, las que tiene que firmar y los entrenamientos a los que puede avisar de que falta. En *Mi perfil*
+*Mis convocatorias*, las que tiene que firmar y los entrenamientos a los que puede avisar de que falta. *Agenda*
+(`/mi-agenda`, `PlayerAgendaView` con `components/trainings/SquadAgendaBoard`) es la de su plantilla, la única que
+tiene (la plantilla ya no tiene pestaña «Agenda»): el calendario (`TrainingCalendar`: Mes, Semana, Día y Lista) con los
+entrenamientos y partidos de `GET /api/squads/{id}/agenda`, «Lo próximo» al lado (`AgendaList`), el entrenamiento
+abierto ahí mismo (`TrainingSessionModal`: sus ejercicios y «No podré ir» / «Al final sí voy»; `?sesion=` lo abre al
+entrar, como llegan los avisos y los enlaces de *Mi panel* y *Mis convocatorias*), el partido en su convocatoria, para
+firmarla, y la biblioteca de la plantilla en solo lectura. En *Mi perfil*
 (icono de la cabecera): foto (asistente con recorte automático y editor a mano, todo en el navegador), quién ve su
 perfil, ajustes y desvincularse. Una cuenta de jugador sin plantilla se vincula luego en `/invitacion` («Vincular mi
 ficha»).
@@ -282,10 +288,11 @@ con tres pestañas (`ResponsiveTabs`):
 - *Seguimiento* (`/agenda/seguimiento`, el mismo `FollowsView` con `embedded`).
 
 Las direcciones de antes siguen valiendo: `/planificacion` y `/biblioteca` redirigen a la Agenda, y `/seguimiento`, con
-cuenta de técnico, a su pestaña. La antigua pestaña de la plantilla (`/plantillas/:squadId/agenda`, también
+cuenta de técnico, a su pestaña; `/agenda` y `/mi-agenda` llevan a la agenda de quien entra (la del técnico, la del
+club o la del jugador). La antigua pestaña de la plantilla (`/plantillas/:squadId/agenda`, también
 `/entrenamientos`, con o sin `?sesion=`), a la que siguen llevando los avisos de la API, lleva al técnico de esa
-plantilla a su Agenda con ella elegida y al club a la suya (`router/squadAgenda.ts`, que usa también
-`SquadAccessCard`); a cualquier otro, a la plantilla. Además, el técnico ve la previa en la página de cualquier partido que no sea de su
+plantilla a su Agenda con ella elegida, al club a la suya y al jugador de esa plantilla a la suya (`router/squadAgenda.ts`,
+que usa también `SquadAccessCard`); a cualquier otro, a la plantilla. Además, el técnico ve la previa en la página de cualquier partido que no sea de su
 equipo. Sin una licencia que le cubra, cada herramienta dice lo que falta y dónde contratarla (`OwnToolsLocked`); lo
 guardado se conserva.
 
@@ -396,7 +403,8 @@ src/
 │   ├── videos/       MatchVideos (lista, análisis y pases), VideoUploader (por trozos), VideoPlayer (Plyr)
 │   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club, cada uno con
 │   │                 CalendarTeamMark: su escudo y la letra del filial de teamMarks), squadDesks.ts (lo de cada plantilla en las agendas del
-│   │                 técnico y del club), sesiones, ejercicios y biblioteca, jugadores a prueba,
+│   │                 técnico y del club), SquadAgendaBoard (la agenda de una sola plantilla, la del jugador),
+│   │                 sesiones, ejercicios y biblioteca, jugadores a prueba,
 │   │                 MatchCallUpPanel (convocatoria) y attendance/ (asistencia en cuatro vistas)
 │   ├── squads/       SquadAccessCard, lesiones (InjuryPanel, InjuryFormModal, InjuryDocuments), DisciplineBadge,
 │   │                 SquadSeasonTable, AddSquadPlayerModal
@@ -428,7 +436,7 @@ src/
     │             ClubAgendaView (/club/agenda)
     ├── attendance/ DoorBoxOfficeView (/taquilla/:token): la taquilla con el enlace de la puerta, sin cuenta
     ├── coach/    CoachHomeView, CoachProfileView, RedeemView (/codigo-acceso)
-    ├── player/   PlayerDashboardView, MyCallUpsView, MyProfileView
+    ├── player/   PlayerDashboardView, MyCallUpsView, PlayerAgendaView (/mi-agenda), MyProfileView
     ├── squad/    SquadLayoutView (cabecera y pestañas) con SquadPlayersView, SquadMatchesView, SquadStatsView,
     │             SquadCompareView, SquadPlayerProfileView y MatchSheetView (el partido); las antiguas direcciones de
     │             la convocatoria y de la agenda redirigen (a su pestaña y a la agenda de cada cuenta)

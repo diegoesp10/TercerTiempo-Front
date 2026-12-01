@@ -199,12 +199,12 @@ const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
       <div class="card">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="calendar-check" class="h-4 w-4 text-accent-400" />Próximos entrenamientos</h2>
-          <RouterLink :to="{ name: 'squad-trainings', params: { squadId: squad.squadId } }" class="text-sm text-accent-400 hover:underline">Calendario</RouterLink>
+          <RouterLink :to="{ name: 'player-agenda' }" class="text-sm text-accent-400 hover:underline">Agenda</RouterLink>
         </div>
         <p v-if="nextTrainings.length === 0" class="text-sm text-slate-500">Tu cuerpo técnico no ha preparado todavía ningún entrenamiento.</p>
         <ul v-else class="space-y-1.5 text-sm">
           <li v-for="t in nextTrainings" :key="t.session.id" class="flex flex-wrap items-center justify-between gap-2">
-            <RouterLink :to="{ name: 'squad-trainings', params: { squadId: t.squadId }, query: { sesion: t.session.id } }" class="min-w-0 text-slate-700 hover:text-accent-400">
+            <RouterLink :to="{ name: 'player-agenda', query: { sesion: t.session.id } }" class="min-w-0 text-slate-700 hover:text-accent-400">
               {{ formatDayHeading(t.session.startsAt) }} · {{ t.session.title }}
             </RouterLink>
             <Badge v-if="t.session.mine?.injured" tone="red">Lesionado</Badge>

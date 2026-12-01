@@ -57,7 +57,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Tu resumen en cualquier puesto: en la cabecera eliges portero, defensa, centrocampista o delantero y ves tus cifras con el dato de ese puesto.',
       '«En la liga»: tus cifras frente a las de los de tu puesto en toda la liga (de tu plantilla y de las abiertas a solicitudes), cada una con tu puesto («2.º de 14»), la media y el mejor, en un radar; y uno a uno con tus compañeros y con quien de otro equipo tenga el perfil público.',
       'En la página de cada partido, el acta interna de tu equipo entera, con tu línea resaltada y, si el técnico te dejó una nota, la tuya.',
-      'Tus entrenamientos y tu asistencia.',
+      'Tu «Agenda», arriba: los entrenamientos y partidos de tu equipo en un calendario (mes, semana, día o lista), con lo próximo al lado; abres un entrenamiento para ver sus ejercicios y avisar si no puedes ir, o un partido para ver y firmar su convocatoria. Y tu asistencia, en tu panel.',
       'Tus lesiones: los días de baja que llevas desde el parte (aunque venga de la temporada anterior), qué te pasó y en qué parte del cuerpo (con el lado y el grado), dónde te lesionaste (el partido o el entrenamiento) y tu historial de lesiones superadas.',
       'Tus convocatorias, con el campo en el mapa y quién ha firmado al momento; si estás sancionado o apercibido (4 amarillas), te lo dicen, también en tu panel.',
       'Un aviso en cuanto el comité de competición te pone partidos de suspensión, con los que te pierdes.',

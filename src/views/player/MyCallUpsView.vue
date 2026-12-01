@@ -139,7 +139,7 @@ const fixture = (c: MyCallUpDto) => (squad.value ? opponentOf(c.match, squad.val
       <section>
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Próximos entrenamientos</h2>
-          <RouterLink :to="{ name: 'squad-trainings', params: { squadId: squad.squadId } }" class="text-sm text-accent-400 hover:underline">Ver el calendario</RouterLink>
+          <RouterLink :to="{ name: 'player-agenda' }" class="text-sm text-accent-400 hover:underline">Ver la agenda</RouterLink>
         </div>
         <Alert v-if="trainings.error.value" kind="error" class="mb-3">{{ trainings.error.value }}</Alert>
         <Spinner v-if="trainings.loading.value && !trainings.data.value" />
@@ -148,7 +148,7 @@ const fixture = (c: MyCallUpDto) => (squad.value ? opponentOf(c.match, squad.val
           <li v-for="item in trainings.data.value" :key="item.session.id" class="card p-3 sm:p-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
-                <RouterLink :to="{ name: 'squad-trainings', params: { squadId: item.squadId }, query: { sesion: item.session.id } }" class="font-medium text-slate-900 hover:text-accent-400">{{ item.session.title }}</RouterLink>
+                <RouterLink :to="{ name: 'player-agenda', query: { sesion: item.session.id } }" class="font-medium text-slate-900 hover:text-accent-400">{{ item.session.title }}</RouterLink>
                 <p class="text-xs text-slate-500">
                   {{ formatDayHeading(item.session.startsAt) }} · {{ formatTime(item.session.startsAt) }} · {{ formatDurationMinutes(item.session.durationMinutes) }}
                   <template v-if="item.session.location"> · {{ item.session.location }}</template>

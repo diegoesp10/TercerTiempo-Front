@@ -136,9 +136,12 @@ const router = createRouter({
     // Pases por partido: canjear un código (o el enlace /pase/CÓDIGO), los pases propios y, para el club, solicitudes, precios y ventas.
     { path: '/pase/:code?', name: 'pass', component: () => import('@/views/passes/PassRedeemView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
     { path: '/mis-convocatorias', name: 'my-callups', component: () => import('@/views/player/MyCallUpsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
+    // La agenda del jugador: la de su plantilla (el calendario y «Lo próximo»).
+    { path: '/mi-agenda', name: 'player-agenda', component: () => import('@/views/player/PlayerAgendaView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/mis-pases', name: 'my-passes', component: () => import('@/views/passes/MyPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
-    // Herramientas propias del jugador y del técnico, con club o sin él. El jugador tiene su seguimiento; el técnico, su
-    // Agenda: el calendario (sus sesiones y, con plantilla, sus partidos y entrenamientos), su biblioteca y su seguimiento.
+    // Herramientas propias del jugador y del técnico, con club o sin él. El jugador tiene su seguimiento (y, con plantilla,
+    // la agenda de esta, arriba); el técnico, su Agenda: el calendario (sus sesiones y, con plantilla, sus partidos y
+    // entrenamientos), su biblioteca y su seguimiento.
     { path: '/seguimiento', name: 'follows', component: () => import('@/views/personal/FollowsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     {
       path: '/agenda',
@@ -219,10 +222,15 @@ router.beforeEach(async (to) => {
   if (to.name === 'settings' && auth.isPlayer) return { name: 'my-profile', hash: '#ajustes', replace: true };
   if (to.name === 'my-profile' && auth.isAuthenticated && !auth.isPlayer) return auth.profileRoute ?? { name: 'settings' };
   // Las herramientas propias son de las cuentas de jugador y de técnico: el seguimiento, de los dos (el del técnico, dentro
-  // de su Agenda); la Agenda y la biblioteca, solo del técnico.
+  // de su Agenda); la biblioteca, solo del técnico. Cada cuenta tiene una sola agenda (la del técnico, la del club o la
+  // del jugador, la de su plantilla): la dirección de la del técnico o de la del jugador lleva a la de quien entra.
   if (to.name === 'follows' && auth.isClub) return { name: 'home' };
   if (to.name === 'follows' && auth.isCoach) return { name: 'agenda-follows', query: to.query, hash: to.hash, replace: true };
   if (to.name === 'agenda-follows' && auth.isPlayer) return { name: 'follows', query: to.query, hash: to.hash, replace: true };
+  if ((to.name === 'agenda' || to.name === 'player-agenda') && auth.isAuthenticated) {
+    const own = auth.isCoach ? 'agenda' : auth.isClub ? 'club-agenda' : 'player-agenda';
+    if (to.name !== own) return { name: own, query: to.query, replace: true };
+  }
   if (AGENDA_ROUTES.has(String(to.name)) && auth.isAuthenticated && !auth.isCoach) return { name: 'home' };
 
   return true;
