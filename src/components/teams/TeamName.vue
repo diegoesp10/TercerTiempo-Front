@@ -18,8 +18,10 @@ const props = withDefaults(
     /** Texto delante del nombre (p. ej. "vs"). */
     prefix?: string;
     truncate?: boolean;
+    /** El escudo sin el círculo de fondo, para encima de un relleno de color (ver TeamCrest). */
+    bareCrest?: boolean;
   }>(),
-  { teamId: null, crestUrl: null, shortName: null, size: 'xs', prefix: '', truncate: false },
+  { teamId: null, crestUrl: null, shortName: null, size: 'xs', prefix: '', truncate: false, bareCrest: false },
 );
 
 const src = computed(() => crestFor(props.crestUrl, props.teamId));
@@ -28,7 +30,7 @@ const src = computed(() => crestFor(props.crestUrl, props.teamId));
 <template>
   <span class="inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle">
     <span v-if="prefix" class="shrink-0">{{ prefix }}</span>
-    <TeamCrest :src="src" :name="name" :short-name="shortName" :size="size" />
+    <TeamCrest :src="src" :name="name" :short-name="shortName" :size="size" :bare="bareCrest" />
     <span :class="truncate ? 'truncate' : 'min-w-0 break-words leading-snug'"><slot>{{ name }}</slot></span>
   </span>
 </template>

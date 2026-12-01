@@ -15,7 +15,9 @@ import MatchResultPill from '@/components/matches/MatchResultPill.vue';
 import { outcomeFor, outcomeLabels, resultStyle, resultText, scoreOf } from '@/components/matches/matchResult';
 import { type AgendaEntry, entryDone, entryEnd, entryKey, entryMinutes, entryStart } from '@/components/personal/agenda';
 import TeamName from '@/components/teams/TeamName.vue';
+import CalendarTeamMark from '@/components/trainings/CalendarTeamMark.vue';
 import { callUpClosed, callUpDueLabel } from '@/components/trainings/callUpState';
+import { teamMarks } from '@/components/trainings/teamMarks';
 import { trainingKindStyle } from '@/components/trainings/trainingKinds';
 import { unavailableOf, unavailableSummary } from '@/components/trainings/unavailable';
 import Badge from '@/components/ui/Badge.vue';
@@ -31,18 +33,21 @@ import { formatDurationMinutes, formatTime, toDateKey } from '@/utils/format';
  * - los entrenamientos de sus plantillas, con el fondo del color de su tipo;
  * - sus sesiones propias (sin jugadores), en blanco con la franja del color de su tipo y un lápiz.
  * Lo ya pasado se atenúa. El padre carga lo de los días que se ven (`range`) y decide qué pasa al pulsar cada cosa o un
- * hueco.
+ * hueco. Los escudos van sin el círculo de fondo, como en la agenda de la plantilla.
  */
 const props = withDefaults(
   defineProps<{
     entries: AgendaEntry[];
     /** Tiene alguna plantilla: la leyenda explica también los partidos y los entrenamientos. */
     withSquads?: boolean;
-    /** Más de una plantilla: cada partido y entrenamiento dice de qué equipo es. */
+    /** Más de una plantilla: cada partido y entrenamiento lleva el escudo de su equipo. */
     multiSquad?: boolean;
+    /** Todas sus plantillas, para que la letra del filial («B») no dependa de lo que cae en los días que se ven; sin
+     * ellas, las de lo que se ve. */
+    squads?: SquadSummaryDto[];
     selectedId?: string | null;
   }>(),
-  { withSquads: false, multiSquad: false, selectedId: null },
+  { withSquads: false, multiSquad: false, squads: () => [], selectedId: null },
 );
 const emit = defineEmits<{
   session: [session: PlannedSessionDto];
@@ -111,12 +116,19 @@ function callUpState(e: AgendaEntry): { label: string; tone: 'green' | 'amber' |
   if (e.item.callUp && !callUpClosed(e.item.match!)) return { label: 'Convocatoria en borrador', tone: 'amber', due: false };
   return { label: 'Sin convocatoria', tone: 'slate', due: false };
 }
-// Con más de una plantilla, de qué equipo es (corto).
-const teamTag = (e: AgendaEntry) => (props.multiSquad && e.type === 'squad' ? e.squad.teamShortName || e.squad.teamName : null);
+// Con más de una plantilla, de qué equipo es: su escudo y, si comparte escudo con otro, la letra del filial («B»).
+const markedSquads = computed(() =>
+  props.squads.length ? props.squads : [...new Map(props.entries.flatMap((e) => (e.type === 'squad' ? [[e.squad.id, e.squad] as const] : []))).values()],
+);
+const marks = computed(() => teamMarks(markedSquads.value.map((s) => ({ teamId: s.teamId, name: s.teamName, shortName: s.teamShortName, crestUrl: s.teamCrestUrl }))));
+const teamOf = (e: AgendaEntry) =>
+  props.multiSquad && e.type === 'squad'
+    ? { name: e.squad.teamName, shortName: e.squad.teamShortName, crestUrl: e.squad.teamCrestUrl, mark: marks.value.get(e.squad.teamId) ?? null }
+    : null;
 
 function plainTitle(e: AgendaEntry) {
   const done = entryDone(e) ? ' · ya realizado' : '';
-  const team = teamTag(e) ? `${teamTag(e)} · ` : '';
+  const team = teamOf(e) ? `${teamOf(e)!.name} · ` : '';
   const session = sessionOf(e);
   if (session) return `Tu sesión: ${session.title} · ${session.kindLabel} · ${formatTime(session.startsAt)} · ${formatDurationMinutes(session.durationMinutes)}${done}`;
   const match = matchOf(e);
@@ -273,11 +285,11 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
           <!-- Lista: una línea con todo lo importante -->
           <div v-if="arg.view.type === 'listWeek'" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" :title="arg.event.title">
             <span class="w-full shrink-0 text-xs font-semibold tabular-nums text-slate-500 sm:w-24">{{ formatTime(entryStart(entryOf(arg))) }} – {{ endTime(entryOf(arg)) }}</span>
+            <CalendarTeamMark v-if="teamOf(entryOf(arg))" class="text-slate-700" :team="teamOf(entryOf(arg))!" />
             <template v-if="matchOf(entryOf(arg))">
               <Icon icon="futbol" class="h-3 w-3 shrink-0 text-brand-500" />
-              <span v-if="teamTag(entryOf(arg))" class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ teamTag(entryOf(arg)) }}</span>
               <span class="font-semibold text-slate-900">J{{ matchOf(entryOf(arg))!.matchday }}</span>
-              <TeamName class="min-w-0 font-medium text-slate-900" prefix="vs" :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
+              <TeamName class="min-w-0 font-medium text-slate-900" prefix="vs" bare-crest :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
               <MatchResultPill v-if="result(entryOf(arg))" :match="matchOf(entryOf(arg))!" :team-id="squadOf(entryOf(arg))!.teamId" />
               <Badge v-else-if="entryDone(entryOf(arg))" tone="slate"><Icon icon="check" class="mr-1 h-2.5 w-2.5" />Jugado<template v-if="scoreOf(matchOf(entryOf(arg))!)"> · {{ scoreOf(matchOf(entryOf(arg))!) }}</template></Badge>
               <Badge v-else :tone="callUpState(entryOf(arg)).tone">
@@ -289,7 +301,6 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
               <span class="inline-flex min-w-0 items-center gap-2">
                 <Icon v-if="sessionOf(entryOf(arg))" icon="pen" class="h-3 w-3 shrink-0" :class="entryDone(entryOf(arg)) ? 'text-slate-400' : 'text-slate-500'" aria-label="Tu sesión" />
                 <span v-else class="h-2.5 w-2.5 shrink-0 rounded-full border-2" :class="dotClass(entryOf(arg))" />
-                <span v-if="teamTag(entryOf(arg))" class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ teamTag(entryOf(arg)) }}</span>
                 <span class="font-medium" :class="entryDone(entryOf(arg)) ? 'text-slate-500' : 'text-slate-900'">{{ sessionOf(entryOf(arg))?.title ?? trainingOf(entryOf(arg))!.title }}</span>
               </span>
               <span class="text-xs text-slate-500">
@@ -308,6 +319,7 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
             :title="arg.event.title"
           >
             <span class="flex min-w-0 items-center gap-1 tabular-nums">
+              <CalendarTeamMark v-if="teamOf(entryOf(arg))" :team="teamOf(entryOf(arg))!" />
               <Icon v-if="matchOf(entryOf(arg))" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
               <Icon v-else-if="entryDone(entryOf(arg))" icon="check" class="h-2.5 w-2.5 shrink-0" aria-label="Realizado" />
               <Icon v-else-if="sessionOf(entryOf(arg))" icon="pen" class="h-2.5 w-2.5 shrink-0" aria-label="Tu sesión" />
@@ -316,10 +328,9 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
             </span>
             <template v-if="arg.isShort" />
             <template v-else-if="matchOf(entryOf(arg))">
-              <span v-if="teamTag(entryOf(arg))" class="truncate text-2xs font-semibold uppercase tracking-wide opacity-80">{{ teamTag(entryOf(arg)) }}</span>
               <span class="flex min-w-0 items-center gap-1 font-semibold">
                 J{{ matchOf(entryOf(arg))!.matchday }}
-                <TeamName class="min-w-0" truncate :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
+                <TeamName class="min-w-0" truncate bare-crest :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
                 <MatchResultPill v-if="result(entryOf(arg))" class="ml-auto" :match="matchOf(entryOf(arg))!" :team-id="squadOf(entryOf(arg))!.teamId" />
                 <span v-else-if="entryDone(entryOf(arg)) && scoreOf(matchOf(entryOf(arg))!)" class="ml-auto shrink-0 tabular-nums">{{ scoreOf(matchOf(entryOf(arg))!) }}</span>
               </span>
@@ -330,7 +341,6 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
               </span>
             </template>
             <template v-else>
-              <span v-if="teamTag(entryOf(arg))" class="truncate text-2xs font-semibold uppercase tracking-wide opacity-80">{{ teamTag(entryOf(arg)) }}</span>
               <span class="truncate font-semibold">{{ sessionOf(entryOf(arg))?.title ?? trainingOf(entryOf(arg))!.title }}</span>
               <span class="truncate opacity-80">
                 {{ sessionOf(entryOf(arg)) ? 'Tu sesión' : 'Entrenamiento' }} · {{ sessionOf(entryOf(arg))?.kindLabel ?? trainingOf(entryOf(arg))!.kindLabel }}<template v-if="location(entryOf(arg))"> · {{ location(entryOf(arg)) }}</template>
@@ -350,12 +360,13 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
             :class="[chipClass(entryOf(arg)), isSelected(entryOf(arg)) ? 'ring-2 ring-brand-400' : '', arg.isNarrow ? 'justify-center px-0 text-2xs' : 'px-1 text-xs']"
             :title="arg.event.title"
           >
+            <CalendarTeamMark v-if="teamOf(entryOf(arg)) && !arg.isNarrow" :team="teamOf(entryOf(arg))!" />
             <!-- Partido jugado: sin hora (ya no importa) para que quepan el rival y el resultado -->
             <template v-if="result(entryOf(arg))">
               <MatchResultPill v-if="arg.isNarrow" size="xs" :match="matchOf(entryOf(arg))!" :team-id="squadOf(entryOf(arg))!.teamId" />
               <template v-else>
                 <span class="shrink-0 font-semibold">J{{ matchOf(entryOf(arg))!.matchday }}</span>
-                <TeamName class="min-w-0" truncate :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
+                <TeamName class="min-w-0" truncate bare-crest :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
                 <MatchResultPill class="ml-auto" size="xs" :match="matchOf(entryOf(arg))!" :team-id="squadOf(entryOf(arg))!.teamId" />
               </template>
             </template>
@@ -370,7 +381,7 @@ const durationOf = (e: AgendaEntry) => formatDurationMinutes(entryMinutes(e));
               <template v-if="!arg.isNarrow">
                 <template v-if="matchOf(entryOf(arg))">
                   <span class="shrink-0 font-semibold">J{{ matchOf(entryOf(arg))!.matchday }}</span>
-                  <TeamName class="min-w-0" truncate :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
+                  <TeamName class="min-w-0" truncate bare-crest :name="rival(entryOf(arg)).name" :crest-url="rival(entryOf(arg)).crestUrl" :short-name="rival(entryOf(arg)).shortName" />
                   <span v-if="entryDone(entryOf(arg)) && scoreOf(matchOf(entryOf(arg))!)" class="ml-auto shrink-0 tabular-nums">{{ scoreOf(matchOf(entryOf(arg))!) }}</span>
                   <span v-else-if="unavailable(entryOf(arg)).length" class="ml-auto inline-flex shrink-0 items-center gap-0.5 tabular-nums" aria-label="No disponibles"><Icon icon="ban" class="h-2.5 w-2.5" />{{ unavailable(entryOf(arg)).length }}</span>
                 </template>

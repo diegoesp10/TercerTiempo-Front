@@ -29,9 +29,11 @@ export interface AgendaTeamRef {
   teamId: string;
   squadId: string;
   name: string;
-  /** Etiqueta corta que lo distingue de los demás equipos del calendario («CAU», «CAU B»). */
   shortName: string;
+  /** Su escudo o, si no tiene, el del club (el de su primer equipo). */
   crestUrl: string | null;
+  /** Lo que lo distingue junto al escudo si comparte escudo con otro equipo del club («B» en el filial); sin nada, basta el escudo. */
+  mark?: string | null;
 }
 
 /** Evento del calendario: el de la agenda de una plantilla y, si junta varios equipos, de cuál es. */

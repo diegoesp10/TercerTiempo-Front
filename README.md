@@ -64,7 +64,9 @@ en un menú) y las tablas que tienen que caber, `FitBox`. Para elegir: `SearchSe
 (grupos y teclado) que sustituye a los `<select>` nativos; `ChoiceToggle`, la opción entre pocas (en fila o en
 rejilla); `SearchCombobox`, el buscador que no toca la lista de debajo. Las tablas se ordenan con `useSort` +
 `SortHeader` (si `FitBox` las pasa a fichas, con el «Ordenar por» de `SortPicker`) y las listas de jugadores se pueden agrupar por posición (`GroupByPositionToggle`). Iconos de **Font
-Awesome** (`src/icons.ts`).
+Awesome** (`src/icons.ts`). Los escudos (`TeamCrest`) van en un círculo claro en listas y fichas; dentro de los eventos
+de los calendarios, con `bare`, enteros y sin círculo, sobre el color del evento (la API ya los sirve sin el fondo
+blanco pintado).
 
 Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
 la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en escritorio, se mueve con el viento con
@@ -168,8 +170,9 @@ día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva
 enlace con QR (`/taquilla/:token`) para quien cobra sin cuenta: la misma pantalla, solo de ese partido. Cerrada, se
 corrige a mano (por ejemplo, con lo contado en papel) y se exporta a CSV. Para probar el directo hace falta un partido
 en casa ese día. En *Agenda* (`/club/agenda`): los
-entrenamientos y partidos de todas sus plantillas en un solo calendario, cada uno con la etiqueta de su equipo («CAU»,
-«CAU B»), filtro por equipo y «Lo próximo»; en el mes salen todos los de cada día (la fila crece, sin «+N más»), y a
+entrenamientos y partidos de todas sus plantillas en un solo calendario, cada uno con el escudo de su equipo (el del
+club si no tiene; el filial que comparte escudo, con su letra al lado: «B»), filtro por equipo y «Lo próximo»; en el
+mes salen todos los de cada día (la fila crece, sin «+N más»), y a
 la misma hora, en el orden de «Lo próximo»; cada cosa se abre en la agenda de su plantilla o en su convocatoria (también
 pide la licencia del club vigente). En la ficha de cada equipo suyo corrige la
 plantilla publicada (`ClubRosterEditor`) y apunta las medidas del terreno de juego (`TeamPitchEditor`, que usa el
@@ -261,7 +264,8 @@ con tres pestañas (`ResponsiveTabs`):
   (`components/personal/agenda.ts` junta y ordena). Cada cosa con su aspecto: el partido relleno y con balón (el jugado,
   del color de su resultado, con la convocatoria y los no disponibles como en la plantilla), el entrenamiento con el
   fondo del color de su tipo y la sesión propia en blanco con la franja de su tipo y un lápiz; con varias plantillas,
-  cada partido y entrenamiento dice de qué equipo es, y la leyenda lo explica. La sesión propia se abre en su ventana
+  cada partido y entrenamiento lleva el escudo de su equipo (el filial que comparte escudo, con su letra), y la leyenda
+  lo explica. La sesión propia se abre en su ventana
   (`PlannedSessionModal`); el entrenamiento, en la agenda de su plantilla (`?sesion=`), y el partido, en su página
   (antes de jugarse, en la convocatoria). Al pulsar un hueco, con plantillas, `AgendaPlanChooser` pregunta si es una
   sesión propia o un entrenamiento de qué plantilla (`TrainingPlanModal` con la biblioteca de esa plantilla); sin
@@ -380,7 +384,8 @@ src/
 │   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal), SheetOpenBadge (acta
 │   │                 sin cerrar por el árbitro)
 │   ├── videos/       MatchVideos (lista, análisis y pases), VideoUploader (por trozos), VideoPlayer (Plyr)
-│   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club), sesiones, ejercicios y biblioteca, jugadores a prueba,
+│   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club, cada uno con
+│   │                 CalendarTeamMark: su escudo y la letra del filial de teamMarks), sesiones, ejercicios y biblioteca, jugadores a prueba,
 │   │                 MatchCallUpPanel (convocatoria) y attendance/ (asistencia en cuatro vistas)
 │   ├── squads/       SquadAccessCard, lesiones (InjuryPanel, InjuryFormModal, InjuryDocuments), DisciplineBadge,
 │   │                 SquadSeasonTable, AddSquadPlayerModal
