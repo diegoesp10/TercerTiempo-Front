@@ -62,7 +62,7 @@ const plans = computed(() => [
     holder: 'Coach' as const,
     title: 'Entrenador sin club',
     icon: 'clipboard-list',
-    lines: ['Tu biblioteca de ejercicios', 'Tu planificación en un calendario propio', 'La previa de cualquier partido', 'Seguimiento de equipos y jugadores con tus notas'],
+    lines: ['Tu biblioteca de ejercicios', 'Tu agenda: tus sesiones en un calendario propio', 'La previa de cualquier partido', 'Seguimiento de equipos y jugadores con tus notas'],
   },
 ]);
 

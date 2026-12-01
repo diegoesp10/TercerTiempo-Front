@@ -77,7 +77,7 @@ const upcoming = computed(() =>
       <section class="card">
         <div class="mb-3 flex items-center justify-between gap-2">
           <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="star" class="h-4 w-4 text-gold" />Seguimiento</h2>
-          <RouterLink :to="{ name: 'follows' }" class="text-sm text-accent-400 hover:underline">Ver todo</RouterLink>
+          <RouterLink :to="{ name: auth.isCoach ? 'agenda-follows' : 'follows' }" class="text-sm text-accent-400 hover:underline">Ver todo</RouterLink>
         </div>
         <p v-if="follows === null" class="text-sm text-slate-500">Cargando…</p>
         <p v-else-if="follows.length === 0" class="text-sm text-slate-600">
@@ -98,16 +98,16 @@ const upcoming = computed(() =>
         </ul>
       </section>
 
-      <!-- Planificación y biblioteca del técnico -->
+      <!-- Agenda y biblioteca del técnico -->
       <section v-if="auth.isCoach" class="card">
         <div class="mb-3 flex items-center justify-between gap-2">
           <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="calendar-days" class="h-4 w-4 text-brand-500" />Próximas sesiones</h2>
-          <RouterLink :to="{ name: 'my-planner' }" class="text-sm text-accent-400 hover:underline">Planificación</RouterLink>
+          <RouterLink :to="{ name: 'agenda' }" class="text-sm text-accent-400 hover:underline">Agenda</RouterLink>
         </div>
         <p v-if="sessions === null" class="text-sm text-slate-500">Cargando…</p>
         <p v-else-if="sessions.length === 0" class="text-sm text-slate-600">
           Nada planificado en los próximos 30 días.
-          <RouterLink :to="{ name: 'my-planner' }" class="font-medium text-accent-400 hover:underline">Planifica una sesión</RouterLink>.
+          <RouterLink :to="{ name: 'agenda' }" class="font-medium text-accent-400 hover:underline">Planifica una sesión</RouterLink>.
         </p>
         <ul v-else class="divide-y divide-line text-sm">
           <li v-for="s in sessions.slice(0, 5)" :key="s.id" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
@@ -135,7 +135,7 @@ const upcoming = computed(() =>
       </h2>
       <p v-if="auth.isCoach" class="mt-2 text-sm text-slate-600">
         Tu club te nombra para un equipo y una temporada y te entrega un <strong>código de acceso</strong>. Al canjearlo entras en el
-        cuerpo técnico de esa plantilla, y tu biblioteca y tu planificación siguen contigo.
+        cuerpo técnico de esa plantilla, y tu agenda y tu biblioteca siguen contigo.
       </p>
       <p v-else class="mt-2 text-sm text-slate-600">
         Si tu club gestiona la plantilla en Tercer Tiempo, pídele el <strong>código personal</strong> de tu ficha: al introducirlo, tus

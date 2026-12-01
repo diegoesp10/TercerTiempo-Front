@@ -5,7 +5,6 @@ import ExerciseCopyModal from '@/components/personal/ExerciseCopyModal.vue';
 import OwnToolsLocked from '@/components/personal/OwnToolsLocked.vue';
 import ExerciseLibraryEditor from '@/components/trainings/ExerciseLibraryEditor.vue';
 import Alert from '@/components/ui/Alert.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useAccountLicense } from '@/composables/useAccountLicense';
 import { useAsync } from '@/composables/useAsync';
@@ -13,8 +12,8 @@ import { useAuthStore } from '@/stores/auth';
 import type { ExerciseDto, ExercisesCopiedDto } from '@/types/api';
 
 /**
- * Biblioteca propia del técnico: sus ejercicios, no los de un club. La lleva consigo tenga plantilla o no, la usa al
- * planificar sus sesiones y, con plantilla, la copia a la del club (o se trae la del club) con un clic.
+ * Biblioteca propia del técnico, en su Agenda: sus ejercicios, no los de un club. La lleva consigo tenga plantilla o no,
+ * la usa al planificar sus sesiones y, con plantilla, la copia a la del club (o se trae la del club) con un clic.
  */
 const auth = useAuthStore();
 const license = useAccountLicense();
@@ -42,22 +41,17 @@ function onCopied(result: { toSquad: boolean; squadName: string; copied: Exercis
 </script>
 
 <template>
-  <PageHeader title="Mi biblioteca" subtitle="Tus ejercicios, no los de un club: los llevas contigo tengas plantilla o no y los tienes a mano al planificar.">
-    <template #actions>
-      <button v-if="squads.length && !license.locked.value" type="button" class="btn-secondary" @click="copyOpen = true">
-        <Icon icon="copy" class="mr-1.5 h-3.5 w-3.5" />Copiar con una plantilla
-      </button>
-      <RouterLink :to="{ name: 'my-planner' }" class="btn-ghost">
-        <Icon icon="calendar-days" class="mr-1.5 h-3.5 w-3.5" />Planificación
-      </RouterLink>
-    </template>
-  </PageHeader>
-
   <OwnToolsLocked v-if="license.locked.value" :individual="license.individual.value" what="Tu biblioteca" />
   <Spinner v-else-if="loading && !data" />
   <Alert v-else-if="error" kind="error">{{ error }}</Alert>
 
   <template v-else-if="data">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p class="min-w-0 max-w-2xl flex-1 text-sm text-slate-500">Tus ejercicios, no los de un club: los llevas contigo tengas plantilla o no y los tienes a mano al planificar.</p>
+      <button v-if="squads.length" type="button" class="btn-secondary" @click="copyOpen = true">
+        <Icon icon="copy" class="mr-1.5 h-3.5 w-3.5" />Copiar con una plantilla
+      </button>
+    </div>
     <Alert v-if="notice" kind="success" class="mb-4">{{ notice }}</Alert>
     <p v-if="!squads.length" class="mb-4 text-sm text-slate-500">
       <Icon icon="circle-info" class="mr-1 h-3.5 w-3.5 text-accent-400" />Cuando entres en un club, copias tus ejercicios a la biblioteca de su plantilla con un clic.

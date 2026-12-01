@@ -10,7 +10,7 @@ federación** (asturfutbol.es) y puede subir el **vídeo del partido** y pedir s
 para el acta. Cada **jugador** se vincula a su ficha, ve en su panel cuánto aporta a nivel individual, a su equipo y
 frente al resto de la liga, y firma sus convocatorias. Jugadores y técnicos también pueden darse de alta **sin club**,
 con una licencia individual; con club o sin él, tienen sus herramientas propias: el seguimiento de equipos y jugadores
-y, el técnico, su biblioteca de ejercicios y su planificación. Lo interno de cada plantilla es privado: alguien de
+y, el técnico, su agenda y su biblioteca de ejercicios. Lo interno de cada plantilla es privado: alguien de
 fuera solo ve el acta interna o el vídeo de un partido con un **pase** que le da el club.
 
 La API vive en su propio repositorio: [TercerTiempo-Back](https://github.com/diegoesp10/TercerTiempo-Back).
@@ -239,13 +239,32 @@ sin club, el menú le lleva a *Mi panel*. La licencia individual se contrata en 
 por meses o por años, y allí se ve también si ya la cubre la del club, con la opción de cancelar la individual que siga
 renovándose (sin sesión, esa página enseña los dos precios y lleva al alta sin club).
 
-**Herramientas propias** (jugador y técnico, con club o sin él; en el menú): *Seguimiento* (`/seguimiento`: «Seguir» en
-la ficha de un equipo o de un jugador, con sus próximos partidos, sus números según las actas oficiales y una nota que
-solo ve quien la escribe) y, el técnico, *Biblioteca* (`/biblioteca`: sus ejercicios, que puede copiar a la biblioteca
-de su plantilla o traerse los de ella) y *Planificación* (`/planificacion`: sus sesiones con sus ejercicios en un
-calendario propio, sin jugadores ni asistencia); además, el técnico ve la previa en la página de cualquier partido que
-no sea de su equipo. Sin una licencia que le cubra, cada herramienta dice lo que falta y dónde contratarla
-(`OwnToolsLocked`); lo guardado se conserva.
+**Herramientas propias** (jugador y técnico, con club o sin él; en el menú). El jugador tiene *Seguimiento*
+(`/seguimiento`: «Seguir» en la ficha de un equipo o de un jugador, con sus próximos partidos, sus números según las
+actas oficiales y una nota que solo ve quien la escribe). El técnico tiene **Agenda** (`/agenda`, `AgendaLayoutView`),
+con tres pestañas (`ResponsiveTabs`):
+
+- *Calendario* (`/agenda`, `AgendaView` + `components/personal/AgendaCalendar`): Mes, Semana, Día y Lista (la vista se
+  recuerda en `tt.calendar.view`, la misma que la agenda de la plantilla) con sus **sesiones propias** (con sus
+  ejercicios, sin jugadores ni asistencia) y, si forma parte del cuerpo técnico de alguna plantilla, también **sus
+  partidos y sus entrenamientos**: lo que da `GET /api/squads/{id}/agenda` de cada una, junto con `GET
+  /api/coaches/me/planner`. Se pide de una vez la ventana del mes de hoy y, al salir de ella, el tramo que se ve
+  (`components/personal/agenda.ts` junta y ordena). Cada cosa con su aspecto: el partido relleno y con balón (el jugado,
+  del color de su resultado, con la convocatoria y los no disponibles como en la plantilla), el entrenamiento con el
+  fondo del color de su tipo y la sesión propia en blanco con la franja de su tipo y un lápiz; con varias plantillas,
+  cada partido y entrenamiento dice de qué equipo es, y la leyenda lo explica. La sesión propia se abre en su ventana
+  (`PlannedSessionModal`); el entrenamiento, en la agenda de su plantilla (`?sesion=`), y el partido, en su página
+  (antes de jugarse, en la convocatoria). Al pulsar un hueco, con plantillas, `AgendaPlanChooser` pregunta si es una
+  sesión propia o un entrenamiento de qué plantilla (`TrainingPlanModal` con la biblioteca de esa plantilla); sin
+  plantillas (cuenta sin club), solo lo suyo.
+- *Biblioteca* (`/agenda/biblioteca`, `MyLibraryView`): sus ejercicios, que puede copiar a la biblioteca de su
+  plantilla o traerse los de ella.
+- *Seguimiento* (`/agenda/seguimiento`, el mismo `FollowsView` con `embedded`).
+
+Las direcciones de antes siguen valiendo: `/planificacion` y `/biblioteca` redirigen a la Agenda, y `/seguimiento`, con
+cuenta de técnico, a su pestaña. Además, el técnico ve la previa en la página de cualquier partido que no sea de su
+equipo. Sin una licencia que le cubra, cada herramienta dice lo que falta y dónde contratarla (`OwnToolsLocked`); lo
+guardado se conserva.
 
 **Sin cuenta**: *Liga*, con la **jornada en curso** (o la próxima) de la liga elegida y navegación al resto, la
 clasificación con las plazas reales de ascenso y descenso y el previsor de resultados (`/liga?vista=previsor`);
@@ -360,8 +379,9 @@ src/
 │   │                 passes.ts), RequestAccessModal, ClubBalanceCard («Cobrar»), ClubPayoutsTab
 │   ├── licensing/    PlanCards, LicensePanel, LicenseBanner, IndividualLicenseSection (licencia individual),
 │   │                 MockCheckoutForm (pasarela simulada)
-│   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, PlannerCalendar,
-│   │                 PlannedSessionModal y ExerciseCopyModal (copiar ejercicios entre tu biblioteca y la plantilla)
+│   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, AgendaCalendar
+│   │                 (con agenda.ts), AgendaPlanChooser, PlannedSessionModal y ExerciseCopyModal (copiar ejercicios
+│   │                 entre tu biblioteca y la plantilla)
 │   ├── admin/        paneles de /jobs y AdminMfaStep (segundo factor)
 │   ├── search/       SearchPalette, SearchTrigger, DashboardSearch
 │   └── alerts/ (AlertBell), charts/, clubs/ (ClubPicker, ClubCrestEditor), home/ (escaparates de la portada),
@@ -376,7 +396,7 @@ src/
     ├── squad/    SquadLayoutView (cabecera y pestañas) con SquadPlayersView, SquadMatchesView, SquadTrainingsView
     │             (agenda), SquadStatsView, SquadCompareView, SquadPlayerProfileView y MatchSheetView (el partido);
     │             la antigua dirección de la convocatoria redirige a su pestaña
-    ├── personal/ FollowsView (/seguimiento), MyLibraryView (/biblioteca), PlannerView (/planificacion)
+    ├── personal/ AgendaLayoutView (/agenda) con AgendaView, MyLibraryView y FollowsView; FollowsView (/seguimiento)
     ├── passes/   PassRedeemView (/pase), MyPassesView (/mis-pases)
     ├── referees/ RefereesView, RefereeView
     ├── admin/    JobsView (/jobs)

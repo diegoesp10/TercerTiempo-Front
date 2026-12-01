@@ -34,7 +34,7 @@ const firstSquadId = computed(() => (result.value && 'teams' in result.value ? r
 // Lo que incluye, en el resumen del pedido.
 const included = computed(() => {
   if (!data.value) return [];
-  if (data.value.holder === 'Coach') return ['Tu biblioteca de ejercicios y tu planificación, sin club', 'La previa de cualquier partido', 'Seguimiento de equipos y jugadores con tus notas'];
+  if (data.value.holder === 'Coach') return ['Tu agenda y tu biblioteca de ejercicios, sin club', 'La previa de cualquier partido', 'Seguimiento de equipos y jugadores con tus notas'];
   if (data.value.holder === 'Player') return ['Seguimiento de equipos y jugadores, sin club', 'Sus próximos partidos y sus números oficiales', 'Tus notas, que solo ves tú'];
   return ['Plantilla entera y todas las herramientas para el club', data.value.staffSeats > 0 ? `${staffCountLabel(data.value.staffSeats)} con cuenta, para cualquier equipo` : 'Técnicos con cuenta cuando los necesites'];
 });

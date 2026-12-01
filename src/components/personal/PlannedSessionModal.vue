@@ -74,7 +74,8 @@ watch(() => props.open, (open) => {
     items.value = [];
   }
   originalItems = JSON.stringify(items.value);
-});
+  // immediate: la ventana se monta la primera vez que se abre (useLazyMount), ya abierta.
+}, { immediate: true });
 
 const missing = computed(() => ({
   date: !form.value.date,
@@ -140,7 +141,7 @@ async function submit() {
 async function remove() {
   const s = props.session;
   if (!s) return;
-  const ok = await confirmDialog({ title: `Borrar «${s.title}»`, message: 'La sesión desaparece de tu planificación; los ejercicios de tu biblioteca siguen ahí.', confirmLabel: 'Borrar', danger: true });
+  const ok = await confirmDialog({ title: `Borrar «${s.title}»`, message: 'La sesión desaparece de tu agenda; los ejercicios de tu biblioteca siguen ahí.', confirmLabel: 'Borrar', danger: true });
   if (!ok) return;
   busy.value = true;
   error.value = null;

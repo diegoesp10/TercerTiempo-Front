@@ -13,8 +13,10 @@ import type { FollowDto } from '@/types/api';
 
 /**
  * «Seguimiento» de las cuentas de jugador y de entrenador, con club o sin él: los equipos y jugadores que siguen, con sus
- * próximos partidos y sus números oficiales, y una nota que solo ve quien sigue. Nunca nada interno de un club.
+ * próximos partidos y sus números oficiales, y una nota que solo ve quien sigue. Nunca nada interno de un club. El
+ * jugador lo tiene como página propia; el técnico, como pestaña de su Agenda (`embedded`, sin cabecera).
  */
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false });
 const license = useAccountLicense();
 const { data, loading, error } = useAsync(() => api.personal.follows(), { redirectOnError: false });
 
@@ -37,7 +39,8 @@ function remove(id: string) {
 </script>
 
 <template>
-  <PageHeader title="Seguimiento" subtitle="Equipos y jugadores que sigues: sus próximos partidos, sus números oficiales y tus notas, que solo ves tú." />
+  <PageHeader v-if="!props.embedded" title="Seguimiento" subtitle="Equipos y jugadores que sigues: sus próximos partidos, sus números oficiales y tus notas, que solo ves tú." />
+  <p v-else class="mb-4 max-w-2xl text-sm text-slate-500">Equipos y jugadores que sigues: sus próximos partidos, sus números oficiales y tus notas, que solo ves tú.</p>
 
   <OwnToolsLocked v-if="license.locked.value" :individual="license.individual.value" what="El seguimiento" />
   <Spinner v-else-if="loading && !data" />

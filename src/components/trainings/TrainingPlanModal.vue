@@ -96,7 +96,8 @@ watch(() => props.open, (open) => {
   const date = props.date ?? new Date().toISOString().slice(0, 10);
   const weekday = weekdays[(new Date(`${date}T00:00:00`).getDay() + 6) % 7]!;
   form.value = { kind: 'Season', title: '', date, time: props.time ?? '19:30', durationMinutes: 90, location: '', notes: '', repeat: false, weekdays: [weekday], until: '' };
-});
+  // immediate: la ventana se monta la primera vez que se abre (useLazyMount), ya abierta.
+}, { immediate: true });
 
 function toggleWeekday(day: Weekday) {
   form.value.weekdays = form.value.weekdays.includes(day) ? form.value.weekdays.filter((d) => d !== day) : [...form.value.weekdays, day];

@@ -101,8 +101,8 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Previas con solo lo jugado antes del partido y los precedentes de otras temporadas.',
       'Tu nota a quien pita, definitiva tras confirmarla dos veces.',
       'Los pases que das, desde «Mis pases»: generas uno eligiendo la plantilla y el partido, sin entrar en el acta interna, y ves si lo han canjeado, quién y cuándo.',
-      'Tus herramientas, tengas equipo o no: «Mi biblioteca» de ejercicios, «Planificación» con tus sesiones en un calendario propio, «Seguimiento» de equipos y jugadores con tus notas y la previa de cualquier partido. Con plantilla, copias tus ejercicios a su biblioteca (o te traes los suyos) con un clic.',
-      'Sin club, por tu cuenta: te das de alta sin código, con un mes gratis y después tu licencia de entrenador, y trabajas con tus herramientas sin ver nada interno de ningún club. Cuando un club te nombra, canjeas su código y tu biblioteca y tu planificación siguen contigo.',
+      'Tu «Agenda», tengas equipo o no: un calendario con tus sesiones y, con plantilla, sus partidos y entrenamientos (cada cosa de su color), desde el que preparas una sesión tuya o un entrenamiento de la plantilla; y en sus pestañas, tu biblioteca de ejercicios y el seguimiento de equipos y jugadores con tus notas. Además, la previa de cualquier partido. Con plantilla, copias tus ejercicios a su biblioteca (o te traes los suyos) con un clic.',
+      'Sin club, por tu cuenta: te das de alta sin código, con un mes gratis y después tu licencia de entrenador, y trabajas con tus herramientas sin ver nada interno de ningún club. Cuando un club te nombra, canjeas su código y tu agenda y tu biblioteca siguen contigo.',
     ],
   },
 ];

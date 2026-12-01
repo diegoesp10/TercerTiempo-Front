@@ -26,7 +26,7 @@ const pastAppointments = computed(() => appointments.value.filter((a) => a.statu
 <template>
   <PageHeader
     :title="`Hola, ${auth.displayName}`"
-    :subtitle="squads.length ? 'Plantillas en las que formas parte del cuerpo técnico esta temporada.' : 'Trabajas por tu cuenta, sin club: tu seguimiento, tu biblioteca y tu planificación.'"
+    :subtitle="squads.length ? 'Plantillas en las que formas parte del cuerpo técnico esta temporada.' : 'Trabajas por tu cuenta, sin club: tu agenda, tu biblioteca y tu seguimiento.'"
   >
     <template #actions>
       <DashboardSearch />

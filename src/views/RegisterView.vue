@@ -216,8 +216,8 @@ async function submit() {
           <ChoiceToggle v-model="mode" :options="modeOptions" label="Con club o sin club" min-item="11rem" />
           <p v-if="independent" class="rounded-xl border border-line bg-surface-2 p-3 text-xs leading-relaxed text-slate-600">
             <template v-if="isCoach">
-              Trabajas por tu cuenta: tu biblioteca de ejercicios, tu planificación, el seguimiento de equipos y jugadores y la
-              previa de cualquier partido. Nunca ves lo interno de ningún club.
+              Trabajas por tu cuenta: tu agenda de sesiones, tu biblioteca de ejercicios, el seguimiento de equipos y jugadores
+              y la previa de cualquier partido. Nunca ves lo interno de ningún club.
             </template>
             <template v-else>
               Sigues equipos y jugadores, ves sus próximos partidos y sus números oficiales y apuntas notas que solo ves tú. Sin

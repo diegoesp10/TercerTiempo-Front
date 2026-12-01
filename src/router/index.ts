@@ -123,11 +123,22 @@ const router = createRouter({
     { path: '/pase/:code?', name: 'pass', component: () => import('@/views/passes/PassRedeemView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
     { path: '/mis-convocatorias', name: 'my-callups', component: () => import('@/views/player/MyCallUpsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/mis-pases', name: 'my-passes', component: () => import('@/views/passes/MyPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
-    // Herramientas propias del jugador y del técnico, con club o sin él: el seguimiento y, el técnico, su biblioteca y su
-    // planificación.
+    // Herramientas propias del jugador y del técnico, con club o sin él. El jugador tiene su seguimiento; el técnico, su
+    // Agenda: el calendario (sus sesiones y, con plantilla, sus partidos y entrenamientos), su biblioteca y su seguimiento.
     { path: '/seguimiento', name: 'follows', component: () => import('@/views/personal/FollowsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
-    { path: '/biblioteca', name: 'my-library', component: () => import('@/views/personal/MyLibraryView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
-    { path: '/planificacion', name: 'my-planner', component: () => import('@/views/personal/PlannerView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
+    {
+      path: '/agenda',
+      component: () => import('@/views/personal/AgendaLayoutView.vue'),
+      meta: { requiresAuth: true, profileOnly: true, root: true },
+      children: [
+        { path: '', name: 'agenda', component: () => import('@/views/personal/AgendaView.vue') },
+        { path: 'biblioteca', name: 'my-library', component: () => import('@/views/personal/MyLibraryView.vue') },
+        { path: 'seguimiento', name: 'agenda-follows', component: () => import('@/views/personal/FollowsView.vue'), props: { embedded: true } },
+      ],
+    },
+    // Las direcciones de antes de la Agenda (30-11-2026) siguen valiendo.
+    { path: '/planificacion', redirect: { name: 'agenda' } },
+    { path: '/biblioteca', redirect: { name: 'my-library' } },
     { path: '/club/pases', name: 'club-passes', component: () => import('@/views/club/ClubPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/club/taquilla', name: 'club-attendance', component: () => import('@/views/club/ClubAttendanceView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/club/agenda', name: 'club-agenda', component: () => import('@/views/club/ClubAgendaView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
@@ -154,6 +165,8 @@ function lowerCaseIds(params: RouteParamsGeneric): RouteParamsGeneric | null {
   }
   return changed ? result : null;
 }
+
+const AGENDA_ROUTES = new Set(['agenda', 'my-library', 'agenda-follows']);
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
@@ -188,9 +201,12 @@ router.beforeEach(async (to) => {
   // Los ajustes del jugador están dentro de «Mi perfil», y «Mi perfil» es solo del jugador.
   if (to.name === 'settings' && auth.isPlayer) return { name: 'my-profile', hash: '#ajustes', replace: true };
   if (to.name === 'my-profile' && auth.isAuthenticated && !auth.isPlayer) return auth.profileRoute ?? { name: 'settings' };
-  // Las herramientas propias son de las cuentas de jugador y de técnico; la biblioteca y la planificación, solo del técnico.
+  // Las herramientas propias son de las cuentas de jugador y de técnico: el seguimiento, de los dos (el del técnico, dentro
+  // de su Agenda); la Agenda y la biblioteca, solo del técnico.
   if (to.name === 'follows' && auth.isClub) return { name: 'home' };
-  if ((to.name === 'my-library' || to.name === 'my-planner') && auth.isAuthenticated && !auth.isCoach) return { name: 'home' };
+  if (to.name === 'follows' && auth.isCoach) return { name: 'agenda-follows', query: to.query, hash: to.hash, replace: true };
+  if (to.name === 'agenda-follows' && auth.isPlayer) return { name: 'follows', query: to.query, hash: to.hash, replace: true };
+  if (AGENDA_ROUTES.has(String(to.name)) && auth.isAuthenticated && !auth.isCoach) return { name: 'home' };
 
   return true;
 });

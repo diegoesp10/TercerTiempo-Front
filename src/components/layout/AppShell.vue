@@ -58,9 +58,10 @@ const links = computed<NavLink[]>(() => {
     }
   }
 
-  // Herramientas propias, con club o sin él: el seguimiento y, el técnico, su biblioteca y su planificación.
-  if (auth.isPlayer || auth.isCoach) items.push({ to: '/seguimiento', label: 'Seguimiento' });
-  if (auth.isCoach) items.push({ to: '/biblioteca', label: 'Biblioteca' }, { to: '/planificacion', label: 'Planificación' });
+  // Herramientas propias, con club o sin él: el técnico, su Agenda (calendario, biblioteca y seguimiento, en pestañas);
+  // el jugador, su seguimiento.
+  if (auth.isCoach) items.push({ to: '/agenda', label: 'Agenda' });
+  if (auth.isPlayer) items.push({ to: '/seguimiento', label: 'Seguimiento' });
 
   // Pases por partido: el club gestiona solicitudes, precios y ventas; el resto de cuentas, los que ha canjeado. La
   // taquilla (asistentes y entradas de sus partidos) y la agenda de todos sus equipos son solo del club.
