@@ -187,6 +187,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Las estadísticas comparativas «frente a la liga» y «En la liga» de un jugador usan, de forma agregada (medias, mejor cifra, percentiles y su puesto), las actas internas de su plantilla y las de las plantillas abiertas a solicitudes, y solo las ve quien puede ver la ficha de ese jugador. Para comparar uno a uno solo salen sus compañeros de plantilla y, de otras plantillas abiertas a solicitudes, los jugadores que han hecho público su perfil (con su nombre, su equipo y sus cifras de la temporada); los demás solo cuentan en las medias. Quien no quiera salir puede dejar su perfil como privado en cualquier momento.</li>
         <li>El personal de administración de Tercer Tiempo puede consultar los datos en modo de solo lectura para dar soporte, garantizar la seguridad y atender requerimientos legales, con verificación en dos pasos y deber de confidencialidad. No puede abrir los documentos médicos.</li>
         <li>La <strong>taquilla</strong> de los partidos solo la ve la cuenta del club, que es la que la lleva; ni su cuerpo técnico ni sus jugadores.</li>
+        <li>La <strong>agenda del club</strong> junta, solo para la cuenta del club, los entrenamientos y partidos de todas sus plantillas con lo mismo que ya ve en cada una (convocatorias, quién viene y quién no puede jugar). No incluye la agenda propia de cada entrenador.</li>
         <li>Un jugador vinculado puede desvincularse de su ficha en cualquier momento desde su panel.</li>
       </ul>
     </section>

@@ -2,8 +2,8 @@
 
 SPA de **Tercer Tiempo**, plataforma de seguimiento del rendimiento de cada jugador, partido a partido, para equipos de
 categoría absoluta (amateur, regional y nacional). El **club** nombra a los técnicos de sus equipos cada temporada y les
-entrega un código de acceso; lleva su licencia, los pases y la taquilla, y consulta las plantillas, que lleva su cuerpo
-técnico. El **cuerpo técnico** gestiona la plantilla de su equipo (fichas, lesiones, agenda de entrenamientos y
+entrega un código de acceso; lleva su licencia, los pases y la taquilla, y consulta las plantillas (cada una o todas juntas en la
+agenda del club), que lleva su cuerpo técnico. El **cuerpo técnico** gestiona la plantilla de su equipo (fichas, lesiones, agenda de entrenamientos y
 convocatorias), genera un código personal para cada jugador y, tras cada partido, rellena el acta interna (minutos,
 goles, asistencias, tiros, pases, paradas, tarjetas…; la nota se calcula sola), la compara con el **acta oficial de la
 federación** (asturfutbol.es) y puede subir el **vídeo del partido** y pedir su análisis automático, que propone datos
@@ -148,8 +148,8 @@ Ninguna cuenta ni contraseña de prueba está en este repositorio: las cuentas s
 
 **Club**: *Darme de alta* → «Club», eligiendo el club en el desplegable (`ClubPicker`: sus equipos quedan
 vinculados). Si la API pide invitación para la beta, el alta de un club necesita la del administrador (enlace
-`/registro?beta=CÓDIGO`, que deja el club elegido). → *Mi club*: «Gestión del club» (Taquilla, Pases, Licencias y
-Nombrar técnicos) y una tarjeta por equipo con su licencia y sus técnicos vigentes («Abrir plantilla» la crea si aún no
+`/registro?beta=CÓDIGO`, que deja el club elegido). → *Mi club*: «Gestión del club» (Agenda del club, Taquilla, Pases,
+Licencias y Nombrar técnicos) y una tarjeta por equipo con su licencia y sus técnicos vigentes («Abrir plantilla» la crea si aún no
 la tiene esta temporada) → **«Nombrar a un técnico»** (equipo, nombre, rol y validez; por defecto hasta el final de la
 temporada) → **«Crear nombramiento y código»**: aparece el **código de acceso** para entregárselo. Desde
 «Nombramientos» se prorroga, acorta o revoca cada uno. El club consulta todo lo de sus plantillas («Tu club ·
@@ -158,7 +158,10 @@ de técnico (la prueba empieza con el alta del club) y paga en `/pago/:session`:
 formulario como el de Stripe con sus tarjetas de prueba (no se cobra nada); con Stripe, la vuelta desde su página. En
 *Pases* (`/club/pases`): solicitudes de acceso, precios, ventas y cobros (el saldo se pide con «Cobrar»; sin la cuenta
 de cobro del club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`): asistentes y entradas de
-sus partidos, con exportación a CSV (pide la licencia del club vigente). En la ficha de cada equipo suyo corrige la
+sus partidos, con exportación a CSV (pide la licencia del club vigente). En *Agenda* (`/club/agenda`): los
+entrenamientos y partidos de todas sus plantillas en un solo calendario, cada uno con la etiqueta de su equipo («CAU»,
+«CAU B»), filtro por equipo y «Lo próximo»; cada cosa se abre en la agenda de su plantilla o en su convocatoria (también
+pide la licencia del club vigente). En la ficha de cada equipo suyo corrige la
 plantilla publicada (`ClubRosterEditor`) y apunta las medidas del terreno de juego (`TeamPitchEditor`, que usa el
 analizador de vídeo); el escudo se cambia en *Ajustes*.
 
@@ -338,7 +341,7 @@ src/
 │   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal), SheetOpenBadge (acta
 │   │                 sin cerrar por el árbitro)
 │   ├── videos/       MatchVideos (lista, análisis y pases), VideoUploader (por trozos), VideoPlayer (Plyr)
-│   ├── trainings/    TrainingCalendar (FullCalendar), sesiones, ejercicios y biblioteca, jugadores a prueba,
+│   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club), sesiones, ejercicios y biblioteca, jugadores a prueba,
 │   │                 MatchCallUpPanel (convocatoria) y attendance/ (asistencia en cuatro vistas)
 │   ├── squads/       SquadAccessCard, lesiones (InjuryPanel, InjuryFormModal, InjuryDocuments), DisciplineBadge,
 │   │                 SquadSeasonTable, AddSquadPlayerModal
@@ -360,7 +363,7 @@ src/
                   TeamsView, TeamDetailView, PlayerCardView, MatchDetailView, LeagueView, SearchView, SettingsView,
                   ServerErrorView y NotFoundView
     ├── club/     ClubHomeView, LicensePlansView (/licencias), LicenseCheckoutView (/pago), ClubPassesView,
-    │             ClubAttendanceView (/club/taquilla)
+    │             ClubAttendanceView (/club/taquilla), ClubAgendaView (/club/agenda)
     ├── coach/    CoachHomeView, CoachProfileView, RedeemView (/codigo-acceso)
     ├── player/   PlayerDashboardView, MyCallUpsView, MyProfileView
     ├── squad/    SquadLayoutView (cabecera y pestañas) con SquadPlayersView, SquadMatchesView, SquadTrainingsView

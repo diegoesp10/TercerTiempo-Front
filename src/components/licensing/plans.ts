@@ -10,6 +10,7 @@ import { individualLicenseLabels } from '@/utils/format';
 export const clubFeatures = [
   'Primer equipo y todos sus filiales con una sola licencia',
   'Taquilla de los partidos: asistentes, entradas y recaudación, para exportar',
+  'Agenda de todo el club: entrenamientos y partidos de todos los equipos en un calendario',
   'Pases por partido para quien no es de la plantilla',
   'El club lo consulta todo: agenda, convocatorias, actas internas, lesiones y vídeos',
   'Previa de cada partido y comparador de jugadores',

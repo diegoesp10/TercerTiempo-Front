@@ -35,6 +35,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
     title: 'Clubes',
     items: [
       'Todo lo de tus plantillas a la vista: agenda, partidos, entrenamientos, convocatorias, actas internas, lesiones y vídeos. Lo lleva tu cuerpo técnico; tú lo consultas.',
+      'La agenda de todo el club: los entrenamientos y partidos de todos tus equipos en un solo calendario, cada uno con la etiqueta de su equipo, y lo próximo de todos de un vistazo.',
       'La taquilla de cada partido: cuánta gente vino, cada tipo de entrada con su precio y las vendidas, lo recaudado en la temporada y un archivo para tu hoja de cálculo.',
       'Tus equipos y su cuerpo técnico, temporada a temporada.',
       'La licencia del club.',
