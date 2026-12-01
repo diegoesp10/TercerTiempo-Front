@@ -645,7 +645,7 @@ const suggestMounted = useLazyMount(suggesting);
       </template>
       <template v-else-if="rivalAccessState === 'pending'">
         <p><Icon icon="hourglass-half" class="mr-1 h-3.5 w-3.5 text-warning" />Tu solicitud a <strong class="text-slate-900">{{ rival.teamName }}</strong> está pendiente: su club todavía no la ha decidido.</p>
-        <RouterLink :to="{ name: 'my-passes' }" class="btn-ghost btn-sm">Mis pases</RouterLink>
+        <RouterLink :to="{ name: 'my-passes', query: { tab: 'solicitudes' } }" class="btn-ghost btn-sm">Mis solicitudes</RouterLink>
       </template>
       <template v-else>
         <p>

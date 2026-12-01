@@ -5,17 +5,24 @@ import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Spinner from '@/components/ui/Spinner.vue';
-import { confirmDialog } from '@/composables/useConfirm';
-import type { MatchPassDto, MatchPassesDto, MatchPassStatus } from '@/types/api';
+import { useAuthStore } from '@/stores/auth';
+import type { MatchPassDto, MatchPassesDto } from '@/types/api';
 import { formatKickoff, passContents, passPrice, passStatusLabels } from '@/utils/format';
-import { centsToEuros, eurosToCents, passLink } from '@/components/passes/passes';
+import { centsToEuros, confirmRevoke, eurosToCents, passLink, passStatusTone, useCopy } from '@/components/passes/passes';
 
 const props = defineProps<{
   squadId: string;
   matchId: string;
   /** Se llega desde el vídeo recién subido (o desde el acta interna): el formulario viene marcado y a la vista. */
   preset?: 'video' | 'sheet' | null;
+  /** Desde «Generar un pase» se dice de qué partido es (en el acta interna ya se sabe). */
+  title?: string;
 }>();
+// Se ha generado o revocado un pase: quien muestra la lista de los dados la vuelve a leer.
+const emit = defineEmits<{ changed: [] }>();
+
+// Los precios y la cuenta de cobro son del club: solo él tiene «Pases del club»; el cuerpo técnico lo lee.
+const auth = useAuthStore();
 
 const data = shallowRef<MatchPassesDto | null>(null);
 const loading = ref(false);
@@ -44,7 +51,7 @@ const price = ref('');
 const priceTouched = ref(false);
 const busy = ref(false);
 const created = ref<MatchPassDto | null>(null);
-const copied = ref<string | null>(null);
+const { copied, copy } = useCopy();
 
 // Sin la cuenta de cobro del club activa, los pases solo pueden ser gratis.
 const canCharge = computed(() => data.value?.canCharge ?? true);
@@ -99,6 +106,7 @@ async function create() {
     recipient.value = '';
     priceTouched.value = false;
     price.value = centsToEuros(suggested.value);
+    emit('changed');
     await load();
   } catch (e) {
     error.value = errorMessage(e);
@@ -107,45 +115,25 @@ async function create() {
   }
 }
 
-async function copy(text: string, key: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    copied.value = key;
-    setTimeout(() => { if (copied.value === key) copied.value = null; }, 2500);
-  } catch { /* sin portapapeles: el texto queda visible para copiarlo a mano */ }
-}
-
 async function revoke(pass: MatchPassDto) {
-  const redeemed = pass.status === 'Redeemed';
-  if (!(await confirmDialog({
-    title: 'Revocar el pase',
-    message: redeemed ? `${pass.redeemedBy ?? 'Quien lo canjeó'} dejará de ver lo que incluye.` : 'El código dejará de valer.',
-    confirmLabel: 'Revocar',
-    danger: true,
-  }))) return;
+  if (!(await confirmRevoke(pass))) return;
   busy.value = true;
   error.value = null;
   try {
     data.value = await api.passes.revoke(props.squadId, props.matchId, pass.id);
     if (created.value?.id === pass.id) created.value = null;
+    emit('changed');
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }
 }
-
-const statusTone: Record<MatchPassStatus, 'green' | 'amber' | 'red' | 'slate' | 'blue'> = {
-  Pending: 'blue',
-  Redeemed: 'green',
-  Revoked: 'slate',
-  Expired: 'slate',
-};
 </script>
 
 <template>
   <section class="card">
-    <h2 class="font-semibold text-slate-900">Pases de este partido</h2>
+    <h2 class="font-semibold text-slate-900">{{ title ? `Pases de ${title}` : 'Pases de este partido' }}</h2>
     <p class="mt-1 text-xs text-slate-500">
       Lo interno (acta interna y vídeo) solo lo ve tu plantilla. Para que lo vea alguien de fuera, genera un pase: es un
       código de un solo uso que se canjea dentro de Tercer Tiempo y queda ligado a la cuenta que lo canjea. Si tiene precio,
@@ -159,11 +147,13 @@ const statusTone: Record<MatchPassStatus, 'green' | 'amber' | 'red' | 'slate' | 
       <p class="mt-3 text-xs text-slate-500">
         <template v-if="data.canCharge">
           Precios de este partido: acta interna {{ passPrice(data.sheetPriceCents, data.currency) }} · vídeo {{ passPrice(data.videoPriceCents, data.currency) }}.
-          Se cambian en <RouterLink to="/club/pases" class="text-accent-400 hover:underline">Pases del club</RouterLink>.
+          <template v-if="auth.isClub">Se cambian en <RouterLink :to="{ path: '/club/pases', query: { tab: 'precios' } }" class="text-accent-400 hover:underline">Pases del club</RouterLink>.</template>
+          <template v-else>Los pone el club; puedes cambiar el de cada pase al generarlo.</template>
         </template>
         <template v-else>
-          Por ahora, los pases solo pueden ser gratis: el club no tiene activa su cuenta de cobro. Se da de alta en
-          <RouterLink :to="{ path: '/club/pases', query: { tab: 'cobros' } }" class="text-accent-400 hover:underline">Pases del club</RouterLink>.
+          Por ahora, los pases solo pueden ser gratis: el club no tiene activa su cuenta de cobro.
+          <template v-if="auth.isClub">Se da de alta en <RouterLink :to="{ path: '/club/pases', query: { tab: 'cobros' } }" class="text-accent-400 hover:underline">Pases del club</RouterLink>.</template>
+          <template v-else>La da de alta el club, en sus pases.</template>
         </template>
         <template v-if="data.openToRequests"> La plantilla está abierta a solicitudes: las que lleguen las aprueba el club.</template>
         <template v-else> La plantilla es privada: nadie puede pedir acceso, solo lo tendrá quien reciba un pase.</template>
@@ -232,7 +222,7 @@ const statusTone: Record<MatchPassStatus, 'green' | 'amber' | 'red' | 'slate' | 
           <div class="min-w-0">
             <p class="text-slate-900">
               <code class="mr-2 font-figures tracking-widest">{{ pass.code }}</code>
-              <Badge :tone="statusTone[pass.status]">{{ passStatusLabels[pass.status] }}</Badge>
+              <Badge :tone="passStatusTone[pass.status]">{{ passStatusLabels[pass.status] }}</Badge>
               <Badge v-if="pass.fromRequest" tone="slate" class="ml-1">Solicitud</Badge>
             </p>
             <p class="text-xs text-slate-500">

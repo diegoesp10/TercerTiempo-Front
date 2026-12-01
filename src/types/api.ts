@@ -2698,9 +2698,71 @@ export interface MyPassRequestDto {
   passRedeemed: boolean;
 }
 
+/** Pase de una solicitud aprobada que solo puede canjear esta cuenta y que aún no ha canjeado. */
+export interface MyPendingPassDto {
+  id: string;
+  /** Se canjea en /pase/{code}. */
+  code: string;
+  squadId: string;
+  teamId: string;
+  teamName: string;
+  clubName: string;
+  match: MatchDto;
+  includesSheet: boolean;
+  includesVideo: boolean;
+  allowsDownload: boolean;
+  priceCents: number;
+  currency: string;
+  /** Pending (se puede canjear hasta expiresAt), Expired (caducó sin canjearse) o Revoked (el club lo retiró antes). */
+  status: MatchPassStatus;
+  createdAt: string;
+  expiresAt: string;
+  /** El club que lo da tiene activa su cuenta de cobro; sin ella, uno con precio no se puede canjear todavía. */
+  clubCanCharge: boolean;
+}
+
 export interface MyPassesDto {
   passes: MyPassDto[];
   requests: MyPassRequestDto[];
+  /** Por canjear: primero los que aún valen (el que caduca antes, arriba), luego los caducados y los retirados. */
+  toRedeem: MyPendingPassDto[];
+}
+
+/** Un pase que ha dado la cuenta, con su partido y quién lo dio. */
+export interface GivenPassDto {
+  /** Como en la pestaña «Pases» del acta interna; canRevoke solo si quien pregunta sigue llevando esa plantilla. */
+  pass: MatchPassDto;
+  squadId: string;
+  teamId: string;
+  teamName: string;
+  match: MatchDto;
+  /** Técnico que lo generó; null si lo dio el club (también los de sus solicitudes aprobadas). */
+  givenByCoach: string | null;
+}
+
+export interface GivenPassesDto {
+  /** Puede dar pases ahora: un club con equipos o alguien del cuerpo técnico vigente de una plantilla. */
+  canGive: boolean;
+  /** Los 500 más recientes. */
+  passes: GivenPassDto[];
+}
+
+export interface GiveableMatchDto {
+  match: MatchDto;
+  /** Hay acta interna registrada: el pase puede incluirla. */
+  hasSheet: boolean;
+  /** Hay vídeo subido: el pase puede incluirlo. */
+  hasVideo: boolean;
+}
+
+/** Plantilla de la que la cuenta puede dar pases, con sus partidos ya jugados (el más reciente, primero). */
+export interface GiveableSquadDto {
+  squadId: string;
+  teamId: string;
+  teamName: string;
+  competitionName: string;
+  seasonLabel: string;
+  matches: GiveableMatchDto[];
 }
 
 export interface PassAccessRequest {

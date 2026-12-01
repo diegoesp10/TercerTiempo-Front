@@ -63,7 +63,7 @@ cabe con `useFit` y pasa de buscador ancho a lupa y de menú a hamburguesa; las 
 en un menú) y las tablas que tienen que caber, `FitBox`. Para elegir: `SearchSelect` es el desplegable con buscador
 (grupos y teclado) que sustituye a los `<select>` nativos; `ChoiceToggle`, la opción entre pocas (en fila o en
 rejilla); `SearchCombobox`, el buscador que no toca la lista de debajo. Las tablas se ordenan con `useSort` +
-`SortHeader` y las listas de jugadores se pueden agrupar por posición (`GroupByPositionToggle`). Iconos de **Font
+`SortHeader` (si `FitBox` las pasa a fichas, con el «Ordenar por» de `SortPicker`) y las listas de jugadores se pueden agrupar por posición (`GroupByPositionToggle`). Iconos de **Font
 Awesome** (`src/icons.ts`).
 
 Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
@@ -156,8 +156,9 @@ temporada) → **«Crear nombramiento y código»**: aparece el **código de acc
 consulta») sin escribir en ellas. En *Licencias* (`/licencias`, también `/precios`) contrata la licencia de club y las
 de técnico (la prueba empieza con el alta del club) y paga en `/pago/:session`: con la pasarela simulada, un
 formulario como el de Stripe con sus tarjetas de prueba (no se cobra nada); con Stripe, la vuelta desde su página. En
-*Pases* (`/club/pases`): solicitudes de acceso, precios, ventas y cobros (el saldo se pide con «Cobrar»; sin la cuenta
-de cobro del club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`): asistentes y entradas de
+*Pases* (`/club/pases`): solicitudes de acceso, «Generados» (todos los pases de sus equipos, con quién los dio y si se
+han canjeado), «Generar un pase», precios, ventas y cobros (el saldo se pide con «Cobrar»; sin la cuenta de cobro del
+club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`): asistentes y entradas de
 sus partidos, con exportación a CSV (pide la licencia del club vigente). En *Agenda* (`/club/agenda`): los
 entrenamientos y partidos de todas sus plantillas en un solo calendario, cada uno con la etiqueta de su equipo («CAU»,
 «CAU B»), filtro por equipo y «Lo próximo»; en el mes salen todos los de cada día (la fila crece, sin «+N más»), y a
@@ -252,8 +253,11 @@ clasificación con las plazas reales de ascenso y descenso y el previsor de resu
 cuerpo técnico de las actas y dorsales usados); la página de cada partido, con el acta oficial, el equipo arbitral y las
 notas que le ponen los equipos; *Árbitros*, por categoría y función; *Licencias* y los textos legales. Con cualquier
 cuenta, además: el buscador, la ficha de cada jugador con sus actas oficiales y el perfil de cada técnico. Lo interno de
-otra plantilla solo se ve con un pase de su club (`/pase/CÓDIGO`; los canjeados, en *Mis pases*), que se le puede pedir
-desde el partido si su plantilla está «Abierta a solicitudes».
+otra plantilla solo se ve con un pase de su club (`/pase/CÓDIGO`), que se le puede pedir desde el partido si su
+plantilla está «Abierta a solicitudes». *Mis pases* (`/mis-pases`, cada pestaña con `?tab=`) lo reúne todo:
+«Canjeados», «Por canjear» (los pases de sus solicitudes aprobadas), «Solicitudes» y, el cuerpo técnico, «Generados»
+(los que ha dado, si se han canjeado, quién y cuándo) y «Generar un pase» (`PassGenerator`: elige plantilla y partido y
+debajo sale el mismo `MatchPassesPanel` de la pestaña «Pases» del acta interna; plantilla y partido van en la dirección).
 
 **Administración**: `/jobs` (también `/cargatrabajo`), sin enlace en el menú. Entra con el usuario del administrador
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
@@ -336,8 +340,8 @@ src/
 │   ├── backgrounds/  GrassField (césped del fondo con viento)
 │   ├── auth/         AuthPitchPlay (pizarra de las pantallas de acceso), AppFeaturesInfo («Qué incluye»),
 │   │                 ChangePasswordCard
-│   ├── ui/           SearchSelect, ChoiceToggle, SearchCombobox, ResponsiveTabs, FitBox, SortHeader, BackButton,
-│   │                 Modal, ConfirmDialog, Skeleton, Spinner, ErrorPage, StatCard, Badge, Alert…
+│   ├── ui/           SearchSelect, ChoiceToggle, SearchCombobox, ResponsiveTabs, FitBox, SortHeader, SortPicker,
+│   │                 BackButton, Modal, ConfirmDialog, Skeleton, Spinner, ErrorPage, StatCard, Badge, Alert…
 │   ├── sheet/        InternalSheetTable (acta interna), OfficialSheetPanel, SheetComparison, SheetReferees,
 │   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal), SheetOpenBadge (acta
 │   │                 sin cerrar por el árbitro)
@@ -351,7 +355,9 @@ src/
 │   ├── matches/      MatchPreview (previa), NextMatchCard, MatchResultPill, MatchdayFixtures, HeroMatchday…
 │   ├── league/       LeaguePredictor (previsor), PredictionList, TeamForecast
 │   ├── referees/     MatchOfficialsPanel y la nota al equipo arbitral (StarInput, StarRating…)
-│   ├── passes/       MatchPassesPanel, RequestAccessModal, ClubBalanceCard («Cobrar»), ClubPayoutsTab
+│   ├── passes/       MatchPassesPanel (pestaña «Pases» del acta interna), PassGenerator, las tablas de Mis pases
+│   │                 (GivenPassesTable, PassesToRedeemTable, RedeemedPassesTable y MyPassRequestsTable, con
+│   │                 passes.ts), RequestAccessModal, ClubBalanceCard («Cobrar»), ClubPayoutsTab
 │   ├── licensing/    PlanCards, LicensePanel, LicenseBanner, IndividualLicenseSection (licencia individual),
 │   │                 MockCheckoutForm (pasarela simulada)
 │   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, PlannerCalendar,
@@ -371,7 +377,7 @@ src/
     │             (agenda), SquadStatsView, SquadCompareView, SquadPlayerProfileView y MatchSheetView (el partido);
     │             la antigua dirección de la convocatoria redirige a su pestaña
     ├── personal/ FollowsView (/seguimiento), MyLibraryView (/biblioteca), PlannerView (/planificacion)
-    ├── passes/   PassRedeemView (/pase), MyPassesView
+    ├── passes/   PassRedeemView (/pase), MyPassesView (/mis-pases)
     ├── referees/ RefereesView, RefereeView
     ├── admin/    JobsView (/jobs)
     └── legal/    PrivacyView, TermsView, CookiesView

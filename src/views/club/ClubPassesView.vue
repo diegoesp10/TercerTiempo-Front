@@ -14,27 +14,32 @@ import { confirmDialog } from '@/composables/useConfirm';
 import { useSort } from '@/composables/useSort';
 import { useAlertsStore } from '@/stores/alerts';
 import { useAuthStore } from '@/stores/auth';
-import type { ClubPassPricesDto, ClubPassRequestDto, ClubPayoutsDto, MatchDto, MatchPassPriceDto, MatchPassRequestStatus, PassEarningsDto, PassSaleDto } from '@/types/api';
+import type { ClubPassPricesDto, ClubPassRequestDto, ClubPayoutsDto, GivenPassesDto, MatchPassPriceDto, PassEarningsDto, PassSaleDto } from '@/types/api';
 import { formatKickoff, formatMoney, passContents, passPrice, passRequestStatusLabels } from '@/utils/format';
-import { bankAccount, centsToEuros, eurosToCents, freeOnlyReason } from '@/components/passes/passes';
+import { bankAccount, centsToEuros, eurosToCents, fixture, freeOnlyReason, passRequestTone } from '@/components/passes/passes';
 import ClubBalanceCard from '@/components/passes/ClubBalanceCard.vue';
 import ClubPayoutsTab from '@/components/passes/ClubPayoutsTab.vue';
+import GivenPassesTable from '@/components/passes/GivenPassesTable.vue';
+import PassGenerator from '@/components/passes/PassGenerator.vue';
 
 const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 
-type Tab = 'solicitudes' | 'precios' | 'ventas' | 'cobros';
-const tabs: { id: Tab; label: string }[] = [
+type Tab = 'solicitudes' | 'generados' | 'generar' | 'precios' | 'ventas' | 'cobros';
+const tabs: { id: Tab; label: string; short?: string }[] = [
   { id: 'solicitudes', label: 'Solicitudes' },
+  { id: 'generados', label: 'Generados' },
+  { id: 'generar', label: 'Generar un pase', short: 'Generar' },
   { id: 'precios', label: 'Precios' },
   { id: 'ventas', label: 'Ventas' },
   { id: 'cobros', label: 'Cobros' },
 ];
 const tab = computed<Tab>(() => tabs.find((t) => t.id === route.query.tab)?.id ?? 'solicitudes');
-const selectTab = (id: Tab) => void router.replace({ query: { ...route.query, tab: id === 'solicitudes' ? undefined : id } });
+// Lo elegido en «Generar un pase» (plantilla y partido, en la dirección) se olvida al cambiar de pestaña.
+const selectTab = (id: Tab) =>
+  void router.replace({ query: { ...route.query, tab: id === 'solicitudes' ? undefined : id, plantilla: undefined, partido: undefined } });
 
-const fixture = (match: MatchDto) => `${match.homeTeam.name} - ${match.awayTeam.name}`;
 const error = ref<string | null>(null);
 const loading = ref(false);
 
@@ -42,12 +47,6 @@ const loading = ref(false);
 const requests = shallowRef<ClubPassRequestDto[]>([]);
 const pending = computed(() => requests.value.filter((r) => r.status === 'Pending'));
 const decided = computed(() => requests.value.filter((r) => r.status !== 'Pending'));
-const requestTone: Record<MatchPassRequestStatus, 'green' | 'amber' | 'red' | 'slate' | 'blue'> = {
-  Pending: 'amber',
-  Approved: 'green',
-  Rejected: 'red',
-  Cancelled: 'slate',
-};
 
 interface ApproveForm { sheet: boolean; video: boolean; download: boolean; price: string; touched: boolean }
 const approving = ref<string | null>(null);
@@ -111,6 +110,21 @@ async function reject(r: ClubPassRequestDto) {
 
 async function loadRequests() {
   requests.value = await api.passes.clubRequests();
+}
+
+// --- Generados: todos los pases de los equipos del club, con quién los dio y si los han canjeado ---
+const given = shallowRef<GivenPassesDto | null>(null);
+
+async function loadGiven() {
+  given.value = await api.passes.given();
+}
+
+async function refreshGiven() {
+  try {
+    await loadGiven();
+  } catch (e) {
+    error.value = errorMessage(e);
+  }
 }
 
 // --- Precios ---
@@ -282,6 +296,7 @@ async function load() {
     // El saldo va arriba en todas las pestañas: se carga con la primera que se abre y se refresca al entrar en «Cobros».
     const balance = tab.value === 'cobros' || !payouts.value ? loadPayouts() : null;
     if (tab.value === 'solicitudes') await loadRequests();
+    else if (tab.value === 'generados') await loadGiven();
     else if (tab.value === 'precios') fillPrices(await api.passes.prices());
     else if (tab.value === 'ventas') earnings.value = await api.passes.earnings();
     await balance;
@@ -297,7 +312,7 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
 
 <template>
   <div>
-    <PageHeader title="Pases del club" subtitle="Quién ve el acta interna y el vídeo de vuestros partidos sin ser de la plantilla, a qué precio, lo que habéis vendido y lo que tenéis por cobrar." />
+    <PageHeader title="Pases del club" subtitle="Quién ve el acta interna y el vídeo de vuestros partidos sin ser de la plantilla: las solicitudes, los pases que habéis dado (y si los han canjeado), generar uno, los precios, lo vendido y lo que tenéis por cobrar." />
     <div class="-mt-2 mb-4 flex justify-end">
       <RouterLink :to="{ name: 'my-passes' }" class="btn-ghost btn-sm"><Icon icon="ticket" class="mr-1.5 h-3 w-3" />Pases que habéis canjeado de otros clubes</RouterLink>
     </div>
@@ -318,7 +333,7 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
       <Alert v-if="payoutNotice" kind="success" class="mb-4">{{ payoutNotice }}</Alert>
 
       <ResponsiveTabs
-        :items="tabs.map((item) => ({ key: item.id, label: item.label, count: item.id === 'solicitudes' && pending.length ? pending.length : null }))"
+        :items="tabs.map((item) => ({ key: item.id, label: item.label, short: item.short, count: item.id === 'solicitudes' && pending.length ? pending.length : null }))"
         :model-value="tab"
         label="Pases del club"
         class="mb-4"
@@ -389,11 +404,24 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
                   <template v-if="r.passCode"> · pase <code class="font-figures tracking-widest">{{ r.passCode }}</code> {{ r.passRedeemed ? 'canjeado' : 'sin canjear' }}</template>
                 </p>
               </div>
-              <Badge :tone="requestTone[r.status]">{{ passRequestStatusLabels[r.status] }}</Badge>
+              <Badge :tone="passRequestTone[r.status]">{{ passRequestStatusLabels[r.status] }}</Badge>
             </li>
           </ul>
         </section>
       </template>
+
+      <!-- Generados -->
+      <section v-else-if="tab === 'generados' && given" class="card">
+        <h2 class="sr-only">Pases que habéis dado</h2>
+        <p class="mb-3 text-xs text-slate-500">
+          Todos los de vuestros equipos: los que da el club, los de las solicitudes que aprobáis y los que genera vuestro cuerpo
+          técnico (desde el acta interna o desde sus pases), con quién dio cada uno y si lo han canjeado.
+        </p>
+        <GivenPassesTable :passes="given.passes" club @changed="refreshGiven" />
+      </section>
+
+      <!-- Generar un pase -->
+      <PassGenerator v-else-if="tab === 'generar'" club />
 
       <!-- Precios -->
       <template v-else-if="tab === 'precios' && prices">

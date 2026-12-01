@@ -191,7 +191,7 @@ const fromVideo = (sheet: MatchSquadSheetDto) => sheet.entries.some((e) => e.act
     </Alert>
 
     <Alert v-if="requested" kind="success" class="mt-6">
-      Solicitud enviada. Cuando el club la apruebe tendrás el código en <RouterLink to="/mis-pases" class="font-medium underline">Mis pases</RouterLink>.
+      Solicitud enviada. Cuando el club la apruebe tendrás el pase en <RouterLink :to="{ path: '/mis-pases', query: { tab: 'por-canjear' } }" class="font-medium underline">Mis pases</RouterLink>, en «Por canjear».
     </Alert>
 
     <section v-for="sheet in data.sheets" :key="sheet.squadId" class="card mt-6">
@@ -238,7 +238,7 @@ const fromVideo = (sheet: MatchSquadSheetDto) => sheet.entries.some((e) => e.act
         </template>
         <p v-else-if="sheet.access.requestStatus === 'Pending'">
           <Icon icon="hourglass-half" class="mr-1 h-3.5 w-3.5 text-warning" />Tu solicitud está pendiente: el club todavía no la ha decidido.
-          <RouterLink to="/mis-pases" class="font-medium text-accent-400 hover:underline">Ver mis pases</RouterLink>
+          <RouterLink :to="{ path: '/mis-pases', query: { tab: 'solicitudes' } }" class="font-medium text-accent-400 hover:underline">Ver mis solicitudes</RouterLink>
         </p>
         <template v-else-if="sheet.access.canRequest">
           <p>

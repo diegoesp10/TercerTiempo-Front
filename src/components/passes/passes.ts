@@ -1,5 +1,83 @@
-import type { ClubPayoutStatus, PassTransactionKind, PayoutAccountDto, PayoutAccountStatus } from '@/types/api';
+import { ref } from 'vue';
+import { confirmDialog } from '@/composables/useConfirm';
+import type {
+  ClubPayoutStatus,
+  MatchDto,
+  MatchPassDto,
+  MatchPassRequestStatus,
+  MatchPassStatus,
+  PassTransactionKind,
+  PayoutAccountDto,
+  PayoutAccountStatus,
+} from '@/types/api';
 import { formatMoney, type Tone } from '@/utils/format';
+
+/** «Local - Visitante». */
+export const fixture = (match: MatchDto) => `${match.homeTeam.name} - ${match.awayTeam.name}`;
+
+/** Estado de un pase: sin canjear en azul, canjeado en verde; caducado o revocado, en gris (ya no abre nada nuevo). */
+export const passStatusTone: Record<MatchPassStatus, Tone> = {
+  Pending: 'blue',
+  Redeemed: 'green',
+  Revoked: 'slate',
+  Expired: 'slate',
+};
+
+export const passRequestTone: Record<MatchPassRequestStatus, Tone> = {
+  Pending: 'amber',
+  Approved: 'green',
+  Rejected: 'red',
+  Cancelled: 'slate',
+};
+
+/** Pregunta antes de revocar un pase: si ya está canjeado, quien lo canjeó deja de ver lo que incluye. */
+export const confirmRevoke = (pass: MatchPassDto) =>
+  confirmDialog({
+    title: 'Revocar el pase',
+    message: pass.status === 'Redeemed' ? `${pass.redeemedBy ?? 'Quien lo canjeó'} dejará de ver lo que incluye.` : 'El código dejará de valer.',
+    confirmLabel: 'Revocar',
+    danger: true,
+  });
+
+/**
+ * Tablas de pases («Mis pases» y «Pases del club») dentro de un FitBox con la clase de `passTable.box` y los pasos de
+ * `passTableSteps`: en ancho, tabla; apretada, menos relleno y letra pequeña; si ni así cabe, cada fila es un bloque con
+ * sus datos uno debajo de otro y el orden se elige en «Ordenar por» (no hay cabeceras que pulsar). Nunca se desplaza de
+ * lado: la caja recorta el píxel de redondeo que FitBox da por bueno.
+ */
+export const passTableSteps = [[], ['tight'], ['stacked']] as const;
+export const passTable = {
+  box: 'group/passes overflow-x-hidden data-[stacked]:overflow-x-auto',
+  picker: 'hidden border-b border-slate-100 pb-2 group-data-[stacked]/passes:flex',
+  table: 'min-w-full text-sm group-data-[stacked]/passes:block group-data-[tight]/passes:text-xs',
+  head: 'text-xs text-slate-500 group-data-[stacked]/passes:hidden',
+  th: 'px-2 py-2 text-left first:pl-0 last:pr-0 group-data-[tight]/passes:px-1',
+  body: 'divide-y divide-slate-100 group-data-[stacked]/passes:block',
+  row: 'align-top group-data-[stacked]/passes:block group-data-[stacked]/passes:py-3',
+  td: 'px-2 py-2 first:pl-0 last:pr-0 group-data-[tight]/passes:px-1 group-data-[stacked]/passes:block group-data-[stacked]/passes:px-0 group-data-[stacked]/passes:py-0.5',
+  // El partido tiene un mínimo (como el nombre en el acta interna): antes que partirlo en cuatro renglones, a bloques.
+  match: 'min-w-[10rem] group-data-[tight]/passes:min-w-[8rem] group-data-[stacked]/passes:min-w-0',
+  actions: 'whitespace-nowrap text-right group-data-[stacked]/passes:pt-2',
+  // Rótulo de cada dato cuando la fila va en bloque (en la tabla lo dice la cabecera).
+  label: 'hidden text-xs text-slate-500 group-data-[stacked]/passes:inline',
+} as const;
+
+/** Copiar al portapapeles un código o un enlace: `copied` dice cuál se acaba de copiar (2,5 s) para el «Copiado ✓». */
+export function useCopy() {
+  const copied = ref<string | null>(null);
+  async function copy(text: string, key: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied.value = key;
+      setTimeout(() => {
+        if (copied.value === key) copied.value = null;
+      }, 2500);
+    } catch {
+      /* sin portapapeles: el texto queda visible para copiarlo a mano */
+    }
+  }
+  return { copied, copy };
+}
 
 export const payoutStatusLabels: Record<ClubPayoutStatus, string> = {
   Requested: 'Pedido',
