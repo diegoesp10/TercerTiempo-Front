@@ -321,7 +321,8 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
             :class="[chipClass(itemOf(arg)), itemOf(arg).kind === 'Training' && !itemOf(arg).done ? `border-l-4 ${trainingKindStyle[itemOf(arg).training!.kind].bar}` : '', isSelected(itemOf(arg)) ? 'ring-2 ring-brand-400' : '']"
             :title="arg.event.title"
           >
-            <span class="flex min-w-0 items-center gap-1 tabular-nums">
+            <!-- Lo que no cabe en la columna baja a la línea siguiente en vez de cortarse (en los cortos, una sola línea) -->
+            <span class="flex min-w-0 items-center gap-x-1 gap-y-0.5 tabular-nums" :class="arg.isShort ? '' : 'flex-wrap'">
               <CalendarTeamMark v-if="itemOf(arg).team" :team="itemOf(arg).team!" />
               <Icon v-if="result(itemOf(arg))" icon="futbol" class="h-2.5 w-2.5 shrink-0" />
               <Icon v-else-if="itemOf(arg).done" icon="check" class="h-2.5 w-2.5 shrink-0" aria-label="Realizado" />
@@ -331,9 +332,9 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
             </span>
             <template v-if="arg.isShort" />
             <template v-else-if="itemOf(arg).kind === 'Match'">
-              <span class="flex min-w-0 items-center gap-1 font-semibold">
+              <span class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 font-semibold">
                 J{{ itemOf(arg).match!.matchday }}
-                <TeamName class="min-w-0" truncate bare-crest :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
+                <TeamName class="min-w-0 grow basis-5" truncate bare-crest :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
                 <MatchResultPill v-if="result(itemOf(arg))" class="ml-auto" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
                 <span v-else-if="itemOf(arg).done && score(itemOf(arg).match!)" class="ml-auto shrink-0 tabular-nums">{{ score(itemOf(arg).match!) }}</span>
               </span>
@@ -359,10 +360,11 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
             </template>
           </div>
 
-          <!-- Mes: una pastilla por elemento (en estrecho, solo la hora o el resultado: el relleno ya dice si es partido) -->
+          <!-- Mes: una pastilla por elemento (en estrecho, solo la hora o el resultado: el relleno ya dice si es partido). Lo
+               que no cabe baja a otra línea; el rival se queda en la primera mientras quepa su escudo (basis-5). -->
           <div
             v-else
-            class="flex w-full min-w-0 items-center gap-1 rounded border py-0.5 text-left font-medium leading-tight transition hover:brightness-105"
+            class="flex w-full min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 rounded border py-0.5 text-left font-medium leading-tight transition hover:brightness-105"
             :class="[chipClass(itemOf(arg)), isSelected(itemOf(arg)) ? 'ring-2 ring-brand-400' : '', arg.isNarrow ? 'justify-center px-0 text-2xs' : 'px-1 text-xs']"
             :title="arg.event.title"
           >
@@ -372,7 +374,7 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
               <MatchResultPill v-if="arg.isNarrow" size="xs" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
               <template v-else>
                 <span class="shrink-0 font-semibold">J{{ itemOf(arg).match!.matchday }}</span>
-                <TeamName class="min-w-0" truncate bare-crest :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
+                <TeamName class="min-w-0 grow basis-5" truncate bare-crest :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
                 <Icon v-if="itemOf(arg).match!.officialSheetProvisional" icon="hourglass-half" class="ml-auto h-2.5 w-2.5 shrink-0 text-warning-strong" :aria-label="sheetOpenLabel" />
                 <MatchResultPill :class="itemOf(arg).match!.officialSheetProvisional ? '' : 'ml-auto'" size="xs" :match="itemOf(arg).match!" :team-id="teamOf(itemOf(arg))" />
               </template>
@@ -387,12 +389,12 @@ const endTime = (item: AgendaCalendarItem) => formatTime(new Date(new Date(item.
               <template v-if="!arg.isNarrow">
                 <template v-if="itemOf(arg).kind === 'Match'">
                   <span class="shrink-0 font-semibold">J{{ itemOf(arg).match!.matchday }}</span>
-                  <TeamName class="min-w-0" truncate bare-crest :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
+                  <TeamName class="min-w-0 grow basis-5" truncate bare-crest :name="rival(itemOf(arg).match!, itemOf(arg)).name" :crest-url="rival(itemOf(arg).match!, itemOf(arg)).crestUrl" :short-name="rival(itemOf(arg).match!, itemOf(arg)).shortName" />
                   <span v-if="itemOf(arg).done && score(itemOf(arg).match!)" class="ml-auto shrink-0 tabular-nums">{{ score(itemOf(arg).match!) }}</span>
                   <span v-else-if="unavailableOf(itemOf(arg)).length" class="ml-auto inline-flex shrink-0 items-center gap-0.5 tabular-nums" aria-label="No disponibles"><Icon icon="ban" class="h-2.5 w-2.5" />{{ unavailableOf(itemOf(arg)).length }}</span>
                 </template>
                 <template v-else>
-                  <span class="truncate">{{ itemOf(arg).training!.title }}</span>
+                  <span class="min-w-0 grow basis-8 truncate">{{ itemOf(arg).training!.title }}</span>
                   <span v-if="itemOf(arg).training!.mine?.injured" class="ml-0.5 text-danger" title="Estás lesionado: no entrenas">·</span>
                   <span v-else-if="itemOf(arg).training!.mine?.status === 'WillMiss'" class="ml-0.5 text-warning" title="Has avisado de que faltas">·</span>
                 </template>
