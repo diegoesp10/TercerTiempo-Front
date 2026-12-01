@@ -44,7 +44,7 @@ const target = computed<RouteLocationRaw>(() => props.to ?? { name: 'match', par
       </p>
     </div>
 
-    <div class="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+    <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 sm:shrink-0">
       <slot name="badge" />
       <template v-if="match.status === 'Played' && score">
         <span class="text-lg font-semibold tabular-nums text-slate-900">{{ score }}</span>
