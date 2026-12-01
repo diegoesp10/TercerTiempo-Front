@@ -10,7 +10,6 @@ import Spinner from '@/components/ui/Spinner.vue';
 import type { TabItem } from '@/components/ui/tabs';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import { squadKey } from '@/composables/useSquad';
-import { useViewer } from '@/composables/useViewer';
 import { useAuthStore } from '@/stores/auth';
 import type { SquadDetailDto } from '@/types/api';
 import { levelLabel, staffRoleLabels, visibilityLabels } from '@/utils/format';
@@ -62,14 +61,11 @@ provide(squadKey, { squadId: toRef(props, 'squadId'), detail, reload });
 const summary = computed(() => detail.value?.summary ?? null);
 const isMyPlayerSquad = computed(() => auth.playerSquad?.squadId === props.squadId);
 
-const { isAdmin } = useViewer();
-// Agenda (entrenamientos y partidos con su convocatoria): lo interno de la plantilla (cuerpo técnico y sus jugadores;
-// el club y el administrador la consultan).
+// La agenda (entrenamientos y partidos) ya no es una pestaña: está en la agenda de cada cuenta, en la cabecera.
 const tabs = computed<TabItem[]>(() =>
   [
     { name: 'squad', label: 'Plantilla' },
     { name: 'squad-matches', label: 'Partidos y actas' },
-    ...(detail.value?.canSupervise || detail.value?.canManage || isMyPlayerSquad.value || isAdmin.value ? [{ name: 'squad-trainings', label: 'Agenda' }] : []),
     { name: 'squad-stats', label: 'Estadísticas' },
     { name: 'squad-compare', label: 'Comparador' },
   ].map((tab) => ({ key: tab.name, label: tab.label, to: { name: tab.name, params: { squadId: props.squadId } } })),

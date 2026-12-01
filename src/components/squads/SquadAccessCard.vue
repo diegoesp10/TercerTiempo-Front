@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '@/api';
+import { squadAgendaLocation } from '@/router/squadAgenda';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import AgendaList from '@/components/trainings/AgendaList.vue';
 import { useAsync } from '@/composables/useAsync';
@@ -9,9 +11,9 @@ import { toDateKey } from '@/utils/format';
 
 /**
  * Acceso destacado a la plantilla de un equipo: es donde trabaja el cuerpo técnico, así que va lo primero al entrar,
- * con dos botones grandes (la plantilla y su agenda), lo próximo de la agenda (entrenamientos y partidos, cada uno abre
- * lo suyo) y accesos directos a partidos y actas, estadísticas y comparador. El club la consulta (readonly): la lleva su
- * cuerpo técnico.
+ * con dos botones grandes (la plantilla y su agenda, que está en la de la cabecera con esta plantilla elegida), lo
+ * próximo de la agenda (entrenamientos y partidos, cada uno abre lo suyo) y accesos directos a partidos y actas,
+ * estadísticas y comparador. El club la consulta (readonly): la lleva su cuerpo técnico.
  */
 const props = defineProps<{
   squadId: string;
@@ -36,8 +38,11 @@ function shiftDays(days: number) {
 }
 const agenda = useAsync(() => api.trainings.agenda(props.squadId, shiftDays(0), shiftDays(21)), { redirectOnError: false });
 
+// La agenda de la plantilla está en la de la cabecera (la del técnico o la del club), con esta plantilla elegida; el
+// entrenamiento pulsado, abierto ahí.
+const agendaLink = computed(() => squadAgendaLocation(props.squadId) ?? { name: 'squad', params: { squadId: props.squadId } });
 function openTraining(session: TrainingSummaryDto) {
-  void router.push({ name: 'squad-trainings', params: { squadId: props.squadId }, query: { sesion: session.id } });
+  void router.push(squadAgendaLocation(props.squadId, session.id) ?? agendaLink.value);
 }
 </script>
 
@@ -60,7 +65,7 @@ function openTraining(session: TrainingSummaryDto) {
         <RouterLink :to="{ name: 'squad', params: { squadId } }" class="btn-primary justify-center py-3 text-base">
           <Icon icon="user-group" class="mr-2 h-4 w-4" />{{ readonly ? 'Ver la plantilla' : 'Gestionar plantilla' }}
         </RouterLink>
-        <RouterLink :to="{ name: 'squad-trainings', params: { squadId } }" class="btn-primary justify-center py-3 text-base">
+        <RouterLink :to="agendaLink" class="btn-primary justify-center py-3 text-base">
           <Icon icon="calendar-check" class="mr-2 h-4 w-4" />Agenda
         </RouterLink>
       </nav>

@@ -1,0 +1,17 @@
+import type { RouteLocationNamedRaw } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+
+/**
+ * Dónde está la agenda de una plantilla para quien mira. Desde el 01-12-2026 ya no es una pestaña de la plantilla: cada
+ * cuenta tiene una sola agenda, la de la cabecera, y la de cada plantilla está dentro con esa plantilla elegida
+ * (`?plantilla=`): el técnico de su cuerpo técnico, en su Agenda; el club, en la agenda de todos sus equipos. Con
+ * `sessionId`, ese entrenamiento abierto (`?sesion=`). null si quien mira no tiene la agenda de esa plantilla en ningún
+ * sitio.
+ */
+export function squadAgendaLocation(squadId: string, sessionId?: string | null): RouteLocationNamedRaw | null {
+  const auth = useAuthStore();
+  const query = { plantilla: squadId, ...(sessionId ? { sesion: sessionId } : {}) };
+  if (auth.isCoach && auth.isStaffOf(squadId)) return { name: 'agenda', query };
+  if (auth.isClub && auth.club?.teams.some((t) => t.squadId === squadId)) return { name: 'club-agenda', query };
+  return null;
+}

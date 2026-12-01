@@ -7,7 +7,7 @@ import { formatDate } from '@/utils/format';
 
 /**
  * Qué se prepara en la Agenda al pulsar un hueco o «Nuevo entrenamiento»: una sesión propia (solo para el técnico, sin
- * jugadores) o un entrenamiento de una de sus plantillas (con sus jugadores, como en la agenda de la plantilla).
+ * jugadores) o un entrenamiento de una de sus plantillas (con sus jugadores: citación y lista).
  */
 const props = withDefaults(
   defineProps<{

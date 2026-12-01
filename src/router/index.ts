@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteParamsGeneric } from 'vue-router';
+import { squadAgendaLocation } from '@/router/squadAgenda';
 import { useAdminSessionStore } from '@/stores/adminSession';
 import { useAuthStore } from '@/stores/auth';
 import { useLoadingStore } from '@/stores/loading';
@@ -84,8 +85,6 @@ const router = createRouter({
         { path: 'partidos', name: 'squad-matches', component: () => import('@/views/squad/SquadMatchesView.vue') },
         { path: 'estadisticas', name: 'squad-stats', component: () => import('@/views/squad/SquadStatsView.vue') },
         { path: 'comparador', name: 'squad-compare', component: () => import('@/views/squad/SquadCompareView.vue') },
-        // La agenda: entrenamientos y partidos. «entrenamientos» sigue valiendo para los avisos ya enviados.
-        { path: 'agenda', alias: 'entrenamientos', name: 'squad-trainings', component: () => import('@/views/squad/SquadTrainingsView.vue') },
         // La convocatoria es una pestaña de la página del partido; esta dirección sigue valiendo para los avisos ya enviados.
         {
           path: 'convocatorias/:matchId',
@@ -106,6 +105,21 @@ const router = createRouter({
           props: true,
         },
       ],
+    },
+    // La agenda de la plantilla ya no es una pestaña suya: está en la agenda de cada cuenta (01-12-2026). Su dirección (y
+    // la de antes, «entrenamientos») sigue valiendo para los avisos ya enviados y lleva a la agenda de quien entra, con
+    // esa plantilla elegida y, con `?sesion=`, ese entrenamiento abierto; quien no la tiene, a la plantilla.
+    {
+      path: '/plantillas/:squadId/agenda',
+      alias: '/plantillas/:squadId/entrenamientos',
+      name: 'squad-trainings',
+      component: { render: () => null },
+      meta: { internal: true },
+      beforeEnter: (to) => {
+        const squadId = String(to.params.squadId);
+        const target = squadAgendaLocation(squadId, typeof to.query.sesion === 'string' ? to.query.sesion : null);
+        return { ...(target ?? { name: 'squad', params: { squadId } }), replace: true };
+      },
     },
     {
       path: '/plantillas/:squadId/partidos/:matchId',
