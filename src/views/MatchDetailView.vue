@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import OfficialSheetPanel from '@/components/sheet/OfficialSheetPanel.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import MatchOfficialsPanel from '@/components/referees/MatchOfficialsPanel.vue';
 import MatchVideos from '@/components/videos/MatchVideos.vue';
 import RequestAccessModal from '@/components/passes/RequestAccessModal.vue';
@@ -36,6 +37,10 @@ const { signedIn } = useViewer();
 const route = useRoute();
 const router = useRouter();
 const { data, loading, error, run } = useAsync(() => api.matches.get(props.matchId), { revalidate: true });
+
+// El acta pública sin cerrar por el árbitro: lo dice el panel del acta cada vez que la lee (también cuando se cierra).
+const sheetOpen = ref(false);
+watch(() => props.matchId, () => { sheetOpen.value = false; });
 
 // El técnico con licencia (la de su club o la individual) ve la previa de cualquier partido; la de los suyos ya la
 // tiene en la vista de su equipo. Abierta de entrada si el partido está por jugar.
@@ -129,7 +134,10 @@ const fromVideo = (sheet: MatchSquadSheetDto) => sheet.entries.some((e) => e.act
           <template v-if="data.seasonLabel"> · temporada {{ data.seasonLabel }}</template>
           · Jornada {{ data.match.matchday }} · {{ formatKickoff(data.match.kickoffAt) }}<span v-if="data.match.venue"> · {{ data.match.venue }}</span>
         </span>
-        <Badge :tone="['Played', 'AwaitingResult'].includes(matchDisplayStatus(data.match)) ? 'slate' : 'blue'" :title="matchDisplayStatus(data.match) === 'AwaitingResult' ? awaitingResultHint : undefined">{{ matchDisplayLabels[matchDisplayStatus(data.match)] }}</Badge>
+        <span class="flex flex-wrap items-center gap-1.5">
+          <a v-if="sheetOpen" href="#acta-publica" class="max-w-full rounded-full" title="Ver el acta pública"><SheetOpenBadge long /></a>
+          <Badge :tone="['Played', 'AwaitingResult'].includes(matchDisplayStatus(data.match)) ? 'slate' : 'blue'" :title="matchDisplayStatus(data.match) === 'AwaitingResult' ? awaitingResultHint : undefined">{{ matchDisplayLabels[matchDisplayStatus(data.match)] }}</Badge>
+        </span>
       </div>
       <div class="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-center">
         <RouterLink :to="{ name: 'team', params: { teamId: data.match.homeTeam.id } }" class="flex min-w-0 flex-col items-center gap-2 break-words text-sm font-semibold text-slate-900 hover:text-accent-400 sm:text-lg">
@@ -147,8 +155,8 @@ const fromVideo = (sheet: MatchSquadSheetDto) => sheet.entries.some((e) => e.act
       </div>
     </div>
 
-    <div class="mt-6">
-      <OfficialSheetPanel :match-id="data.match.id" :match="data.match" :highlight-team-id="data.managedTeamId" />
+    <div id="acta-publica" class="mt-6 scroll-mt-24">
+      <OfficialSheetPanel :match-id="data.match.id" :match="data.match" :highlight-team-id="data.managedTeamId" @refreshed="(sheet) => (sheetOpen = sheet.status === 'Provisional')" />
     </div>
 
     <section v-if="auth.isCoach && !data.managedSquadId" class="mt-6">

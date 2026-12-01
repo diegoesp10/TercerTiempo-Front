@@ -15,6 +15,7 @@ import {
   type MomentVideo,
   type VideoMoment,
 } from '@/components/sheet/videoMoments';
+import { sheetOpenLabel } from '@/components/sheet/sheetOpen';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import SearchSelect, { type SelectOption } from '@/components/ui/SearchSelect.vue';
@@ -479,6 +480,8 @@ const applied = ref<{ team: number; lines: number; untouched: number; fromSheet:
 /** Con el acta oficial cerrada: minutos, titulares, goles y tarjetas de ella, también de los que no salen en el vídeo. */
 const fillFromOfficialSheet = ref(true);
 const officialSheetClosed = computed(() => analysis.value?.officialSheetClosed ?? false);
+/** Publicada pero sin cerrar por el árbitro: hasta que la cierre no se puede completar con ella. */
+const officialSheetOpen = computed(() => !officialSheetClosed.value && (analysis.value?.officialSheetProvisional ?? false));
 
 async function apply(overwrite = false) {
   if (!overwrite && props.unsavedSheet && !(await confirmDialog({
@@ -936,6 +939,13 @@ async function apply(overwrite = false) {
             </span>
           </span>
         </label>
+        <p v-else-if="canManage && officialSheetOpen" class="mb-3 flex items-start gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong" role="status">
+          <Icon icon="hourglass-half" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            <strong>{{ sheetOpenLabel }}.</strong> Hasta que la cierre no se puede completar con ella: lo que vuelques sale del vídeo. La app vuelve a
+            mirarla sola y, en cuanto se cierre, aquí podrás completar los minutos, los goles y las tarjetas con el acta oficial.
+          </span>
+        </p>
 
         <div v-if="canManage" class="flex flex-wrap items-center justify-between gap-3">
           <p class="text-xs text-slate-500">

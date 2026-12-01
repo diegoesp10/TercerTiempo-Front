@@ -6,6 +6,7 @@ import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import SearchSelect from '@/components/ui/SearchSelect.vue';
 import Spinner from '@/components/ui/Spinner.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import type { CompetitionMatchdayDto, MatchDto } from '@/types/api';
 import { awaitingResultHint, formatDayHeading, formatDayRange, formatTime, localDayKey, matchDisplayLabels, matchDisplayStatus } from '@/utils/format';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
@@ -233,6 +234,8 @@ const hasScore = (match: MatchDto) => match.status === 'Played' && match.homeGoa
               </span>
 
               <span v-if="match.venue" class="mt-1 block break-words text-xs font-normal text-slate-400 @2xs:pl-[4rem] @md:mt-0.5 @md:pl-0 @md:text-center">{{ match.venue }}</span>
+              <!-- El acta oficial publicada que el árbitro aún no ha cerrado: se quita sola en cuanto la cierra. -->
+              <span v-if="match.officialSheetProvisional" class="mt-1 block font-normal @2xs:pl-[4rem] @md:pl-0 @md:text-center"><SheetOpenBadge /></span>
             </RouterLink>
           </li>
         </ul>

@@ -10,6 +10,7 @@ import TeamCrest from '@/components/teams/TeamCrest.vue';
 import { confirmDialog } from '@/composables/useConfirm';
 import type { JobEventTone, JobLiveDto, LiveDownloadsDto, SheetDownloadStatus, SheetQueueItemDto, SyncEventDto, SyncLeagueDto } from '@/types/api';
 import { formatKickoff, formatTime } from '@/utils/format';
+import { sheetOpenCheckShort, sheetOpenHint } from '@/components/sheet/sheetOpen';
 import { jobIcons, jobState, runDuration, runStatusLabels, runTone, scheduleText } from '@/components/admin/jobs';
 import JobRunErrors from '@/components/admin/JobRunErrors.vue';
 
@@ -35,6 +36,9 @@ const sheets = computed(() => data.value?.sheets ?? null);
 const sheetsActive = computed(() => !!sheets.value && sheets.value.pending + sheets.value.downloading > 0);
 const jobs = computed(() => data.value?.jobs ?? []);
 const sheetsJob = computed(() => jobs.value.find((j) => j.job.name === 'official-sheets')?.job ?? null);
+// Lo último que ha tocado la pasada de actas en segundo plano (también las que el árbitro aún no ha cerrado y las que
+// acaba de cerrar), que no pasan por la cola de abajo.
+const sheetsFeed = computed(() => jobs.value.find((j) => j.job.name === 'official-sheets')?.feed ?? []);
 // Las ligas y las actas tienen su propio detalle; el resto, un apartado cada uno en este orden.
 const detailOrder = ['match-officials', 'league-zones', 'weekly-sheets', 'license-alerts', 'license-renewals'];
 const otherJobs = computed(() =>
@@ -179,10 +183,13 @@ const feedIcon: Record<SyncEventDto['kind'], string> = { match: 'futbol', team: 
 
 type SheetFilter = 'all' | SheetDownloadStatus;
 const sheetFilter = ref<SheetFilter>('all');
+// «Sin cerrar»: guardada con las alineaciones, pero el árbitro aún no ha cerrado el acta (la app la vuelve a pedir sola
+// cada 6 horas; en cuanto se cierra, la fila pasa a «Guardada»).
 const sheetLabels: Record<SheetDownloadStatus, string> = {
   pending: 'En cola',
   downloading: 'Descargando',
   done: 'Guardada',
+  provisional: 'Sin cerrar',
   missing: 'Sin publicar',
   failed: 'Error',
 };
@@ -190,15 +197,19 @@ const sheetTone: Record<SheetDownloadStatus, 'green' | 'amber' | 'red' | 'blue' 
   pending: 'slate',
   downloading: 'blue',
   done: 'green',
+  provisional: 'amber',
   missing: 'amber',
   failed: 'red',
 };
 const sheetCounts = computed(() => {
   const s = sheets.value;
-  return s ? { pending: s.pending, downloading: s.downloading, done: s.done, missing: s.missing, failed: s.failed } : null;
+  return s ? { pending: s.pending, downloading: s.downloading, done: s.done, provisional: s.provisional ?? 0, missing: s.missing, failed: s.failed } : null;
 });
 const sheetTotal = computed(() => (sheetCounts.value ? Object.values(sheetCounts.value).reduce((a, b) => a + b, 0) : 0));
-const sheetFinished = computed(() => (sheetCounts.value ? sheetCounts.value.done + sheetCounts.value.missing + sheetCounts.value.failed : 0));
+const sheetFinished = computed(() => {
+  const c = sheetCounts.value;
+  return c ? c.done + c.provisional + c.missing + c.failed : 0;
+});
 
 /** Los partidos de la cola agrupados por liga y jornada (una página de jornada de la federación sirve para todos). */
 const groups = computed(() => {
@@ -211,7 +222,8 @@ const groups = computed(() => {
   }
   return [...map.values()].map((g) => ({
     ...g,
-    done: g.items.filter((i) => i.status === 'done').length,
+    done: g.items.filter((i) => i.status === 'done' || i.status === 'provisional').length,
+    open: g.items.filter((i) => i.status === 'provisional').length,
     active: g.items.some((i) => i.status === 'downloading'),
   }));
 });
@@ -385,6 +397,7 @@ defineExpose({ load });
 
           <div v-if="sheetTotal" class="mt-4 flex h-2 overflow-hidden rounded-full bg-surface-3">
             <div class="h-full bg-success transition-[width] duration-700" :style="{ width: `${pct(sheets.done, sheetTotal)}%` }" />
+            <div class="h-full bg-warning/50 transition-[width] duration-700" :style="{ width: `${pct(sheets.provisional ?? 0, sheetTotal)}%` }" />
             <div class="h-full bg-warning transition-[width] duration-700" :style="{ width: `${pct(sheets.missing, sheetTotal)}%` }" />
             <div class="h-full bg-danger transition-[width] duration-700" :style="{ width: `${pct(sheets.failed, sheetTotal)}%` }" />
             <div class="h-full animate-pulse bg-brand-500 transition-[width] duration-700" :style="{ width: `${pct(sheets.downloading, sheetTotal)}%` }" />
@@ -419,6 +432,30 @@ defineExpose({ load });
               <p v-if="sheets.requestsNeeded" class="mt-0.5 text-2xs text-slate-500">≈ {{ sheets.requestsNeeded }} peticiones</p>
             </div>
           </dl>
+
+          <!-- La pasada en segundo plano no pasa por la cola: aquí se ve cada acta que el árbitro aún no ha cerrado y cada
+               una que acaba de cerrar. -->
+          <details v-if="sheetsFeed.length" class="mt-3 text-xs">
+            <summary class="cursor-pointer text-slate-600">Lo último de la pasada en segundo plano ({{ sheetsFeed.length }})</summary>
+            <ul class="mt-2 max-h-64 divide-y divide-line overflow-y-auto pr-1">
+              <li v-for="event in sheetsFeed" :key="event.id" class="flex items-start gap-2 py-1.5">
+                <Icon :icon="eventIcon[event.tone]" class="mt-0.5 h-3 w-3 shrink-0" :class="eventTone[event.tone]" />
+                <div class="min-w-0 flex-1">
+                  <RouterLink
+                    v-if="event.home && event.away && event.matchId"
+                    :to="{ name: 'match', params: { matchId: event.matchId } }"
+                    class="flex min-w-0 items-center gap-1.5 text-slate-500 hover:text-accent-400"
+                  >
+                    <TeamCrest :src="event.home.crestUrl" :name="event.home.name" size="xs" />
+                    <span class="min-w-0 break-words">{{ event.home.name }} – {{ event.away.name }}</span>
+                    <TeamCrest :src="event.away.crestUrl" :name="event.away.name" size="xs" />
+                  </RouterLink>
+                  <p class="break-words text-slate-800">{{ event.text }}</p>
+                </div>
+                <span class="w-10 shrink-0 text-right text-2xs tabular-nums text-slate-500">{{ formatTime(event.at) }}</span>
+              </li>
+            </ul>
+          </details>
         </section>
       </div>
 
@@ -559,9 +596,11 @@ defineExpose({ load });
         <!-- Con más de 5 jornadas, la lista va en su propio scroll (cabecera de cada jornada fija) para no alargar la página. -->
         <div v-else class="mt-4 space-y-4" :class="groups.length > 5 ? 'max-h-[75vh] overflow-y-auto overscroll-contain pr-1' : ''">
           <div v-for="group in groups" :key="group.key" class="rounded-xl border border-line" :class="group.active ? 'border-brand-400 shadow-card' : ''">
-            <header class="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-t-xl border-b border-line bg-surface-2 px-3 py-2">
+            <header class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-t-xl border-b border-line bg-surface-2 px-3 py-2">
               <p class="min-w-0 break-words text-sm font-semibold text-slate-900">{{ group.competition }} · Jornada {{ group.matchday }}</p>
-              <span class="shrink-0 text-xs tabular-nums text-slate-500">{{ group.done }}/{{ group.items.length }} guardadas</span>
+              <span class="shrink-0 text-xs tabular-nums text-slate-500">
+                {{ group.done }}/{{ group.items.length }} guardadas<template v-if="group.open"> · <span class="text-warning-strong">{{ group.open }} sin cerrar</span></template>
+              </span>
             </header>
             <ul class="divide-y divide-line">
               <li v-for="item in group.items" :key="item.matchId" class="grid grid-cols-1 gap-2 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center" :class="item.status === 'downloading' ? 'bg-brand-500/10' : ''">
@@ -575,10 +614,15 @@ defineExpose({ load });
                 </div>
                 <div class="flex min-w-0 items-center gap-2 sm:justify-end">
                   <Icon v-if="item.status === 'downloading'" icon="spinner" class="h-3.5 w-3.5 shrink-0 animate-spin text-brand-500" />
-                  <Badge :tone="sheetTone[item.status]" class="shrink-0">
+                  <Badge :tone="sheetTone[item.status]" class="shrink-0" :title="item.status === 'provisional' ? sheetOpenHint : undefined">
+                    <Icon v-if="item.status === 'provisional'" icon="hourglass-half" class="mr-1 h-2.5 w-2.5" aria-hidden="true" />
                     {{ sheetLabels[item.status] }}<template v-if="item.status === 'pending' && queuePosition.get(item.matchId)"> · #{{ queuePosition.get(item.matchId) }}</template>
                   </Badge>
-                  <span v-if="item.detail" class="min-w-0 break-words text-xs text-slate-500">{{ item.detail }}</span>
+                  <span v-if="item.status === 'provisional'" class="min-w-0 break-words text-xs text-slate-500">
+                    {{ item.detail }}
+                    <span v-if="item.sheetCheckedAt || item.sheetNextCheckAt" class="block text-2xs">{{ sheetOpenCheckShort(item.sheetCheckedAt, item.sheetNextCheckAt) }}</span>
+                  </span>
+                  <span v-else-if="item.detail" class="min-w-0 break-words text-xs text-slate-500">{{ item.detail }}</span>
                   <span v-else-if="item.status === 'downloading' && item.startedAt" class="text-xs text-slate-500">{{ elapsed(item.startedAt) }}</span>
                 </div>
               </li>

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import Badge from '@/components/ui/Badge.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import type { MatchDto } from '@/types/api';
 import { awaitingResultHint, formatKickoff, matchDisplayLabels, matchDisplayStatus, outcomeFor, outcomeLabels, outcomeTone, scoreLabel } from '@/utils/format';
 import TeamName from '@/components/teams/TeamName.vue';
@@ -50,6 +51,7 @@ const target = computed<RouteLocationRaw>(() => props.to ?? { name: 'match', par
         <Badge v-if="outcome" :tone="outcomeTone(outcome)">{{ outcomeLabels[outcome] }}</Badge>
       </template>
       <Badge v-else :title="status === 'AwaitingResult' ? awaitingResultHint : undefined">{{ matchDisplayLabels[status] }}</Badge>
+      <SheetOpenBadge v-if="match.officialSheetProvisional" />
     </div>
   </RouterLink>
 </template>

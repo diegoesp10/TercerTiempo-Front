@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api';
 import TeamMatchStatsCard from '@/components/sheet/TeamMatchStatsCard.vue';
 import VideoProposalPanel from '@/components/sheet/VideoProposalPanel.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import { sheetStatColumns, videoActionsTitle } from '@/components/sheet/internalSheet';
+import { sheetOpenHint, sheetOpenLabel } from '@/components/sheet/sheetOpen';
 import { callUpClosed } from '@/components/trainings/callUpState';
 import { useLazyMount } from '@/composables/useLazyMount';
 import { ApiError, errorMessage } from '@/api/http';
@@ -154,6 +156,7 @@ const callUpDue = computed(() => !!data.value?.callUpDue && !callUpSent.value);
 // con el aviso si es la del próximo partido y falta enviarla.
 const tabItems = computed<TabItem[]>(() =>
   visibleTabs.value.map((t) => {
+    if (t.id === 'partido' && data.value?.match.officialSheetProvisional) return { key: t.id, label: t.label, icon: 'hourglass-half', title: sheetOpenHint };
     if (t.id !== 'convocatoria' || !data.value) return { key: t.id, label: t.label };
     if (callUpClosed(data.value.match)) return { key: t.id, label: t.label, icon: 'lock', title: 'El partido ya ha empezado: la convocatoria se ve, pero ya no se cambia ni se firma' };
     if (callUpDue.value) return { key: t.id, label: t.label, icon: 'triangle-exclamation', title: 'Es el próximo partido y la convocatoria todavía no está enviada' };
@@ -608,7 +611,9 @@ const suggestMounted = useLazyMount(suggesting);
       <h1 class="sr-only">{{ data.match.homeTeam.name }} {{ data.match.status === 'Played' ? `${data.match.homeGoals}-${data.match.awayGoals}` : 'contra' }} {{ data.match.awayTeam.name }}</h1>
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <span>Jornada {{ data.match.matchday }} · {{ formatKickoff(data.match.kickoffAt) }}<span v-if="data.match.venue"> · {{ data.match.venue }}</span></span>
-        <span class="flex items-center gap-2">
+        <span class="flex flex-wrap items-center gap-2">
+          <!-- El acta oficial que el árbitro aún no ha cerrado: lleva a la pestaña del acta pública. -->
+          <button v-if="data.match.officialSheetProvisional" type="button" class="max-w-full rounded-full" title="Ver el acta pública" @click="selectTab('partido')"><SheetOpenBadge long /></button>
           <Badge v-if="outcome" :tone="outcomeTone(outcome)">{{ outcomeLabels[outcome] }}</Badge>
           <Badge :tone="['Played', 'AwaitingResult'].includes(matchDisplayStatus(data.match)) ? 'slate' : 'blue'" :title="matchDisplayStatus(data.match) === 'AwaitingResult' ? awaitingResultHint : undefined">{{ matchDisplayLabels[matchDisplayStatus(data.match)] }}</Badge>
         </span>
@@ -809,6 +814,12 @@ const suggestMounted = useLazyMount(suggesting);
         {{ officialFillText }}. La titularidad, los minutos, los goles y las tarjetas vienen de la federación y quedan resaltados;
         añade el resto de datos de cada uno y guarda el acta.
         <template v-if="officialFill.skipped.length > 0"> Sin marcar, porque constan sancionados: {{ officialFill.skipped.join(', ') }}.</template>
+      </Alert>
+      <Alert v-if="canEdit && data.match.officialSheetProvisional" kind="warning" class="mb-3">
+        <Icon icon="hourglass-half" class="mr-1.5" />
+        <strong>{{ sheetOpenLabel }}:</strong> la federación ya ha publicado las alineaciones, pero sin los goles, los cambios ni las tarjetas
+        todavía no se puede precargar el acta con ella. La app vuelve a mirarla sola: cuando el árbitro la cierre, al abrir esta página la tabla se
+        precargará con ella (si ya hay líneas guardadas, con «Completar con el acta oficial»).
       </Alert>
       <Alert v-if="officialUnmatched.length > 0 || playedNotInOfficial.length > 0" kind="warning" class="mb-3">
         <p v-if="officialUnmatched.length > 0">

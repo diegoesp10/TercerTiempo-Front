@@ -205,6 +205,17 @@ jugadores en forma del rival). Cuando ya se ha jugado, además:
   `Analysis:Enabled` (hoy, Development y FakeDatos).
 - **«Pases»**: quién de fuera ve el acta interna o el vídeo de este partido. **«Árbitros»**: la nota al equipo arbitral.
 
+**Acta sin cerrar por el árbitro**: mientras la federación tiene publicadas las alineaciones pero el árbitro aún no ha
+cerrado el acta (sin goles, cambios ni tarjetas), la app lo marca con un reloj de arena (`SheetOpenBadge`; los textos, en
+`components/sheet/sheetOpen.ts`): en la cabecera de la página del partido y del acta interna (y en su pestaña «Acta del
+partido»), en el acta pública (con cuándo se miró por última vez y desde cuándo la vuelve a mirar la app, cada 6 horas),
+en la jornada de la liga, en los partidos del equipo y de la plantilla, en la agenda y el calendario, en el comparador
+y en «Del vídeo» y el acta interna (aún no se pueden completar con ella). La marca se quita sola en cuanto se cierra: el
+acta pública vuelve a leer la copia guardada a la hora en que toca mirarla y, desde entonces, cada 2 minutos (nunca
+fuerza una descarga). En `/jobs` → «Descargas en directo», esas actas salen «Sin cerrar» con la última consulta y la
+próxima, y la tarjeta de las actas enseña lo último de la pasada en segundo plano (las que siguen sin cerrar y las que
+el árbitro acaba de cerrar).
+
 **Jugador**: el cuerpo técnico genera el código personal de su ficha (o le pasa el «Enlace de alta») → *Darme de alta*
 → «Jugador» → «Con código de mi club» y el código: aparece la única ficha que autoriza → **«Crear mi cuenta y vincular
 mi ficha»** (la cuenta se crea con el nombre de la ficha y el código solo vale una vez) → *Mi panel*: convocatorias y
@@ -324,7 +335,8 @@ src/
 │   ├── ui/           SearchSelect, ChoiceToggle, SearchCombobox, ResponsiveTabs, FitBox, SortHeader, BackButton,
 │   │                 Modal, ConfirmDialog, Skeleton, Spinner, ErrorPage, StatCard, Badge, Alert…
 │   ├── sheet/        InternalSheetTable (acta interna), OfficialSheetPanel, SheetComparison, SheetReferees,
-│   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal)
+│   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal), SheetOpenBadge (acta
+│   │                 sin cerrar por el árbitro)
 │   ├── videos/       MatchVideos (lista, análisis y pases), VideoUploader (por trozos), VideoPlayer (Plyr)
 │   ├── trainings/    TrainingCalendar (FullCalendar), sesiones, ejercicios y biblioteca, jugadores a prueba,
 │   │                 MatchCallUpPanel (convocatoria) y attendance/ (asistencia en cuatro vistas)

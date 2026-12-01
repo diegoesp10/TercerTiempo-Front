@@ -17,6 +17,8 @@ import { officialEventLabels, sheetPersonName, sheetSourceLabel } from '@/utils/
 import TeamName from '@/components/teams/TeamName.vue';
 import PlayerName from '@/components/players/PlayerName.vue';
 import SheetReferees from '@/components/sheet/SheetReferees.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
+import { openSheetDelay, openSheetPolls, sheetOpenCheck, sheetOpenLabel } from '@/components/sheet/sheetOpen';
 import { httpUrl } from '@/utils/links';
 
 const props = defineProps<{
@@ -64,21 +66,28 @@ async function load(quiet = false) {
   }
 }
 
-// Estas consultas solo leen nuestra base de datos. Nunca fuerzan una descarga de las webs de actas.
+// Estas consultas solo leen nuestra base de datos. Nunca fuerzan una descarga de las webs de actas. El acta sin cerrar
+// por el árbitro se vuelve a leer cuando toca mirarla otra vez (y luego cada poco), para quitar la marca en cuanto se
+// cierre sin tener que recargar la página.
 let timer: ReturnType<typeof setTimeout> | null = null;
 let fetchingPolls = 0;
+let openPolls = 0;
 function schedule() {
   if (timer) clearTimeout(timer);
   timer = null;
-  if (sheet.value?.status === 'Fetching' && fetchingPolls < 24) {
+  const status = sheet.value?.status;
+  if (status === 'Fetching' && fetchingPolls < 24) {
     timer = setTimeout(() => { fetchingPolls += 1; void load(true); }, 5_000);
+  } else if (status === 'Provisional' && openPolls < openSheetPolls) {
+    timer = setTimeout(() => { openPolls += 1; void load(true); }, openSheetDelay(sheet.value?.nextCheckAt));
   }
-  if (sheet.value?.status !== 'Fetching') fetchingPolls = 0;
+  if (status !== 'Fetching') fetchingPolls = 0;
+  if (status !== 'Provisional') openPolls = 0;
 }
 watch(sheet, schedule, { immediate: true });
 onBeforeUnmount(() => { disposed = true; if (timer) clearTimeout(timer); });
 
-watch(() => props.matchId, () => { fetchingPolls = 0; own.value = null; if (props.sheet === undefined) void load(); }, { immediate: true });
+watch(() => props.matchId, () => { fetchingPolls = 0; openPolls = 0; own.value = null; if (props.sheet === undefined) void load(); }, { immediate: true });
 
 const teams = computed(() => (sheet.value ? [sheet.value.home, sheet.value.away].filter((t): t is OfficialTeamSheetDto => t !== null) : []));
 
@@ -99,6 +108,8 @@ const literalTitle = (literal: string, shown: string) => (literal !== shown ? `E
 
 /** Acta sin cerrar: solo valen las alineaciones; los minutos, goles y tarjetas todavía no están en la federación. */
 const provisional = computed(() => sheet.value?.status === 'Provisional');
+/** Cuándo se miró por última vez y cuándo la vuelve a mirar la app. */
+const openCheck = computed(() => (provisional.value ? sheetOpenCheck(sheet.value?.checkedAt, sheet.value?.nextCheckAt) : ''));
 /** Con alineaciones: el equipo arbitral va junto a ellas; si no, debajo del aviso del estado del acta. */
 const withLineups = computed(() => sheet.value?.status === 'Available' || sheet.value?.status === 'Provisional');
 
@@ -184,11 +195,11 @@ const groups = (team: OfficialTeamSheetDto) => {
 <template>
   <section class="card">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h2 class="font-semibold text-slate-900">Acta pública</h2>
+      <div class="min-w-0">
+        <h2 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-slate-900">Acta pública<SheetOpenBadge v-if="provisional" long /></h2>
         <p class="text-xs text-slate-500">
           <template v-if="sheet?.status === 'Available' || sheet?.status === 'Provisional'">
-            {{ provisional ? 'Acta provisional guardada' : 'Acta guardada' }} en Tercer Tiempo · fuente: {{ sheetSourceLabel(sheet.provider) }}
+            {{ provisional ? 'Alineaciones guardadas' : 'Acta guardada' }} en Tercer Tiempo · fuente: {{ sheetSourceLabel(sheet.provider) }}
           </template>
           <template v-else>Alineaciones, minutos, goles y tarjetas publicados tras el partido por la federación.</template>
         </p>
@@ -217,8 +228,12 @@ const groups = (team: OfficialTeamSheetDto) => {
       <Alert v-else-if="sheet.status === 'Unavailable'" kind="warning">{{ sheet.message ?? 'No se ha encontrado este partido en ninguna web de actas.' }}</Alert>
 
       <template v-else>
-        <div v-if="provisional" class="mb-4 rounded-lg border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-strong">
-          <strong>Acta sin cerrar.</strong> {{ sheet.message ?? 'La federación ya ha publicado las alineaciones, pero el árbitro aún no ha cerrado el acta: faltan los goles, los cambios y las tarjetas.' }}
+        <div v-if="provisional" class="mb-4 flex items-start gap-3 rounded-lg border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-strong" role="status">
+          <Icon icon="hourglass-half" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div class="min-w-0">
+            <p><strong>{{ sheetOpenLabel }}.</strong> La federación ya ha publicado las alineaciones, pero el árbitro aún no ha cerrado el acta: faltan los goles, los cambios y las tarjetas.</p>
+            <p class="mt-1 text-xs">{{ openCheck }}</p>
+          </div>
         </div>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div v-for="team in teams" :key="team.side" class="rounded-xl border p-3 sm:p-4" :class="highlightTeamId && team.teamId === highlightTeamId ? 'border-accent-400/40 bg-brand-500/10' : 'border-slate-200'">

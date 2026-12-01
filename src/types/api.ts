@@ -1631,6 +1631,11 @@ export interface MatchDto {
   homeGoals: number | null;
   awayGoals: number | null;
   venue: string | null;
+  /**
+   * Solo en las listas de partidos (jornada de la liga, partidos del equipo y de la plantilla), en la agenda y en el acta
+   * interna: el acta oficial ya está publicada pero el árbitro aún no la ha cerrado. null donde no se mira.
+   */
+  officialSheetProvisional?: boolean | null;
 }
 
 export interface PerformanceStats {
@@ -2190,6 +2195,8 @@ export interface OfficialSheetDto {
   home: OfficialTeamSheetDto | null;
   away: OfficialTeamSheetDto | null;
   events: OfficialEventDto[];
+  /** Solo con el acta sin cerrar por el árbitro (Provisional): desde cuándo toca volver a pedirla (última consulta + 6 h). */
+  nextCheckAt?: string | null;
 }
 
 /** Equipo arbitral del acta pública. */
@@ -2524,6 +2531,8 @@ export interface MatchVideoAnalysisDto {
   analyzerSeenAt: string | null;
   /** El acta oficial está cerrada: al volcar, los minutos (por descarte), la titularidad, los goles y las tarjetas salen de ella. */
   officialSheetClosed: boolean;
+  /** El acta oficial ya está publicada pero el árbitro aún no la ha cerrado: hasta que la cierre no se puede completar con ella. */
+  officialSheetProvisional?: boolean;
   /** Huella de lo que se ve: mientras la de …/video-analysis/stamp sea la misma, no hace falta volver a pedir el análisis. */
   stamp: string;
 }
@@ -3115,7 +3124,8 @@ export interface SyncLiveDto {
   errors: string[];
 }
 
-export type SheetDownloadStatus = 'pending' | 'downloading' | 'done' | 'missing' | 'failed';
+/** provisional: guardada con las alineaciones, pero el árbitro aún no ha cerrado el acta (se vuelve a pedir sola). */
+export type SheetDownloadStatus = 'pending' | 'downloading' | 'done' | 'provisional' | 'missing' | 'failed';
 
 export interface SheetQueueItemDto {
   matchId: string;
@@ -3132,6 +3142,10 @@ export interface SheetQueueItemDto {
   requestedAt: string;
   startedAt: string | null;
   finishedAt: string | null;
+  /** Solo en provisional: la última vez que se pidió el acta a la federación. */
+  sheetCheckedAt?: string | null;
+  /** Solo en provisional: desde cuándo toca volver a pedirla (última consulta + 6 h). */
+  sheetNextCheckAt?: string | null;
 }
 
 export type PauseKind = 'rest' | 'session' | 'retry' | 'blocked' | 'error' | 'hour' | 'day';
@@ -3157,6 +3171,8 @@ export interface SheetQueueDto {
   requestsNeeded: number;
   estimatedFinishAt: string | null;
   items: SheetQueueItemDto[];
+  /** Actas guardadas que el árbitro aún no ha cerrado (la app las vuelve a pedir hasta que se cierran). */
+  provisional?: number;
 }
 
 /** Una sesión abierta (un inicio de sesión: la misma cuenta en dos dispositivos son dos). */

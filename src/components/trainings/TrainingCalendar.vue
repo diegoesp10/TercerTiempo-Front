@@ -14,6 +14,8 @@ import './calendar-theme.css';
 import MatchResultPill from '@/components/matches/MatchResultPill.vue';
 import { outcomeFor, outcomeLabels, resultStyle, resultText } from '@/components/matches/matchResult';
 import Badge from '@/components/ui/Badge.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
+import { sheetOpenHint, sheetOpenLabel, sheetOpenShortLabel } from '@/components/sheet/sheetOpen';
 import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
 import TeamName from '@/components/teams/TeamName.vue';
 import { callUpClosed, callUpDueLabel } from '@/components/trainings/callUpState';
@@ -109,7 +111,8 @@ function plainTitle(item: SquadAgendaItemDto) {
   if (item.kind === 'Match') {
     const played = item.done ? resultText(item.match!, props.teamId) : null;
     const missing = unavailableSummary(unavailableOf(item));
-    return `J${item.match!.matchday} vs ${rival(item.match!).name} · ${formatTime(item.startsAt)}${played ? ` · ${played.toLowerCase()}` : state}${missing ? ` · ${missing}` : ''}`;
+    const open = item.match!.officialSheetProvisional ? ` · ${sheetOpenLabel.toLowerCase()}` : '';
+    return `J${item.match!.matchday} vs ${rival(item.match!).name} · ${formatTime(item.startsAt)}${played ? ` · ${played.toLowerCase()}` : state}${open}${missing ? ` · ${missing}` : ''}`;
   }
   return `${item.training!.title} · ${item.training!.kindLabel} · ${formatTime(item.startsAt)}${state}`;
 }
@@ -261,6 +264,7 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
               <Badge v-else :tone="callUpState(itemOf(arg)).tone">
                 <Icon v-if="callUpState(itemOf(arg)).due" icon="triangle-exclamation" class="mr-1 h-2.5 w-2.5" />{{ callUpState(itemOf(arg)).label }}
               </Badge>
+              <SheetOpenBadge v-if="itemOf(arg).match!.officialSheetProvisional" />
               <Badge v-if="unavailableOf(itemOf(arg)).length" tone="red"><Icon icon="ban" class="mr-1 h-2.5 w-2.5" />{{ unavailableOf(itemOf(arg)).length }} no {{ unavailableOf(itemOf(arg)).length === 1 ? 'disponible' : 'disponibles' }}</Badge>
             </template>
             <template v-else>
@@ -299,6 +303,7 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
                 <span v-else-if="itemOf(arg).done && score(itemOf(arg).match!)" class="ml-auto shrink-0 tabular-nums">{{ score(itemOf(arg).match!) }}</span>
               </span>
               <span v-if="itemOf(arg).match!.venue" class="truncate opacity-80">{{ itemOf(arg).match!.venue }}</span>
+              <span v-if="itemOf(arg).match!.officialSheetProvisional" class="truncate font-semibold text-warning-strong" :title="sheetOpenHint"><Icon icon="hourglass-half" class="mr-0.5 h-2.5 w-2.5" />{{ sheetOpenShortLabel }}</span>
               <span v-if="unavailableOf(itemOf(arg)).length" class="truncate font-semibold"><Icon icon="ban" class="mr-0.5 h-2.5 w-2.5" />{{ unavailableOf(itemOf(arg)).length }} no {{ unavailableOf(itemOf(arg)).length === 1 ? 'disponible' : 'disponibles' }}</span>
               <span v-if="!itemOf(arg).done" class="mt-auto truncate opacity-90" :class="callUpState(itemOf(arg)).due ? 'font-semibold' : ''">
                 <Icon v-if="callUpState(itemOf(arg)).due" icon="triangle-exclamation" class="mr-0.5 h-2.5 w-2.5" />{{ callUpState(itemOf(arg)).label }}
@@ -332,7 +337,8 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
               <template v-else>
                 <span class="shrink-0 font-semibold">J{{ itemOf(arg).match!.matchday }}</span>
                 <TeamName class="min-w-0" truncate :name="rival(itemOf(arg).match!).name" :crest-url="rival(itemOf(arg).match!).crestUrl" :short-name="rival(itemOf(arg).match!).shortName" />
-                <MatchResultPill class="ml-auto" size="xs" :match="itemOf(arg).match!" :team-id="teamId" />
+                <Icon v-if="itemOf(arg).match!.officialSheetProvisional" icon="hourglass-half" class="ml-auto h-2.5 w-2.5 shrink-0 text-warning-strong" :aria-label="sheetOpenLabel" />
+                <MatchResultPill :class="itemOf(arg).match!.officialSheetProvisional ? '' : 'ml-auto'" size="xs" :match="itemOf(arg).match!" :team-id="teamId" />
               </template>
             </template>
             <!-- Lo demás: hora y lo que sea -->
@@ -373,6 +379,7 @@ const endTime = (item: SquadAgendaItemDto) => formatTime(new Date(new Date(item.
         </span>
         Ganado, empatado o perdido
       </span>
+      <span v-if="items.some((i) => i.match?.officialSheetProvisional)" class="inline-flex items-center gap-1.5" :title="sheetOpenHint"><Icon icon="hourglass-half" class="h-3 w-3 text-warning-strong" />{{ sheetOpenLabel }}</span>
       <span class="hidden items-center gap-1.5 sm:inline-flex"><Icon icon="calendar-day" class="h-3 w-3" />Pulsa el número de un día para verlo por horas</span>
     </p>
   </div>

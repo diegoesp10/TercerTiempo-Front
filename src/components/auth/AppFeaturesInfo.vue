@@ -17,6 +17,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Cada equipo con su plantilla y su cuerpo técnico (entrenadores, ayudantes, fisios y delegados), con sus tarjetas y quién llega apercibido o sancionado al próximo partido.',
       'Los árbitros de cada categoría, como principales o asistentes.',
       'En cada acta, el equipo arbitral que pitó el partido; en los próximos partidos, el árbitro que ha designado la federación en cuanto lo publica.',
+      'Si el árbitro aún no ha cerrado el acta de un partido, se ve: «Acta sin cerrar por el árbitro» en el partido, en la jornada y en los resultados de cada equipo, con cuándo se miró por última vez; la marca se quita sola en cuanto la cierra.',
     ],
   },
   {
@@ -65,7 +66,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
     title: 'Cuerpo técnico',
     items: [
       'Actas internas con minutos, goles, tarjetas y una nota justa: cada uno carga solo los goles encajados con él en el campo.',
-      'Con el acta oficial cerrada, el acta interna llega precargada con lo de la federación (quién jugó, los titulares, los minutos, los goles y las tarjetas) y tú pones el resto; con líneas ya apuntadas, «Completar con el acta oficial» trae lo que falte y te avisa de quien sale en la oficial sin ficha.',
+      'Con el acta oficial cerrada, el acta interna llega precargada con lo de la federación (quién jugó, los titulares, los minutos, los goles y las tarjetas) y tú pones el resto; con líneas ya apuntadas, «Completar con el acta oficial» trae lo que falte y te avisa de quien sale en la oficial sin ficha. Mientras el árbitro no la cierra, el acta interna te lo dice y espera.',
       'Vídeo con su análisis en directo (y pausa): reconoce a cada jugador por su dorsal (al portero, solo si todo cuadra: junto a la portería que defiende en cada parte, con su equipación de portero y un dorsal del acta) y saca faltas y fueras de juego; los minutos, del acta oficial.',
       'Del vídeo, solo las acciones que se ven: pases con el balón golpeado, pérdidas y recuperaciones con el balón controlado, y del portero, paradas y saques desde su área (nunca pases ni pérdidas).',
       'En el análisis manda el balón: se le busca también entre fotograma y fotograma, su recorrido sigue a la cámara y la calidad se mide sobre el tiempo en juego; a quien no se le ve el dorsal se le reconoce por su aspecto, solo si en ese mismo partido se comprueba que acierta.',

@@ -2,6 +2,7 @@
 import MatchResultPill from '@/components/matches/MatchResultPill.vue';
 import { outcomeFor, resultStyle } from '@/components/matches/matchResult';
 import Badge from '@/components/ui/Badge.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import TeamName from '@/components/teams/TeamName.vue';
 import { callUpClosed, callUpDueLabel } from '@/components/trainings/callUpState';
 import { unavailableOf, unavailableReason, unavailableSummary } from '@/components/trainings/unavailable';
@@ -108,6 +109,8 @@ const dueLabel = (item: SquadAgendaItemDto) => callUpDueLabel(item.callUp?.statu
                 {{ item.callUp.mine.called ? `Vas · ${callUpResponseLabels[item.callUp.mine.response]}` : 'No vas' }}
               </Badge>
             </template>
+            <!-- El acta oficial que el árbitro aún no ha cerrado: se quita sola en cuanto la cierra. -->
+            <SheetOpenBadge v-if="item.match!.officialSheetProvisional" />
             <Badge v-if="compact && unavailableOf(item).length" tone="red" :title="unavailableSummary(unavailableOf(item))">
               <Icon icon="ban" class="mr-1 h-2.5 w-2.5" />{{ unavailableOf(item).length }} no {{ unavailableOf(item).length === 1 ? 'disponible' : 'disponibles' }}
             </Badge>

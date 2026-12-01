@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import OfficialSheetPanel from '@/components/sheet/OfficialSheetPanel.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
@@ -48,6 +49,8 @@ watch(() => [props.squadId, props.matchId], () => { data.value = null; void load
 // El panel hijo consulta la copia guardada mientras se completa la descarga y avisa para recalcular la comparación.
 
 const available = computed(() => data.value?.official.status === 'Available');
+/** Publicada pero sin cerrar por el árbitro: sin minutos, goles ni tarjetas todavía no hay con qué comparar. */
+const open = computed(() => data.value?.official.status === 'Provisional');
 const filter = ref<'all' | 'differences'>('all');
 const filterOptions: ChoiceOption<'all' | 'differences'>[] = [
   { value: 'all', label: 'Todos' },
@@ -95,8 +98,8 @@ const yes = (value: boolean) => (value ? 'sí' : 'no');
   <template v-else-if="data">
     <section class="card mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="font-semibold text-slate-900">Acta interna frente al acta oficial</h2>
+        <div class="min-w-0">
+          <h2 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-slate-900">Acta interna frente al acta oficial<SheetOpenBadge v-if="open" long /></h2>
           <p class="text-xs text-slate-500">
             <template v-if="available">
               {{ data.summary.coachLines }} líneas del cuerpo técnico · {{ data.summary.officialLines }} convocados en el acta oficial ·
@@ -104,6 +107,9 @@ const yes = (value: boolean) => (value ? 'sí' : 'no');
               <strong :class="data.summary.differences > 0 ? 'text-danger' : 'text-success'">
                 {{ data.summary.differences === 0 ? 'sin discrepancias' : `${data.summary.differences} ${data.summary.differences === 1 ? 'discrepancia' : 'discrepancias'}` }}
               </strong>
+            </template>
+            <template v-else-if="open">
+              El árbitro aún no ha cerrado el acta oficial: en cuanto la cierre, con sus minutos, goles y tarjetas, se compara con la tuya jugador a jugador.
             </template>
             <template v-else>Cuando se publique el acta pública se compara con la tuya jugador a jugador.</template>
           </p>
