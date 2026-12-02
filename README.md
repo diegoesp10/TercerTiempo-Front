@@ -188,12 +188,17 @@ Licencias y Nombrar técnicos) y una tarjeta por equipo con su licencia y sus t�
 la tiene esta temporada) → **«Nombrar a un técnico»** (equipo, nombre, rol y validez; por defecto hasta el final de la
 temporada) → **«Crear nombramiento y código»**: aparece el **código de acceso** para entregárselo. Desde
 «Nombramientos» se prorroga, acorta o revoca cada uno. El club consulta todo lo de sus plantillas («Tu club ·
-consulta») sin escribir en ellas. En *Licencias* (`/licencias`, también `/precios`) contrata la licencia de club y las
-de técnico (la prueba empieza con el alta del club) y paga en `/pago/:session`: con la pasarela simulada, un
+consulta») sin escribir en ellas. En *Licencias* (`/licencias`, también `/precios`) contrata la licencia de club, las
+de técnico y las ampliaciones del espacio de vídeo (`StoragePacksEditor`; la prueba empieza con el alta del club e
+incluye ya el espacio base) y paga en `/pago/:session`: con la pasarela simulada, un
 formulario como el de Stripe con sus tarjetas de prueba (no se cobra nada); con Stripe, la vuelta desde su página. En
 *Pases* (`/club/pases`): solicitudes de acceso, «Generados» (todos los pases de sus equipos, con quién los dio y si se
 han canjeado), «Generar un pase», precios, ventas y cobros (el saldo se pide con «Cobrar»; sin la cuenta de cobro del
-club activa, los pases solo pueden ser gratis). En *Taquilla* (`/club/taquilla`, pide la licencia del club
+club activa, los pases solo pueden ser gratis). En *Espacio de vídeo* (`/club/espacio`, desde la tarjeta de la licencia
+de *Mi club*): la barra de lo ocupado (`StorageMeter`, GB de 1000 MB con `formatStorage`, como los cuenta la API), lo
+que ocupa cada equipo y cada partido (tablas ordenables con `useSort` y `FitBox`, «Ver» abre el vídeo en el acta), las
+subidas en curso, «Comprobar en el almacén» y el mismo editor de ampliaciones; los vídeos los borra el cuerpo técnico.
+Al subir un vídeo, `VideoUploader` pide lo que le queda al club y no deja empezar uno que no cabe. En *Taquilla* (`/club/taquilla`, pide la licencia del club
 vigente): solo los partidos en casa, en un calendario de la temporada con el de hoy recuadrado y el elegido arriba; el
 día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva a la **taquilla en directo**
 (`/club/taquilla/:matchId`): un botón grande por tipo de entrada y otro «Sin entrada» (cada toque, una persona),
@@ -485,7 +490,7 @@ src/
 │   ├── attendance/   taquilla: BoxOfficeBoard (la de la puerta, en directo), HomeMatchCalendar (partidos en casa),
 │   │                 TicketTypesModal (tipos y precios) y DoorLinkModal (enlace con QR)
 │   ├── licensing/    PlanCards, LicensePanel, LicenseBanner, IndividualLicenseSection (licencia individual),
-│   │                 MockCheckoutForm (pasarela simulada)
+│   │                 MockCheckoutForm (pasarela simulada), StorageMeter y StoragePacksEditor (espacio de vídeo)
 │   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, AgendaCalendar
 │   │                 (con agenda.ts), AgendaPlanChooser, PlannedSessionModal y ExerciseCopyModal (copiar ejercicios
 │   │                 entre tu biblioteca y la plantilla)
@@ -500,7 +505,7 @@ src/
                   ServerErrorView y NotFoundView
     ├── club/     ClubHomeView, LicensePlansView (/licencias), LicenseCheckoutView (/pago), ClubPassesView,
     │             ClubAttendanceView (/club/taquilla), ClubBoxOfficeView (/club/taquilla/:matchId, en directo),
-    │             ClubAgendaView (/club/agenda)
+    │             ClubAgendaView (/club/agenda), ClubStorageView (/club/espacio)
     ├── attendance/ DoorBoxOfficeView (/taquilla/:token): la taquilla con el enlace de la puerta, sin cuenta
     ├── coach/    CoachHomeView, CoachProfileView, RedeemView (/codigo-acceso)
     ├── player/   PlayerDashboardView, MyCallUpsView, PlayerAgendaView (/mi-agenda), MyProfileView

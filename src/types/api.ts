@@ -631,7 +631,7 @@ export interface PushTestDto {
 export type LicenseStatus = 'Trial' | 'Active' | 'Expired';
 export type PaymentStatus = 'Pending' | 'Paid' | 'Cancelled' | 'Failed';
 /** Lo que se cobra: la licencia de club y, aparte, cada licencia de técnico; o la individual de un jugador o un entrenador. */
-export type LicenseItem = 'Club' | 'StaffSeat' | 'IndividualPlayer' | 'IndividualCoach';
+export type LicenseItem = 'Club' | 'StaffSeat' | 'IndividualPlayer' | 'IndividualCoach' | 'StoragePack';
 /** De quién es la licencia: de un club o de una persona (jugador o entrenador), para sus propias herramientas. */
 export type LicenseHolder = 'Club' | 'Player' | 'Coach';
 export type BillingInterval = 'Monthly' | 'Yearly';
@@ -674,6 +674,107 @@ export interface ClubLicenseDto {
   renewalPriceCents: number | null;
   /** Equipos cubiertos (para un técnico o un jugador, solo los suyos). */
   teams: LicensedTeamDto[];
+  /** Espacio de vídeo del club, para todos sus equipos. */
+  storage: ClubStorageDto;
+}
+
+/**
+ * Espacio de vídeo de un club: lo que incluye la licencia de club (también en la prueba) más las ampliaciones, contra lo
+ * que ocupan los vídeos de todos sus equipos y lo que reservan las subidas en curso. GB decimales, como factura R2.
+ */
+export interface ClubStorageDto {
+  includedGb: number;
+  packGb: number;
+  /** Ampliaciones contratadas. */
+  packs: number;
+  /** Ampliaciones de la próxima renovación si se ha pedido reducirlas. */
+  nextPacks: number | null;
+  /** Ampliaciones que valen ahora: ninguna en la prueba; con una reducción pedida, las que quedarán. */
+  packsInEffect: number;
+  limitBytes: number;
+  usedBytes: number;
+  freeBytes: number;
+  /** Ya no cabe nada: hasta liberar espacio o ampliarlo no se pueden subir vídeos. */
+  full: boolean;
+}
+
+export interface ClubStorageTeamDto {
+  teamId: string;
+  teamName: string;
+  teamCrestUrl: string | null;
+  videos: number;
+  sizeBytes: number;
+  /** Lo que reservan sus subidas en curso. */
+  uploadingBytes: number;
+}
+
+export interface ClubStorageVideoDto {
+  videoId: string;
+  matchId: string;
+  squadId: string;
+  teamId: string;
+  teamName: string;
+  /** «Local vs Visitante dd-mm-aaaa». */
+  title: string;
+  part: VideoPart;
+  status: VideoStatus;
+  /** Lo que ocupa ahora (comprimido, si ya se ha comprimido). */
+  sizeBytes: number;
+  /** Lo que ocupaba al subirlo, si se ha comprimido. */
+  originalSizeBytes: number | null;
+  kickoffAt: string | null;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+export interface ClubStorageUploadDto {
+  uploadId: string;
+  matchId: string;
+  teamId: string;
+  teamName: string;
+  part: VideoPart;
+  /** Lo que ocupará al terminar: ya cuenta en el espacio. */
+  sizeBytes: number;
+  receivedBytes: number;
+  expiresAt: string;
+  uploadedBy: string;
+}
+
+export interface ClubStorageReportDto {
+  summary: ClubStorageDto;
+  teams: ClubStorageTeamDto[];
+  videos: ClubStorageVideoDto[];
+  uploads: ClubStorageUploadDto[];
+}
+
+export interface ClubStorageCheckTeamDto {
+  teamId: string;
+  teamName: string;
+  expectedBytes: number;
+  storedBytes: number;
+}
+
+export interface ClubStorageCheckIssueDto {
+  videoId: string;
+  title: string;
+  teamName: string;
+  expectedBytes: number;
+  storedBytes: number | null;
+}
+
+/** Comprobación con el almacén (Cloudflare R2): lo que ocupa de verdad cada equipo. */
+export interface ClubStorageCheckDto {
+  provider: string;
+  videos: number;
+  matching: number;
+  storedBytes: number;
+  teams: ClubStorageCheckTeamDto[];
+  missing: ClubStorageCheckIssueDto[];
+  sizeMismatch: ClubStorageCheckIssueDto[];
+  /** Archivos de la carpeta del club que no son de ningún vídeo (no cuentan en su espacio). */
+  extraFiles: number;
+  extraBytes: number;
+  checkedAt: string;
 }
 
 export interface LicensePriceDto {
@@ -726,6 +827,12 @@ export interface LicensingCatalogDto {
   individualPlayer: LicensePriceDto;
   /** Licencia individual de un entrenador sin club: biblioteca, planificación, seguimiento y previas. */
   individualCoach: LicensePriceDto;
+  /** Cada ampliación del espacio de vídeo del club. */
+  storagePack: LicensePriceDto;
+  /** GB de vídeo que incluye la licencia de club, también en la prueba. */
+  includedStorageGb: number;
+  storagePackGb: number;
+  maxStoragePacks: number;
 }
 
 export interface LicensingStatusDto {
@@ -761,6 +868,8 @@ export interface LicenseCheckoutDto {
   status: PaymentStatus;
   /** Avisos de la pasarela de esta licencia desde que se abrió el pago (la cola de eventos). */
   events: PaymentEventDto[] | null;
+  /** Ampliaciones de espacio que pasan a la suscripción nueva (las ya pagadas). */
+  storagePacks: number;
 }
 
 export type PaymentEventStatus = 'pending' | 'processed' | 'ignored' | 'failed';
@@ -3656,9 +3765,18 @@ export interface LicensingSettingsDto {
   /** Pasarela del entorno ('mock' o 'stripe'): viene de la configuración y no se edita. */
   provider: string;
   updatedAt: string;
+  /** GB de vídeo que incluye la licencia de club (también en la prueba). */
+  includedStorageGb: number;
+  /** GB de cada ampliación del espacio. */
+  storagePackGb: number;
+  /** Ampliaciones del espacio por club como mucho. */
+  maxStoragePacks: number;
 }
 
-export type UpdateLicensingSettingsRequest = Pick<LicensingSettingsDto, 'currency' | 'trialDays' | 'trialStaffSeats' | 'maxStaffSeats' | 'expiryAlertDays' | 'prices'>;
+export type UpdateLicensingSettingsRequest = Pick<
+  LicensingSettingsDto,
+  'currency' | 'trialDays' | 'trialStaffSeats' | 'maxStaffSeats' | 'expiryAlertDays' | 'prices' | 'includedStorageGb' | 'storagePackGb' | 'maxStoragePacks'
+>;
 
 // --- Administración: licencias y cobros de todos los clubes ---
 
@@ -3691,16 +3809,24 @@ export interface AdminLicenseDto {
   paidCents: number;
   lastPaymentAt: string | null;
   provider: string | null;
+  /** Ampliaciones del espacio de vídeo contratadas. */
+  storagePacks: number;
+  nextStoragePacks: number | null;
+  /** Espacio de vídeo del club (0 en la individual) y lo que ocupan sus vídeos. */
+  storageLimitBytes: number;
+  storageUsedBytes: number;
 }
 
 export interface AdminLicensePaymentDto {
   id: string;
   holder: LicenseHolder;
   holderName: string;
-  kind: 'Subscription' | 'Renewal' | 'StaffSeats';
+  kind: 'Subscription' | 'Renewal' | 'StaffSeats' | 'StoragePacks';
   interval: BillingInterval;
   /** Licencias de técnico de la suscripción con este pago. */
   staffSeats: number;
+  /** Ampliaciones de espacio de la suscripción con este pago. */
+  storagePacks: number;
   amountCents: number;
   periodPriceCents: number;
   status: PaymentStatus;

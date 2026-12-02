@@ -10,18 +10,31 @@ import Spinner from '@/components/ui/Spinner.vue';
 import PlanCards from '@/components/licensing/PlanCards.vue';
 import IndividualLicenseSection from '@/components/licensing/IndividualLicenseSection.vue';
 import StaffSeatsStepper from '@/components/licensing/StaffSeatsStepper.vue';
-import { firstChargeOn, isSubscribed, priceOf, staffSeatsProration, subscriptionLabel, subscriptionPrice } from '@/components/licensing/plans';
+import StorageMeter from '@/components/licensing/StorageMeter.vue';
+import StoragePacksEditor from '@/components/licensing/StoragePacksEditor.vue';
+import { addOnProration, firstChargeOn, isSubscribed, priceOf, storageGb, subscriptionLabel, subscriptionPrice } from '@/components/licensing/plans';
 import { confirmResumeRenewal } from '@/components/licensing/resumeRenewal';
 import { useAlertsStore } from '@/stores/alerts';
 import { confirmDialog } from '@/composables/useConfirm';
 import { useAuthStore } from '@/stores/auth';
 import type { BillingInterval, ClubLicenseDto, LicensingCatalogDto } from '@/types/api';
-import { billingIntervalLabels, billingIntervalSuffix, formatDate, formatPrice, licenseStatusLabels, licenseStatusTone, staffCountLabel } from '@/utils/format';
+import {
+  billingIntervalLabels,
+  billingIntervalSuffix,
+  formatDate,
+  formatPrice,
+  formatStorage,
+  licenseStatusLabels,
+  licenseStatusTone,
+  staffCountLabel,
+  storagePacksLabel,
+} from '@/utils/format';
 import TeamName from '@/components/teams/TeamName.vue';
 
 /**
  * Precios. Para cualquiera explica la licencia de club y las licencias de técnico, cuánto cuestan y cómo funcionan la
- * prueba y la renovación; para un club, además, contrata la licencia y compra o quita técnicos una vez contratada.
+ * prueba y la renovación; para un club, además, contrata la licencia y compra o quita técnicos y ampliaciones del espacio
+ * de vídeo una vez contratada.
  */
 const auth = useAuthStore();
 const router = useRouter();
@@ -77,7 +90,10 @@ watch(license, (l) => { if (l?.interval) interval.value = l.nextInterval ?? l.in
 
 const currency = computed(() => catalog.value?.currency ?? 'EUR');
 const money = (cents: number) => formatPrice(cents, currency.value);
-const total = (staffSeats: number, billing: BillingInterval = interval.value) => (catalog.value ? subscriptionPrice(catalog.value, billing, staffSeats) : 0);
+const total = (staffSeats: number, billing: BillingInterval = interval.value, storagePacks = 0) =>
+  catalog.value ? subscriptionPrice(catalog.value, billing, staffSeats, storagePacks) : 0;
+// Ampliaciones de espacio con las que se renueva (las contratadas o, con una reducción pedida, las que quedarán).
+const renewalPacks = computed(() => (license.value ? license.value.storage.nextPacks ?? license.value.storage.packs : 0));
 const seatPrice = (billing: BillingInterval = interval.value) => (catalog.value ? priceOf(catalog.value.staffSeat, billing) : 0);
 const inTrial = computed(() => !!license.value && (license.value.status === 'Trial' || !license.value.paidUntil));
 
@@ -87,6 +103,8 @@ const checkingOut = ref(false);
 const checkoutSeats = ref(0);
 const busy = ref(false);
 const chargeToday = computed(() => !!license.value && license.value.status === 'Expired');
+// Las ampliaciones ya pagadas pasan a la suscripción nueva mientras el periodo siga en marcha (la API hace la misma cuenta).
+const carriedPacks = computed(() => (license.value && license.value.contracted && license.value.status !== 'Expired' ? license.value.storage.packs : 0));
 
 function openCheckout() {
   checkoutSeats.value = license.value?.staffInUse ?? 0;
@@ -124,10 +142,10 @@ async function saveSeats() {
   if (!l || seats.value === seatsTarget.value) return;
   const added = seats.value - l.staffSeats;
   const renewal = l.renewsOn ? formatDate(l.renewsOn) : '';
-  const next = `${money(total(seats.value, l.nextInterval ?? l.interval!))}${billingIntervalSuffix[l.nextInterval ?? l.interval!]}`;
+  const next = `${money(total(seats.value, l.nextInterval ?? l.interval!, renewalPacks.value))}${billingIntervalSuffix[l.nextInterval ?? l.interval!]}`;
   let message: string;
   if (added > 0 && !inTrial.value) {
-    const now = staffSeatsProration(l, added, seatPrice(l.interval!));
+    const now = addOnProration(l, added, seatPrice(l.interval!));
     message = `${staffCountLabel(added)} más desde ya. Hoy se cobran unos ${money(now)}, la parte de lo que queda hasta el ${renewal}; desde la renovación pagarás ${next}.`;
   } else if (added > 0) {
     message = `${staffCountLabel(added)} más desde ya, sin cobro hasta que acabe la prueba: el primer cobro, el ${renewal}, será de ${next}.`;
@@ -162,8 +180,8 @@ async function changeInterval() {
   const ok = await confirmDialog({
     title: `Pasar a facturación ${billingIntervalLabels[interval.value].toLowerCase()}`,
     message: inTrial.value
-      ? `El cambio es inmediato: el primer cobro, el ${formatDate(l.renewsOn!)}, será de ${money(total(l.nextStaffSeats ?? l.staffSeats))}.`
-      : `Se aplica en la próxima renovación, el ${formatDate(l.renewsOn!)}: ese día se cobrarán ${money(total(l.nextStaffSeats ?? l.staffSeats))}.`,
+      ? `El cambio es inmediato: el primer cobro, el ${formatDate(l.renewsOn!)}, será de ${money(total(l.nextStaffSeats ?? l.staffSeats, interval.value, renewalPacks.value))}.`
+      : `Se aplica en la próxima renovación, el ${formatDate(l.renewsOn!)}: ese día se cobrarán ${money(total(l.nextStaffSeats ?? l.staffSeats, interval.value, renewalPacks.value))}.`,
     confirmLabel: 'Cambiar facturación',
   });
   if (!ok) return;
@@ -179,9 +197,18 @@ async function changeInterval() {
   }
 }
 
+// --- Espacio de vídeo de una licencia ya contratada
+
+function onStorageChanged(updated: ClubLicenseDto, message: string) {
+  license.value = updated;
+  error.value = null;
+  notice.value = message;
+}
+
 // --- Calculadora
 
 const calcSeats = ref(2);
+const calcPacks = ref(0);
 
 const faqs = computed(() => {
   const c = catalog.value;
@@ -202,6 +229,10 @@ const faqs = computed(() => {
     {
       q: '¿Puedo añadir o quitar técnicos después?',
       a: 'Sí, cuando quieras. Los que añades valen ya y se cobra al momento la parte que queda hasta la renovación (durante la prueba, nada). Los que quitas siguen hasta la renovación y desde entonces ya no se pagan; nunca por debajo de los técnicos que tienes nombrados.',
+    },
+    {
+      q: '¿Cuánto espacio hay para los vídeos?',
+      a: `La licencia de club incluye ${c.includedStorageGb} GB para los vídeos de todos sus equipos, también durante la prueba. Cuenta lo que ocupa cada vídeo (menos cuando el servidor lo comprime) y lo que reservan las subidas en curso. Si se llena, no se pueden subir más hasta borrar alguno o ampliar el espacio: cada ampliación suma ${c.storagePackGb} GB, hasta ${c.maxStoragePacks}, y se contrata una vez contratada la licencia de club. Como con los técnicos, la que añades vale ya y se cobra la parte que queda hasta la renovación; la que quitas baja el espacio ya y se deja de pagar en la renovación, nunca por debajo de lo que ocupan los vídeos.`,
     },
     {
       q: '¿Puedo cambiar de facturación?',
@@ -266,7 +297,7 @@ const faqs = computed(() => {
           <Badge :tone="licenseStatusTone[license.status]">{{ licenseStatusLabels[license.status] }}</Badge>
         </div>
 
-        <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+        <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div class="rounded-lg bg-surface-2 px-3 py-2">
             <dt class="text-xs text-slate-500">Licencia</dt>
             <dd class="font-semibold text-slate-900">
@@ -290,6 +321,10 @@ const faqs = computed(() => {
             <dt class="text-xs text-slate-500">Técnicos nombrados</dt>
             <dd class="font-semibold" :class="license.staffInUse >= license.staffLimit && license.staffLimit > 0 ? 'text-warning' : 'text-slate-900'">{{ license.staffInUse }} de {{ license.staffLimit }}</dd>
           </div>
+          <div class="rounded-lg bg-surface-2 px-3 py-2">
+            <dt class="text-xs text-slate-500">Espacio de vídeo</dt>
+            <dd class="font-semibold" :class="license.storage.full ? 'text-danger' : 'text-slate-900'">{{ formatStorage(license.storage.usedBytes) }} de {{ formatStorage(license.storage.limitBytes) }}</dd>
+          </div>
         </dl>
 
         <div class="mt-4">
@@ -301,9 +336,9 @@ const faqs = computed(() => {
             </li>
           </ul>
         </div>
-        <p v-if="license.nextStaffSeats !== null || license.nextInterval" class="mt-3 text-xs text-slate-500">
+        <p v-if="license.nextStaffSeats !== null || license.storage.nextPacks !== null || license.nextInterval" class="mt-3 text-xs text-slate-500">
           <Icon icon="calendar-check" class="mr-1 h-3 w-3" />En la próxima renovación pasa a
-          <strong class="text-slate-700">{{ subscriptionLabel(license.nextStaffSeats ?? license.staffSeats) }} {{ billingIntervalLabels[license.nextInterval ?? license.interval!].toLowerCase() }}</strong>.
+          <strong class="text-slate-700">{{ subscriptionLabel(license.nextStaffSeats ?? license.staffSeats, renewalPacks) }} {{ billingIntervalLabels[license.nextInterval ?? license.interval!].toLowerCase() }}</strong>.
         </p>
       </section>
 
@@ -370,21 +405,60 @@ const faqs = computed(() => {
         </template>
       </PlanCards>
 
+      <!-- Espacio de vídeo del club: lo incluido y las ampliaciones -->
+      <section class="card mx-auto mt-8 max-w-4xl">
+        <div class="flex items-start gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500" aria-hidden="true">
+            <Icon icon="hard-drive" class="h-4 w-4" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-lg font-bold text-slate-900">Espacio de vídeo</h2>
+            <p class="text-sm text-slate-500">
+              La licencia de club incluye <strong class="text-slate-700">{{ catalog.includedStorageGb }} GB</strong> para los vídeos de todos sus equipos,
+              también en la prueba (un partido entero en 1080p ronda los 6 GB antes de comprimirlo). Si se queda corto, cada ampliación suma
+              {{ catalog.storagePackGb }} GB por {{ money(priceOf(catalog.storagePack, 'Monthly')) }}/mes o {{ money(priceOf(catalog.storagePack, 'Yearly')) }}/año.
+            </p>
+          </div>
+        </div>
+        <template v-if="auth.isClub && license">
+          <StorageMeter :storage="license.storage" class="mt-4" />
+          <StoragePacksEditor :license="license" :catalog="catalog" :plans-link="false" class="mt-4 border-t border-line pt-4" @changed="onStorageChanged" />
+          <RouterLink :to="{ name: 'club-storage' }" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent-400 hover:underline">
+            Ver qué ocupa cada partido<Icon icon="chevron-right" class="h-3 w-3" />
+          </RouterLink>
+        </template>
+      </section>
+
       <!-- Calculadora -->
       <section class="card mx-auto mt-10 max-w-4xl">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 class="text-lg font-bold text-slate-900">Calcula tu precio</h2>
-            <p class="text-sm text-slate-500">La licencia de club más los técnicos con cuenta que quieras.</p>
+            <p class="text-sm text-slate-500">La licencia de club con los técnicos y el espacio de vídeo que quieras.</p>
           </div>
-          <StaffSeatsStepper v-model="calcSeats" :max="catalog.maxStaffSeats" label="Técnicos de la calculadora" />
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-slate-600">Técnicos</span>
+              <StaffSeatsStepper v-model="calcSeats" :max="catalog.maxStaffSeats" label="Técnicos de la calculadora" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-slate-600">Ampliaciones de espacio</span>
+              <StaffSeatsStepper
+                v-model="calcPacks"
+                :max="catalog.maxStoragePacks"
+                label="Ampliaciones de espacio de la calculadora"
+                minus-label="Quitar una ampliación"
+                plus-label="Añadir una ampliación"
+              />
+            </div>
+          </div>
         </div>
         <dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div v-for="billing in (['Monthly', 'Yearly'] as const)" :key="billing" class="rounded-xl border border-line bg-surface-2 px-4 py-3">
-            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ billingIntervalLabels[billing] }} · {{ subscriptionLabel(calcSeats) }}</dt>
-            <dd class="mt-1 font-figures text-2xl font-extrabold text-slate-900">{{ money(total(calcSeats, billing)) }}<span class="text-sm font-medium text-slate-500">{{ billingIntervalSuffix[billing] }}</span></dd>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ billingIntervalLabels[billing] }} · {{ subscriptionLabel(calcSeats) }} · {{ storageGb(catalog, calcPacks) }} GB</dt>
+            <dd class="mt-1 font-figures text-2xl font-extrabold text-slate-900">{{ money(total(calcSeats, billing, calcPacks)) }}<span class="text-sm font-medium text-slate-500">{{ billingIntervalSuffix[billing] }}</span></dd>
             <dd class="text-xs text-slate-500">
-              {{ money(priceOf(catalog.club, billing)) }} del club<template v-if="calcSeats > 0"> + {{ calcSeats }} × {{ money(seatPrice(billing)) }}</template>
+              {{ money(priceOf(catalog.club, billing)) }} del club<template v-if="calcSeats > 0"> + {{ calcSeats }} × {{ money(seatPrice(billing)) }}</template><template v-if="calcPacks > 0"> + {{ calcPacks }} × {{ money(priceOf(catalog.storagePack, billing)) }} de espacio</template>
             </dd>
           </div>
         </dl>
@@ -455,7 +529,7 @@ const faqs = computed(() => {
             @click="interval = option"
           >
             <span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ billingIntervalLabels[option] }}</span>
-            <span class="mt-1 block font-figures text-xl font-extrabold text-slate-900">{{ money(total(checkoutSeats, option)) }}<span class="text-sm font-medium text-slate-500">{{ billingIntervalSuffix[option] }}</span></span>
+            <span class="mt-1 block font-figures text-xl font-extrabold text-slate-900">{{ money(total(checkoutSeats, option, carriedPacks)) }}<span class="text-sm font-medium text-slate-500">{{ billingIntervalSuffix[option] }}</span></span>
           </button>
         </div>
 
@@ -471,16 +545,25 @@ const faqs = computed(() => {
           <StaffSeatsStepper v-model="checkoutSeats" :min="license.staffInUse" :max="catalog.maxStaffSeats" />
         </div>
 
+        <p class="mt-3 flex gap-2 rounded-xl border border-line px-4 py-3 text-xs text-slate-500">
+          <Icon icon="hard-drive" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
+          <span v-if="carriedPacks > 0">
+            Con {{ catalog.includedStorageGb }} GB de espacio de vídeo y las {{ storagePacksLabel(carriedPacks) }} que ya tenías:
+            {{ storageGb(catalog, carriedPacks) }} GB para todos tus equipos.
+          </span>
+          <span v-else>Con {{ catalog.includedStorageGb }} GB de espacio de vídeo para todos tus equipos; lo puedes ampliar cuando quieras.</span>
+        </p>
+
         <dl class="mt-5 divide-y divide-line rounded-xl border border-line bg-surface-2 text-sm">
           <div class="flex items-center justify-between gap-3 px-4 py-2.5">
             <dt class="text-slate-500">Hoy pagas</dt>
-            <dd class="font-figures text-lg font-extrabold text-slate-900">{{ chargeToday ? money(total(checkoutSeats)) : money(0) }}</dd>
+            <dd class="font-figures text-lg font-extrabold text-slate-900">{{ chargeToday ? money(total(checkoutSeats, interval, carriedPacks)) : money(0) }}</dd>
           </div>
           <div class="flex items-center justify-between gap-3 px-4 py-2.5">
             <dt class="text-slate-500">{{ chargeToday ? 'Siguiente cobro' : 'Primer cobro' }}</dt>
             <dd class="text-right text-slate-800">
-              <template v-if="chargeToday">{{ money(total(checkoutSeats)) }} {{ interval === 'Yearly' ? 'dentro de un año' : 'dentro de un mes' }}</template>
-              <template v-else>{{ money(total(checkoutSeats)) }} el {{ formatDate(firstChargeOn(license)) }}</template>
+              <template v-if="chargeToday">{{ money(total(checkoutSeats, interval, carriedPacks)) }} {{ interval === 'Yearly' ? 'dentro de un año' : 'dentro de un mes' }}</template>
+              <template v-else>{{ money(total(checkoutSeats, interval, carriedPacks)) }} el {{ formatDate(firstChargeOn(license)) }}</template>
             </dd>
           </div>
           <div class="flex items-center justify-between gap-3 px-4 py-2.5">

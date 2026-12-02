@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useDropZone } from '@vueuse/core';
 import { api } from '@/api';
 import { ApiError, errorMessage } from '@/api/http';
 import { uploadVideoChunk } from '@/api/videoUpload';
 import Alert from '@/components/ui/Alert.vue';
 import SearchSelect, { type SelectOption } from '@/components/ui/SearchSelect.vue';
-import type { MatchVideoDto, VideoPart, VideoUploadDto } from '@/types/api';
-import { formatBytes, videoPartLabels } from '@/utils/format';
+import type { ClubStorageDto, MatchVideoDto, VideoPart, VideoUploadDto } from '@/types/api';
+import { formatBytes, formatStorage, videoPartLabels } from '@/utils/format';
 
 // Subida de un vídeo de partido por trozos: progreso real, reintentos por trozo y reanudación (también tras recargar
 // la página, mientras la sesión de subida no caduque en la API).
@@ -40,6 +40,15 @@ watch(taken, () => { if (!part.value || partOptions.value.find((o) => o.value ==
 const file = ref<File | null>(null);
 const fileError = ref<string | null>(null);
 
+// Espacio de vídeo que le queda al club (lo comparten todos sus equipos): un archivo que no cabe ni se empieza a subir.
+// La API lo vuelve a comprobar al abrir la subida.
+const space = ref<ClubStorageDto | null>(null);
+async function loadSpace() {
+  try { space.value = await api.videos.squadSpace(props.squadId); } catch { space.value = null; }
+}
+onMounted(loadSpace);
+const spaceLow = computed(() => !!space.value && (space.value.full || space.value.freeBytes < 6e9));
+
 const contentTypeOf = (f: File) => ALLOWED.get(f.name.split('.').pop()?.toLowerCase() ?? '') ?? (ALLOWED.has(f.type.replace('video/', '')) ? f.type : null);
 
 // Zona de arrastre (useDropZone de VueUse) y selector clásico: los dos pasan por la misma validación.
@@ -63,6 +72,13 @@ function pick(picked: File | null) {
   }
   if (picked.size > MAX_BYTES) {
     fileError.value = `El archivo ocupa ${formatBytes(picked.size)} y el máximo son 20 GB. Reexpórtalo con menos calidad o súbelo en dos partes.`;
+    return;
+  }
+  // Una subida a medias de este mismo archivo ya tiene su sitio reservado.
+  const saved = remembered();
+  const resuming = !!saved && saved.fileName === picked.name && saved.sizeBytes === picked.size;
+  if (space.value && !resuming && picked.size > space.value.freeBytes) {
+    fileError.value = `El vídeo ocupa ${formatStorage(picked.size)} y al club le quedan ${formatStorage(space.value.freeBytes)} libres de ${formatStorage(space.value.limitBytes)}. Borrad vídeos que ya no necesitéis o pedid al club que amplíe el espacio desde su licencia.`;
     return;
   }
   file.value = picked;
@@ -186,6 +202,7 @@ async function sendChunks(f: File, s: VideoUploadDto) {
   uploaded.value = video;
   emit('uploaded', video);
   reset(false);
+  void loadSpace();
 }
 
 function pause() {
@@ -202,6 +219,7 @@ async function cancel() {
   }
   remember(null);
   reset(true);
+  void loadSpace();
 }
 
 function reset(clearFile: boolean) {
@@ -248,6 +266,7 @@ onBeforeUnmount(() => { disposed = true; operation += 1; controller?.abort(); })
         <li>Vale el partido entero tal cual sale de la cámara: <strong>1080p, hora y media, unos 6 GB</strong>. El servidor lo comprime después sin bajar de 1080p; no hace falta que lo reexportes.</li>
         <li>Se guarda con el nombre del partido y su fecha (<strong>Local vs Visitante 01-11-2026</strong>, con la parte si va en dos), lo llames como lo llames.</li>
         <li>Máximo <strong>20 GB por archivo</strong>. Si pesa más, súbelo en dos partes (1ª y 2ª parte).</li>
+        <li>Cuenta en el <strong>espacio de vídeo del club</strong>, el mismo para todos sus equipos<template v-if="space">: quedan {{ formatStorage(space.freeBytes) }} libres de {{ formatStorage(space.limitBytes) }}</template>. Lo amplía el club desde su licencia.</li>
         <li>La subida va por trozos y puede tardar (6 GB con 20 Mbps de subida ≈ 45 min): si se corta, vuelve a elegir el mismo archivo y continúa donde se quedó. Se guarda 24 horas desde el último trozo.</li>
         <li>Solo lo ve tu plantilla. Para que alguien de fuera lo vea o lo descargue, dale un pase del partido: se te ofrece al terminar la subida y siempre está en la pestaña <strong>Pases</strong>.</li>
       </ul>
@@ -283,6 +302,11 @@ onBeforeUnmount(() => { disposed = true; operation += 1; controller?.abort(); })
           </template>
         </div>
         <p v-if="fileError" class="field-error">{{ fileError }}</p>
+        <p v-else-if="space && spaceLow" class="mt-1.5 text-xs font-medium" :class="space.full ? 'text-danger' : 'text-warning'">
+          <Icon icon="hard-drive" class="mr-1 h-3 w-3" />
+          <template v-if="space.full">Al club no le queda espacio para vídeos: borrad alguno que ya no necesitéis o pedid al club que lo amplíe.</template>
+          <template v-else>Al club le quedan {{ formatStorage(space.freeBytes) }} para vídeos: puede que un partido entero no quepa.</template>
+        </p>
       </div>
       <button type="submit" class="btn-primary" :disabled="!file || !part"><Icon icon="arrow-up-from-bracket" class="mr-1.5 h-3.5 w-3.5" />Subir vídeo</button>
       <Alert v-if="error" kind="error" class="w-full">{{ error }}</Alert>

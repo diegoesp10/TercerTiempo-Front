@@ -303,6 +303,7 @@ export const licenseItemLabels: Record<LicenseItem, string> = {
   StaffSeat: 'Licencia de técnico',
   IndividualPlayer: 'Licencia de jugador sin club',
   IndividualCoach: 'Licencia de entrenador sin club',
+  StoragePack: 'Ampliación del espacio de vídeo',
 };
 
 /** La licencia individual de cada tipo de cuenta (la de club se nombra por sus técnicos, con subscriptionLabel). */
@@ -317,6 +318,8 @@ export const billingIntervalLabels: Record<BillingInterval, string> = { Monthly:
 export const billingIntervalSuffix: Record<BillingInterval, string> = { Monthly: '/mes', Yearly: '/año' };
 
 export const staffCountLabel = (count: number) => (count === 1 ? '1 técnico' : `${count} técnicos`);
+
+export const storagePacksLabel = (count: number) => (count === 1 ? '1 ampliación de espacio' : `${count} ampliaciones de espacio`);
 
 export const suggestionStatusLabels: Record<SuggestionStatus, string> = {
   Pending: 'Pendiente',
@@ -440,6 +443,18 @@ export function formatVideoClock(seconds: number): string {
 
 export const formatBytes = (bytes: number) =>
   bytes >= 1024 ** 3 ? `${formatDecimal(bytes / 1024 ** 3, 2)} GB` : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(0)} MB` : `${Math.ceil(bytes / 1024)} KB`;
+
+/**
+ * Espacio de vídeo del club como lo cuenta la licencia (y lo factura el almacén): GB de 1000 MB, igual que los mensajes
+ * de la API. «2,5 GB», «123 GB» o «350 MB».
+ */
+export const formatStorage = (bytes: number) => {
+  if (bytes >= 1e9) {
+    const gb = bytes / 1e9;
+    return `${formatNumber(gb, gb >= 100 ? 0 : 1)} GB`;
+  }
+  return `${formatNumber(Math.max(0, Math.ceil(bytes / 1e6)), 0)} MB`;
+};
 
 // --- Entrenamientos y convocatorias ---
 export const trainingKindLabels: Record<TrainingKind, string> = {

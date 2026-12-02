@@ -1,11 +1,12 @@
-import type { BillingInterval, ClubLicenseDto, LicenseHolder, LicensePriceDto, LicensingCatalogDto } from '@/types/api';
-import { individualLicenseLabels } from '@/utils/format';
+import type { BillingInterval, ClubLicenseDto, ClubStorageDto, LicenseHolder, LicensePriceDto, LicensingCatalogDto } from '@/types/api';
+import { individualLicenseLabels, staffCountLabel, storagePacksLabel } from '@/utils/format';
 
 /**
  * Textos y cálculos de las licencias. La licencia de club cubre el primer equipo y todos sus filiales: el club gestiona
  * taquilla, pases y nombramientos y consulta sus plantillas, que lleva su cuerpo técnico (desde el 30-11-2026). Los
  * técnicos con cuenta van aparte: cada licencia de técnico es una plaza de la bolsa del club, que la reparte entre sus
- * equipos. Los precios vienen de la API.
+ * equipos. Los precios vienen de la API. El espacio de vídeo también es del club: la licencia incluye unos GB para todos
+ * sus equipos y se amplía por bloques (desde el 02-12-2026).
  */
 export const clubFeatures = [
   'Primer equipo y todos sus filiales con una sola licencia',
@@ -29,21 +30,31 @@ export const staffFeatures = [
 export const priceOf = (price: LicensePriceDto, interval: BillingInterval) =>
   interval === 'Yearly' ? price.yearlyPriceCents : price.monthlyPriceCents;
 
-/** Lo que cuesta cada periodo: la licencia de club más sus técnicos. */
-export const subscriptionPrice = (catalog: LicensingCatalogDto, interval: BillingInterval, staffSeats: number) =>
-  priceOf(catalog.club, interval) + staffSeats * priceOf(catalog.staffSeat, interval);
+/** Lo que cuesta cada periodo: la licencia de club más sus técnicos y sus ampliaciones de espacio. */
+export const subscriptionPrice = (catalog: LicensingCatalogDto, interval: BillingInterval, staffSeats: number, storagePacks = 0) =>
+  priceOf(catalog.club, interval) + staffSeats * priceOf(catalog.staffSeat, interval) + storagePacks * priceOf(catalog.storagePack, interval);
 
 /** Meses que regala el pago anual frente a pagar doce mensualidades (redondeado). */
 export const freeMonths = (price: LicensePriceDto) =>
   price.monthlyPriceCents > 0 ? Math.round((price.monthlyPriceCents * 12 - price.yearlyPriceCents) / price.monthlyPriceCents) : 0;
 
-/** «Club» o «Club + 3 técnicos». */
-export const subscriptionLabel = (staffSeats: number) =>
-  staffSeats > 0 ? `Club + ${staffSeats === 1 ? '1 técnico' : `${staffSeats} técnicos`}` : 'Solo club';
+/** «Solo club», «Club + 3 técnicos» o «Club + 3 técnicos + 2 ampliaciones de espacio». */
+export const subscriptionLabel = (staffSeats: number, storagePacks = 0) => {
+  const base = staffSeats > 0 ? `Club + ${staffCountLabel(staffSeats)}` : storagePacks > 0 ? 'Club' : 'Solo club';
+  return storagePacks > 0 ? `${base} + ${storagePacksLabel(storagePacks)}` : base;
+};
 
-/** Qué se paga: la de club con sus técnicos, o la individual de un jugador o un entrenador. */
-export const planLabel = (holder: LicenseHolder, staffSeats: number) =>
-  holder === 'Club' ? subscriptionLabel(staffSeats) : individualLicenseLabels[holder];
+/** GB de vídeo con unas ampliaciones: los que incluye la licencia más los de cada ampliación. */
+export const storageGb = (catalog: Pick<LicensingCatalogDto, 'includedStorageGb' | 'storagePackGb'>, storagePacks: number) =>
+  catalog.includedStorageGb + storagePacks * catalog.storagePackGb;
+
+/** Ampliaciones que hacen falta para que quepan los vídeos que ya hay: no se puede bajar de ahí sin borrar alguno. */
+export const storagePacksNeeded = (storage: ClubStorageDto) =>
+  Math.max(0, Math.ceil((storage.usedBytes - storage.includedGb * 1e9) / (storage.packGb * 1e9)));
+
+/** Qué se paga: la de club con sus técnicos y sus ampliaciones de espacio, o la individual de un jugador o un entrenador. */
+export const planLabel = (holder: LicenseHolder, staffSeats: number, storagePacks = 0) =>
+  holder === 'Club' ? subscriptionLabel(staffSeats, storagePacks) : individualLicenseLabels[holder];
 
 /** Suscripción en marcha: se renueva sola y el club tiene acceso. */
 export const isSubscribed = (license: ClubLicenseDto) => license.autoRenew && license.contracted && license.status !== 'Expired';
@@ -57,10 +68,10 @@ export const firstChargeOn = (license: Pick<ClubLicenseDto, 'status' | 'validUnt
 };
 
 /**
- * Parte proporcional de los técnicos añadidos hasta el final del periodo pagado, contando hoy (la misma cuenta que hace
- * la API). Durante la prueba no se cobra nada: entran en el primer cobro.
+ * Parte proporcional de lo que se añade a mitad de periodo (técnicos o ampliaciones de espacio) hasta el final del periodo
+ * pagado, contando hoy (la misma cuenta que hace la API). Durante la prueba no se cobra nada: entra en el primer cobro.
  */
-export const staffSeatsProration = (license: ClubLicenseDto, added: number, seatPriceCents: number) => {
+export const addOnProration = (license: ClubLicenseDto, added: number, unitPriceCents: number) => {
   if (added <= 0 || !license.paidUntil || !license.interval) return 0;
   const day = 86_400_000;
   const paid = Date.parse(`${license.paidUntil}T00:00:00Z`);
@@ -70,5 +81,5 @@ export const staffSeatsProration = (license: ClubLicenseDto, added: number, seat
   start.setUTCMonth(start.getUTCMonth() - (license.interval === 'Yearly' ? 12 : 1));
   const periodDays = Math.round((paid - start.getTime()) / day);
   const remaining = Math.min(Math.round((paid - today) / day) + 1, periodDays);
-  return Math.round((added * seatPriceCents * remaining) / periodDays);
+  return Math.round((added * unitPriceCents * remaining) / periodDays);
 };

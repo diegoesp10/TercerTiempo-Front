@@ -9,7 +9,8 @@ import { formatKickoff, formatMoney, licenseItemLabels } from '@/utils/format';
 
 /**
  * Precios y prueba de las licencias, guardados en la base de datos: la licencia de club, cada licencia de técnico, la
- * prueba (días y técnicos) y el tope de técnicos por club. Los precios se editan en euros con IVA y viajan en céntimos.
+ * prueba (días y técnicos), el tope de técnicos por club y el espacio de vídeo (GB incluidos, GB de cada ampliación, su
+ * precio y el tope de ampliaciones). Los precios se editan en euros con IVA y viajan en céntimos.
  * La pasarela (simulada o Stripe) y sus claves son de cada entorno y no se tocan desde aquí.
  */
 const props = defineProps<{ token: string }>();
@@ -28,6 +29,9 @@ const currency = ref('EUR');
 const trialDays = ref(30);
 const trialStaffSeats = ref(2);
 const maxStaffSeats = ref(30);
+const includedStorageGb = ref(50);
+const storagePackGb = ref(50);
+const maxStoragePacks = ref(40);
 // Días de aviso de caducidad, escritos separados por comas («15, 5»).
 const alertDays = ref('');
 const parseAlertDays = (text: string) =>
@@ -46,6 +50,9 @@ function fill(dto: LicensingSettingsDto) {
   trialDays.value = dto.trialDays;
   trialStaffSeats.value = dto.trialStaffSeats;
   maxStaffSeats.value = dto.maxStaffSeats;
+  includedStorageGb.value = dto.includedStorageGb;
+  storagePackGb.value = dto.storagePackGb;
+  maxStoragePacks.value = dto.maxStoragePacks;
   alertDays.value = dto.expiryAlertDays.join(', ');
   prices.value = dto.prices.map((p) => ({
     item: p.item,
@@ -63,6 +70,9 @@ const dirty = computed(() => {
     || dto.trialDays !== trialDays.value
     || dto.trialStaffSeats !== trialStaffSeats.value
     || dto.maxStaffSeats !== maxStaffSeats.value
+    || dto.includedStorageGb !== includedStorageGb.value
+    || dto.storagePackGb !== storagePackGb.value
+    || dto.maxStoragePacks !== maxStoragePacks.value
     || dto.expiryAlertDays.join(',') !== parseAlertDays(alertDays.value).join(',')
     || prices.value.some((form) => {
       const p = dto.prices.find((x) => x.item === form.item);
@@ -102,6 +112,9 @@ async function save() {
     trialDays: trialDays.value,
     trialStaffSeats: trialStaffSeats.value,
     maxStaffSeats: maxStaffSeats.value,
+    includedStorageGb: includedStorageGb.value,
+    storagePackGb: storagePackGb.value,
+    maxStoragePacks: maxStoragePacks.value,
     expiryAlertDays: parseAlertDays(alertDays.value),
     prices: prices.value.map((form) => ({
       item: form.item,
@@ -163,9 +176,31 @@ onMounted(load);
         </label>
       </div>
 
+      <fieldset class="rounded-lg border border-slate-200 p-4">
+        <legend class="px-1 text-sm font-semibold text-slate-900">Espacio de vídeo de cada club</legend>
+        <div class="flex flex-wrap gap-3">
+          <label class="w-44">
+            <span class="label">GB incluidos (y en la prueba)</span>
+            <input v-model.number="includedStorageGb" type="number" required min="0" max="100000" class="input" />
+          </label>
+          <label class="w-44">
+            <span class="label">GB de cada ampliación</span>
+            <input v-model.number="storagePackGb" type="number" required min="1" max="100000" class="input" />
+          </label>
+          <label class="w-44">
+            <span class="label">Ampliaciones por club (tope)</span>
+            <input v-model.number="maxStoragePacks" type="number" required min="0" max="1000" class="input" />
+          </label>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">
+          GB de 1000 MB, como factura el almacén. Con estos valores, un club llega como mucho a {{ includedStorageGb + maxStoragePacks * storagePackGb }} GB.
+          Bajar los GB no borra vídeos: el club que ya ocupe más no podrá subir hasta liberar espacio. El precio de cada ampliación va abajo.
+        </p>
+      </fieldset>
+
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <fieldset v-for="form in prices" :key="form.item" class="rounded-lg border border-slate-200 p-4">
-          <legend class="px-1 text-sm font-semibold text-slate-900">{{ licenseItemLabels[form.item] }}<template v-if="form.item === 'StaffSeat'"> (cada una)</template></legend>
+          <legend class="px-1 text-sm font-semibold text-slate-900">{{ licenseItemLabels[form.item] }}<template v-if="form.item === 'StaffSeat' || form.item === 'StoragePack'"> (cada una)</template></legend>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label>
               <span class="label">Al mes (€)</span>

@@ -114,7 +114,7 @@ watch(data, async (checkout) => {
           <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Resumen</p>
           <div class="mt-3 flex items-start justify-between gap-3">
             <div>
-              <p class="text-lg font-bold text-slate-900">{{ individual ? individualLabel : `Licencia de ${subscriptionLabel(data.staffSeats).toLowerCase()}` }}</p>
+              <p class="text-lg font-bold text-slate-900">{{ individual ? individualLabel : `Licencia de ${subscriptionLabel(data.staffSeats, data.storagePacks).toLowerCase()}` }}</p>
               <p class="text-sm font-medium text-slate-700">{{ data.holderName }}</p>
               <p v-if="data.teamNames.length" class="text-xs text-slate-500">{{ data.teamNames.length === 1 ? data.teamNames[0] : `${data.teamNames.length} equipos: ${data.teamNames.join(', ')}` }}</p>
               <p v-else-if="individual" class="text-xs text-slate-500">Sin club: tus herramientas propias</p>

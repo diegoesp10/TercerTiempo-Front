@@ -118,6 +118,7 @@ import {
   faMoneyBillTransfer,
   faFileImport,
   faRankingStar,
+  faHardDrive,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -247,6 +248,7 @@ library.add(
   faMoneyBillTransfer,
   faFileImport,
   faRankingStar,
+  faHardDrive,
 );
 
 export { FontAwesomeIcon as Icon };

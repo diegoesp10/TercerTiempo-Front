@@ -129,6 +129,9 @@ import type {
   TeamCrestImportDto,
   TeamDetailDto,
   ClubLicenseDto,
+  ClubStorageCheckDto,
+  ClubStorageDto,
+  ClubStorageReportDto,
   SearchResultsDto,
   PlayerCardDto,
   SimulatedPaymentDto,
@@ -556,6 +559,9 @@ export const api = {
     /** Licencias de técnico del club: las que se añaden valen ya (cobro proporcional); las que se quitan, al renovar. */
     changeStaffSeats: (staffSeats: number) =>
       http<ClubLicenseDto>('/api/licensing/club/staff-seats', { method: 'PUT', body: { staffSeats } }),
+    /** Ampliaciones del espacio de vídeo del club: las que se añaden valen ya (cobro proporcional); las que se quitan, al renovar. */
+    changeStoragePacks: (storagePacks: number) =>
+      http<ClubLicenseDto>('/api/licensing/club/storage-packs', { method: 'PUT', body: { storagePacks } }),
     cancelRenewal: () => http<ClubLicenseDto>('/api/licensing/club/renewal/cancel', { method: 'POST' }),
     resumeRenewal: () => http<ClubLicenseDto>('/api/licensing/club/renewal/resume', { method: 'POST' }),
     /** Licencia individual del jugador o del entrenador (sus herramientas propias); la primera vez estrena la prueba. */
@@ -645,6 +651,12 @@ export const api = {
     uploadSession: (squadId: string, uploadId: string) => http<VideoUploadDto>(`/media/squads/${squadId}/video-uploads/${uploadId}`),
     completeUpload: (squadId: string, uploadId: string) => http<MatchVideoDto>(`/media/squads/${squadId}/video-uploads/${uploadId}/complete`, { method: 'POST' }),
     cancelUpload: (squadId: string, uploadId: string) => http<boolean>(`/media/squads/${squadId}/video-uploads/${uploadId}`, { method: 'DELETE' }),
+    /** Espacio de vídeo que le queda al club de la plantilla (para saber antes de subir si el vídeo cabe). */
+    squadSpace: (squadId: string) => http<ClubStorageDto>(`/media/squads/${squadId}/video-space`, { silent: true }),
+    /** Espacio de vídeo del club con lo que ocupa cada equipo y cada vídeo (solo la cuenta del club). */
+    clubStorage: () => http<ClubStorageReportDto>('/media/clubs/me/storage'),
+    /** Comprueba con el almacén (Cloudflare R2) lo que ocupa de verdad cada equipo del club. */
+    checkClubStorage: () => http<ClubStorageCheckDto>('/media/clubs/me/storage/check', { method: 'POST', keepCache: true }),
     ticket: (videoId: string) => http<VideoTicketDto>(`/media/videos/${videoId}/ticket`, { method: 'POST' }),
     /** Ticket para descargar el archivo: solo el club, el cuerpo técnico o un pase con descarga. */
     downloadTicket: (videoId: string) => http<VideoTicketDto>(`/media/videos/${videoId}/download-ticket`, { method: 'POST' }),

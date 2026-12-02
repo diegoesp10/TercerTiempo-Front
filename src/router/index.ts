@@ -171,6 +171,7 @@ const router = createRouter({
     { path: '/club/taquilla/:matchId', name: 'club-box-office', component: () => import('@/views/club/ClubBoxOfficeView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
     // El enlace de la puerta: sin cuenta, solo la taquilla de ese partido.
     { path: '/taquilla/:token', name: 'box-office-door', component: () => import('@/views/attendance/DoorBoxOfficeView.vue'), props: true, meta: { root: true } },
+    { path: '/club/espacio', name: 'club-storage', component: () => import('@/views/club/ClubStorageView.vue'), meta: { requiresAuth: true, profileOnly: true } },
     { path: '/club/agenda', name: 'club-agenda', component: () => import('@/views/club/ClubAgendaView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     { path: '/privacidad', name: 'privacy', component: () => import('@/views/legal/PrivacyView.vue') },
     { path: '/condiciones', name: 'terms', component: () => import('@/views/legal/TermsView.vue') },

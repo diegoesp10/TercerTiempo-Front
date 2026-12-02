@@ -10,13 +10,14 @@ import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useSort } from '@/composables/useSort';
 import type { AdminLicenseDto, AdminLicensePaymentDto, AdminLicenseState, LicensesOverviewDto, PaymentEventDto, SimulatedLicenseEvent } from '@/types/api';
-import { billingIntervalLabels, formatDate, formatKickoff, formatMoney, individualLicenseLabels } from '@/utils/format';
+import { billingIntervalLabels, formatDate, formatKickoff, formatMoney, formatStorage, individualLicenseLabels } from '@/utils/format';
 import { planLabel } from '@/components/licensing/plans';
 
 /**
  * Licencias y cobros de todos los clubes para el administrador: quién está en prueba, quién paga, quién debe y cuánto,
  * lo cobrado y el ingreso mensual recurrente. Sin licencia vigente el equipo no tiene acceso a sus datos privados.
- * También la cola de avisos de la pasarela y, con la simulada, los avisos que mandaría Stripe en una renovación.
+ * También la cola de avisos de la pasarela y, con la simulada, los avisos que mandaría Stripe en una renovación. De cada
+ * club, además, su espacio de vídeo: lo contratado y lo que ocupan sus vídeos.
  */
 const props = defineProps<{ token: string }>();
 const emit = defineEmits<{ unauthorized: [] }>();
@@ -110,7 +111,13 @@ const { sorted: sortedLicenses, sortBy: sortLicenses, state: licenseSortState } 
   { desc: false, ascendingFirst: ['club', 'state'] },
 );
 
-const paymentKindLabel = (kind: AdminLicensePaymentDto['kind']) => (kind === 'Renewal' ? 'Renovación' : kind === 'StaffSeats' ? 'Técnicos añadidos' : 'Alta');
+const paymentKindLabels: Record<AdminLicensePaymentDto['kind'], string> = {
+  Subscription: 'Alta',
+  Renewal: 'Renovación',
+  StaffSeats: 'Técnicos añadidos',
+  StoragePacks: 'Espacio ampliado',
+};
+const paymentKindLabel = (kind: AdminLicensePaymentDto['kind']) => paymentKindLabels[kind];
 const payments = computed(() => data.value?.payments ?? []);
 type PaymentSortKey = 'date' | 'club' | 'concept' | 'status' | 'amount';
 const { sorted: sortedPayments, sortBy: sortPayments, state: paymentSortState } = useSort<AdminLicensePaymentDto, PaymentSortKey>(
@@ -118,7 +125,7 @@ const { sorted: sortedPayments, sortBy: sortPayments, state: paymentSortState } 
   {
     date: (p) => time(p.paidAt ?? p.createdAt),
     club: (p) => p.holderName,
-    concept: (p) => `${paymentKindLabel(p.kind)} · ${planLabel(p.holder, p.staffSeats)} ${billingIntervalLabels[p.interval].toLowerCase()}`,
+    concept: (p) => `${paymentKindLabel(p.kind)} · ${planLabel(p.holder, p.staffSeats, p.storagePacks)} ${billingIntervalLabels[p.interval].toLowerCase()}`,
     status: (p) => paymentStatusLabels[p.status],
     amount: (p) => p.amountCents,
   },
@@ -259,10 +266,13 @@ defineExpose({ load });
                   <span v-if="!row.hasAccess" class="block text-xs text-danger">Sin acceso</span>
                 </td>
                 <td class="px-3 py-2 text-xs whitespace-nowrap text-slate-700">
-                  <template v-if="row.contracted">{{ planLabel(row.holder, row.staffSeats) }} · {{ row.interval ? billingIntervalLabels[row.interval] : '—' }}</template>
+                  <template v-if="row.contracted">{{ planLabel(row.holder, row.staffSeats, row.storagePacks) }} · {{ row.interval ? billingIntervalLabels[row.interval] : '—' }}</template>
                   <template v-else>Prueba</template>
-                  <span v-if="row.nextStaffSeats !== null || row.nextInterval" class="block text-slate-500">
-                    Pasa a {{ planLabel(row.holder, row.nextStaffSeats ?? row.staffSeats) }} · {{ billingIntervalLabels[row.nextInterval ?? row.interval ?? 'Monthly'] }}
+                  <span v-if="row.nextStaffSeats !== null || row.nextStoragePacks !== null || row.nextInterval" class="block text-slate-500">
+                    Pasa a {{ planLabel(row.holder, row.nextStaffSeats ?? row.staffSeats, row.nextStoragePacks ?? row.storagePacks) }} · {{ billingIntervalLabels[row.nextInterval ?? row.interval ?? 'Monthly'] }}
+                  </span>
+                  <span v-if="row.storageLimitBytes > 0" class="block" :class="row.storageUsedBytes >= row.storageLimitBytes ? 'font-semibold text-danger' : 'text-slate-500'">
+                    Vídeo: {{ formatStorage(row.storageUsedBytes) }} de {{ formatStorage(row.storageLimitBytes) }}
                   </span>
                   <span v-if="row.contracted && !row.autoRenew" class="block text-slate-500">Sin renovación</span>
                 </td>
@@ -328,7 +338,7 @@ defineExpose({ load });
                   <span class="text-slate-800">{{ payment.holderName }}</span>
                 </td>
                 <td class="px-3 py-2 text-xs text-slate-700">
-                  {{ paymentKindLabel(payment.kind) }} · {{ planLabel(payment.holder, payment.staffSeats) }} {{ billingIntervalLabels[payment.interval].toLowerCase() }}
+                  {{ paymentKindLabel(payment.kind) }} · {{ planLabel(payment.holder, payment.staffSeats, payment.storagePacks) }} {{ billingIntervalLabels[payment.interval].toLowerCase() }}
                   <span class="block text-slate-500">{{ payment.provider === 'mock' ? 'Pago simulado' : payment.provider }}</span>
                 </td>
                 <td class="px-3 py-2">

@@ -1,6 +1,9 @@
 <script setup lang="ts">
-/** Número de licencias de técnico con botones de restar y sumar (y escribiendo la cifra). */
-const props = withDefaults(defineProps<{ min?: number; max: number; disabled?: boolean; label?: string }>(), { min: 0, disabled: false, label: 'Técnicos' });
+/** Número de licencias de técnico (o de ampliaciones de espacio) con botones de restar y sumar (y escribiendo la cifra). */
+const props = withDefaults(
+  defineProps<{ min?: number; max: number; disabled?: boolean; label?: string; minusLabel?: string; plusLabel?: string }>(),
+  { min: 0, disabled: false, label: 'Técnicos', minusLabel: 'Quitar un técnico', plusLabel: 'Añadir un técnico' },
+);
 const seats = defineModel<number>({ required: true });
 
 const clamp = (value: number) => Math.min(props.max, Math.max(props.min, Number.isFinite(value) ? Math.round(value) : props.min));
@@ -12,7 +15,7 @@ const clamp = (value: number) => Math.min(props.max, Math.max(props.min, Number.
       type="button"
       class="flex h-9 w-9 items-center justify-center rounded-l-xl text-slate-600 transition hover:bg-surface-2 disabled:opacity-40"
       :disabled="disabled || seats <= min"
-      :aria-label="`Quitar un técnico (${label})`"
+      :aria-label="`${minusLabel} (${label})`"
       @click="seats = clamp(seats - 1)"
     >
       <Icon icon="minus" class="h-3 w-3" />
@@ -32,7 +35,7 @@ const clamp = (value: number) => Math.min(props.max, Math.max(props.min, Number.
       type="button"
       class="flex h-9 w-9 items-center justify-center rounded-r-xl text-slate-600 transition hover:bg-surface-2 disabled:opacity-40"
       :disabled="disabled || seats >= max"
-      :aria-label="`Añadir un técnico (${label})`"
+      :aria-label="`${plusLabel} (${label})`"
       @click="seats = clamp(seats + 1)"
     >
       <Icon icon="plus" class="h-3 w-3" />
