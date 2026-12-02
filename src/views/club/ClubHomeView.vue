@@ -275,7 +275,7 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
       <ul v-else class="mt-3 divide-y divide-slate-100">
         <li v-for="team in club.teams" :key="team.teamId" class="flex flex-wrap items-center gap-3 py-3">
           <TeamCrest :src="team.teamCrestUrl" :name="team.teamName" :short-name="team.teamShortName" />
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 basis-48">
             <RouterLink :to="{ name: 'team', params: { teamId: team.teamId } }" class="font-medium text-slate-900 hover:text-accent-400">{{ team.teamName }}</RouterLink>
             <p class="text-xs text-slate-500">
               <template v-if="team.competitionName">{{ team.competitionName }} · {{ team.seasonLabel }}<template v-if="team.seasonEndsOn"> · temporada hasta {{ formatDate(team.seasonEndsOn) }}</template></template>

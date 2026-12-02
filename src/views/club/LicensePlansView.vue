@@ -224,7 +224,7 @@ const faqs = computed(() => {
     },
     {
       q: '¿Qué incluye la prueba?',
-      a: `${c.trialDays} días con la licencia de club y ${staffCountLabel(c.trialStaffSeats)} desde que das de alta el club, sin tarjeta. Si contratas durante la prueba no pierdes ni un día: el primer cobro llega cuando acaba.`,
+      a: `${c.trialDays} días con la licencia de club, ${staffCountLabel(c.trialStaffSeats)} y ${c.includedStorageGb} GB para los vídeos desde que das de alta el club, sin tarjeta. Si contratas durante la prueba no pierdes ni un día: el primer cobro llega cuando acaba.`,
     },
     {
       q: '¿Puedo añadir o quitar técnicos después?',
@@ -301,7 +301,7 @@ const faqs = computed(() => {
           <div class="rounded-lg bg-surface-2 px-3 py-2">
             <dt class="text-xs text-slate-500">Licencia</dt>
             <dd class="font-semibold text-slate-900">
-              <template v-if="license.contracted">{{ subscriptionLabel(license.staffSeats) }} · {{ billingIntervalLabels[license.interval!].toLowerCase() }}</template>
+              <template v-if="license.contracted">{{ subscriptionLabel(license.staffSeats, license.storage.packs) }} · {{ billingIntervalLabels[license.interval!].toLowerCase() }}</template>
               <template v-else>Prueba con {{ staffCountLabel(license.staffLimit) }}</template>
             </dd>
           </div>
@@ -474,7 +474,7 @@ const faqs = computed(() => {
           <li class="card">
             <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-500/15 font-figures text-sm font-bold text-brand-500">1</span>
             <h3 class="mt-3 font-semibold text-slate-900">Pruébalo gratis</h3>
-            <p class="mt-1 text-sm text-slate-500">Al dar de alta el club empiezan {{ catalog.trialDays }} días con todo y {{ staffCountLabel(catalog.trialStaffSeats) }}. Sin tarjeta.</p>
+            <p class="mt-1 text-sm text-slate-500">Al dar de alta el club empiezan {{ catalog.trialDays }} días con todo, {{ staffCountLabel(catalog.trialStaffSeats) }} y {{ catalog.includedStorageGb }} GB para los vídeos. Sin tarjeta.</p>
           </li>
           <li class="card">
             <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-500/15 font-figures text-sm font-bold text-brand-500">2</span>
