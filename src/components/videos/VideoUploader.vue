@@ -37,6 +37,8 @@ const partOptions = computed<SelectOption[]>(() =>
     disabled: taken.value.has(part) || (taken.value.size > 0 && (part === 'Full' || taken.value.has('Full'))),
   })),
 );
+// Ya está todo lo que admite el partido (el completo o las dos partes): no se puede subir otro sin borrar antes.
+const allTaken = computed(() => partOptions.value.every((o) => o.disabled));
 const defaultPart = (): VideoPart | null => (partOptions.value.find((o) => !o.disabled)?.value as VideoPart | undefined) ?? null;
 const part = ref<VideoPart | null>(defaultPart());
 watch(taken, () => { if (!part.value || partOptions.value.find((o) => o.value === part.value)?.disabled) part.value = defaultPart(); });
@@ -221,7 +223,15 @@ async function submit() {
         <button type="button" class="btn-ghost btn-sm" @click="discardPending">Descartarla</button>
       </div>
 
-      <div class="space-y-4">
+      <div v-if="allTaken && !pending" class="flex items-start gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-slate-600">
+        <Icon icon="circle-info" class="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />
+        <p class="min-w-0 flex-1">
+          <template v-if="taken.has('Full')">Ya está subido el partido completo. Para subir otro vídeo de este partido, elimina antes el que hay.</template>
+          <template v-else>Ya están subidas las dos partes. Para cambiar una, elimínala antes y sube la nueva.</template>
+        </p>
+      </div>
+
+      <div v-else class="space-y-4">
         <div class="w-48">
           <label class="label" for="video-part">Qué subes</label>
           <SearchSelect
@@ -269,7 +279,7 @@ async function submit() {
 
         <VideoFileCheck v-if="file" :file="file" :info="info" :checks="checks" :space="space" :resuming="resuming" :released="released">
           <div v-if="info" class="space-y-3 border-t border-line pt-4">
-            <p v-if="savedName" class="text-xs text-slate-500">Se guarda como <strong class="break-words text-slate-800">{{ savedName }}</strong>, lo llames como lo llames.</p>
+            <p v-if="savedName && verdict !== 'fail'" class="text-xs text-slate-500">Se guarda como <strong class="break-words text-slate-800">{{ savedName }}</strong>, lo llames como lo llames.</p>
             <p v-if="resuming && pending" class="text-xs text-info-strong">
               <Icon icon="rotate-right" class="mr-1 h-3 w-3" />Es la subida que se quedó a medias: sigue desde {{ formatStorage(pending.receivedBytes) }}.
             </p>
@@ -282,6 +292,7 @@ async function submit() {
               </button>
               <button type="button" class="btn-ghost" @click="clearFile">Elegir otro</button>
             </div>
+            <p v-if="!chosenPart" class="text-xs font-medium text-warning-strong">Elige arriba «Qué subes» para poder subirlo.</p>
             <p v-if="verdict !== 'fail'" class="text-xs text-slate-500">
               La subida sigue en un panel abajo mientras usas Tercer Tiempo: no hace falta quedarse en esta página, solo no cerrar la pestaña.
             </p>

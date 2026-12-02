@@ -202,7 +202,7 @@ club activa, los pases solo pueden ser gratis). En *Espacio de vídeo* (`/club/e
 de *Mi club*): la barra de lo ocupado (`StorageMeter`, GB de 1000 MB con `formatStorage`, como los cuenta la API), lo
 que ocupa cada equipo y cada partido (tablas ordenables con `useSort` y `FitBox`, «Ver» abre el vídeo en el acta), las
 subidas en curso, «Comprobar en el almacén» y el mismo editor de ampliaciones; los vídeos los borra el cuerpo técnico.
-Al subir un vídeo, `VideoUploader` pide lo que le queda al club y no deja empezar uno que no cabe (la barra de `VideoFileCheck` pinta lo ocupado, lo que ocupará el vídeo y lo que quedará). En *Taquilla* (`/club/taquilla`, pide la licencia del club
+Al subir un vídeo, `VideoUploader` pide lo que le queda al club y no deja empezar uno que no cabe (la barra de `VideoFileCheck` pinta lo ocupado, lo que ocupará el vídeo y lo que quedará). Con lo que admite el partido ya subido (el completo o las dos partes, que no se mezclan), en lugar del formulario sale un aviso de que hay que eliminar antes el que hay. En *Taquilla* (`/club/taquilla`, pide la licencia del club
 vigente): solo los partidos en casa, en un calendario de la temporada con el de hoy recuadrado y el elegido arriba; el
 día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva a la **taquilla en directo**
 (`/club/taquilla/:matchId`): un botón grande por tipo de entrada y otro «Sin entrada» (cada toque, una persona),

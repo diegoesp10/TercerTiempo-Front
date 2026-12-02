@@ -117,7 +117,7 @@ const bar = computed(() => {
         <div v-for="group in groups" :key="group.title" class="min-w-0 rounded-xl border border-line">
           <p class="flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-2xs font-semibold uppercase tracking-wide text-slate-500">
             <span>{{ group.title }}</span>
-            <span class="font-figures normal-case tracking-normal">{{ group.passed }} de {{ group.items.length }}</span>
+            <span class="shrink-0 whitespace-nowrap font-figures normal-case tracking-normal">{{ group.passed }} de {{ group.items.length }}</span>
           </p>
           <ul class="divide-y divide-line">
             <li v-for="check in group.items" :key="check.key" class="flex items-start gap-2.5 px-3 py-2.5">

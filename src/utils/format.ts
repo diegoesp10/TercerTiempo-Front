@@ -426,7 +426,8 @@ export const videoStatusLabels: Record<VideoStatus, string> = {
   Failed: 'Sin comprimir',
 };
 
-export const formatMinutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
+// Lo que dura un vídeo: «96 min», o en segundos si no llega al minuto («25 s», no «0 min»).
+export const formatMinutes = (seconds: number) => (seconds < 59.5 ? `${Math.max(1, Math.round(seconds))} s` : `${Math.round(seconds / 60)} min`);
 
 /** Contador de un vídeo (personas distintas que lo han visto): «Sin visualizaciones», «1 visualización», «12 visualizaciones». */
 export const formatViews = (views: number) =>

@@ -99,7 +99,7 @@ function resolutionCheck({ info }: CheckInput): VideoCheck {
 }
 
 function durationCheck({ info, part }: CheckInput): VideoCheck | null {
-  if (!info.durationSeconds) return null;
+  if (!info.durationSeconds || !part) return null;
   const length = formatVideoDuration(info.durationSeconds);
   const minutes = info.durationSeconds / 60;
   const base = { key: 'duration' as const, rule: 'Dura lo que dice «Qué subes»', required: false };
@@ -109,7 +109,7 @@ function durationCheck({ info, part }: CheckInput): VideoCheck | null {
   if ((part === 'FirstHalf' || part === 'SecondHalf') && minutes > 75) {
     return { ...base, state: 'warn', detail: `Dura ${length}: si es el partido entero, elige «${videoPartLabels.Full}».` };
   }
-  return { ...base, state: 'ok', detail: part ? `${length} · ${videoPartLabels[part].toLowerCase()}` : length };
+  return { ...base, state: 'ok', detail: `${length} · ${videoPartLabels[part].toLowerCase()}` };
 }
 
 function sizeCheck({ file }: CheckInput): VideoCheck {
