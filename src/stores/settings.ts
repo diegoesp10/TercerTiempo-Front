@@ -27,8 +27,9 @@ function readPreference(): ThemePreference {
 const systemQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 /**
- * Ajustes de la interfaz guardados en el dispositivo: tema claro, oscuro o el del sistema. El atributo data-theme de
- * <html> es lo que leen los estilos; index.html lo fija antes de pintar para que no haya parpadeo.
+ * Ajustes de la interfaz guardados en el dispositivo: tema claro, oscuro o el del sistema (se elige en «Ajustes» o, el
+ * jugador, en «Mi perfil»). El atributo data-theme de <html> es lo que leen los estilos; index.html lo fija antes de
+ * pintar para que no haya parpadeo.
  */
 export const useSettingsStore = defineStore('settings', () => {
   const theme = ref<ThemePreference>(readPreference());
@@ -53,10 +54,6 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  function toggleTheme() {
-    setTheme(isDark.value ? 'light' : 'dark');
-  }
-
   /** Tu club primero: buscadores y clasificaciones abren su competición y la ponen arriba. Activado por defecto. */
   const myClubFirst = ref(readMyClubFirst());
 
@@ -71,5 +68,5 @@ export const useSettingsStore = defineStore('settings', () => {
 
   watch(resolvedTheme, apply, { immediate: true });
 
-  return { theme, resolvedTheme, isDark, setTheme, toggleTheme, myClubFirst, setMyClubFirst };
+  return { theme, resolvedTheme, isDark, setTheme, myClubFirst, setMyClubFirst };
 });

@@ -42,14 +42,16 @@ iconos, CC BY 4.0). Nada de pago ni copyleft.
 ## Diseño
 
 Tema **claro y oscuro** (`src/style.css`): todos los colores son variables CSS (`--t-*`) con un valor por tema, y las
-utilidades de Tailwind apuntan a ellas (`@theme inline`), así que las vistas no saben de temas. El tema lo elige el
-usuario en *Ajustes* (claro, oscuro o el del sistema; el jugador, en *Mi perfil*) o con el icono de la barra superior;
-se guarda en el dispositivo (`stores/settings.ts`, atributo `data-theme` en `<html>`, fijado antes de pintar desde
-`public/theme-init.js` para evitar parpadeos) y, sin elección, es el oscuro. La escala `slate` es la escala de grises de
-la interfaz (slate-900 texto principal, slate-500 secundario, slate-200 líneas, slate-50 relleno sutil), `brand-*` es el
-azul de la marca y `surface`/`line`/`canvas` las superficies. Lo que tiene significado va siempre por su token y nunca
-por un tono de Tailwind: estados (`danger`, `warning`, `success`, `info`, con sus variantes `-strong`, `-soft` y
-`-line`), resultados (`win`, `draw`, `loss`), lo tuyo (`own`), el titular (`starter`), `gold` y `scrim`.
+utilidades de Tailwind apuntan a ellas (`@theme inline`), así que las vistas no saben de temas. El tema solo se elige
+en los ajustes de cada cuenta (`ThemeSettingsCard`, un `ChoiceToggle` con Claro, Oscuro y «Como el sistema»): en
+*Ajustes* el club, el técnico (rueda de su perfil) y el administrador (botón «Ajustes» de `/jobs`), y el jugador en *Mi
+perfil*; la cabecera no lleva botón de tema. Se guarda en el dispositivo (`stores/settings.ts`, atributo `data-theme`
+en `<html>`, fijado antes de pintar desde `public/theme-init.js` para evitar parpadeos) y, sin elección, es el oscuro.
+La escala `slate` es la escala de grises de la interfaz (slate-900 texto principal, slate-500 secundario, slate-200
+líneas, slate-50 relleno sutil), `brand-*` es el azul de la marca y `surface`/`line`/`canvas` las superficies. Lo que
+tiene significado va siempre por su token y nunca por un tono de Tailwind: estados (`danger`, `warning`, `success`,
+`info`, con sus variantes `-strong`, `-soft` y `-line`), resultados (`win`, `draw`, `loss`), lo tuyo (`own`), el titular
+(`starter`), `gold` y `scrim`.
 `scripts/check-palette.mjs` hace fallar el build si aparece otro tono: los colores de categoría (tipos de ejercicio,
 local y visitante…) se justifican allí uno a uno.
 
@@ -79,8 +81,10 @@ sin WebGL 2, se para con una ventana abierta o tras 20 s sin actividad, y con «
 pantallas de acceso (`AuthPanel`) llevan la pizarra táctica de `AuthPitchPlay`, una jugada que se dibuja sola en bucle;
 lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo animado (`BrandMark`,
 el mismo dibujo que `public/favicon.svg`) hace de indicador de carga (`Spinner`, `LoadingBar`) y encabeza las páginas
-de error (`ErrorPage`); mientras llegan los datos, `Skeleton` pinta la forma de lo que viene. Los gráficos tienen un
-tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
+de error (`ErrorPage`); mientras llegan los datos, `Skeleton` pinta la forma de lo que viene. Lo que se recarga con
+datos a la vista se atenúa (`.is-refreshing`) en vez de desaparecer, y `useSmoothSwap` cambia el contenido de una caja
+sin que salte: lleva la altura de la anterior a la nueva y termina con un fundido corto (nada de eso con
+`prefers-reduced-motion`). Los gráficos tienen un tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
 
 ## Navegación y datos
 
@@ -351,7 +355,9 @@ se lo mandó, el técnico con su club, con `passGiver`), que se le puede pedir d
 «Canjeados», «Por canjear» (los pases de sus solicitudes aprobadas y los que le han mandado, con quién se lo mandó),
 «Solicitudes» y, el cuerpo técnico, «Generados» (los que ha dado, si se han canjeado, quién y cuándo) y «Generar un
 pase» (`PassGenerator`: elige plantilla y partido y debajo sale el mismo `MatchPassesPanel` de la pestaña «Pases» del
-acta interna; plantilla y partido van en la dirección). Al generar, «Mandarlo a una cuenta» (`PassRecipientPicker`)
+acta interna; plantilla y partido van en la dirección; al cambiar de partido el panel no se vuelve a montar: lo
+anterior queda atenuado y sin poder tocarse hasta que llega lo nuevo, que entra con `useSmoothSwap`). Solo se revocan
+los pases que siguen sin canjear (`revocable`): uno canjeado, aunque fuera gratis, ya no. Al generar, «Mandarlo a una cuenta» (`PassRecipientPicker`)
 pregunta al servidor mientras se escribe (`GET /api/squads/{id}/pass-recipients`, desde 2 letras y tras 250 ms; una
 respuesta que llega tarde no pisa la lista) y lo escrito no va a la analítica (sin `trackSearch` y con `data-no-track`,
 porque son nombres de personas). El pase mandado sale como «Mandado» en los generados y al destinatario le llega un
@@ -360,7 +366,8 @@ aviso (`PassReceived`) que lleva a «Por canjear».
 **Administración**: `/jobs` (también `/cargatrabajo`), sin enlace en el menú. Entra con el usuario del administrador
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
 vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
-pases, Vídeos, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo).
+pases, Vídeos, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Junto
+a «Actualizar» y «Salir», «Ajustes» lleva a `/ajustes`, donde el administrador elige el tema.
 «Vídeos» (`VideosAdminPanel`, 02-12-2026) habla con el servicio de vídeo (`/media/admin/videos`): dónde se guardan
 (siempre Cloudflare R2: el bucket y la carpeta del entorno), totales (vídeos, lo que ocupan y las subidas a medias), la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
 archivo (filtros por club y estado, ordenable, apilada en móvil con `FitBox`), «Ver» en una ventana con el reproductor
@@ -451,7 +458,7 @@ src/
 │                 settings (tema), consent (cookies), push (notificaciones), loading y compareSelection
 ├── router/       rutas y guardas (requiresAuth, guestOnly, profileOnly, internal; ids de la URL solo GUID)
 ├── composables/  useAsync, useSquad, useLivePoll, useBoxOffice (taquilla en directo), useFit, useSort, useBackFallback, useConfirm, useModalStack,
-│                 usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
+│                 useSmoothSwap (cambio de contenido sin saltos), usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
 ├── directives/   v-busy (botón ocupado)
 ├── utils/        formato y etiquetas, ámbitos, lesiones (sitio y ocasión), sanciones, dato de cada puesto, acta en
 │                 papel (jsPDF), recorte de la foto (MediaPipe), analítica propia, validación de formularios y

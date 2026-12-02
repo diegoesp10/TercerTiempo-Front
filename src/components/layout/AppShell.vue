@@ -17,15 +17,12 @@ import { confirmDialog } from '@/composables/useConfirm';
 import { useAdminSessionStore } from '@/stores/adminSession';
 import { useAuthStore } from '@/stores/auth';
 import { useSeasonStore } from '@/stores/season';
-import { useSettingsStore } from '@/stores/settings';
 import { accountTypeLabels } from '@/utils/format';
 import { useConsentStore } from '@/stores/consent';
 import AlertBell from '@/components/alerts/AlertBell.vue';
-import ThemeIcon from '@/components/layout/ThemeIcon.vue';
 import { useFit } from '@/composables/useFit';
 
 const auth = useAuthStore();
-const settings = useSettingsStore();
 const season = useSeasonStore();
 const consent = useConsentStore();
 const router = useRouter();
@@ -127,8 +124,6 @@ const profileActive = computed(() => {
   return route.name === 'settings';
 });
 
-const themeLabel = computed(() => (settings.isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'));
-
 // «Salir» avisa antes de cerrar la sesión: un clic sin querer no echa a nadie.
 async function logout() {
   menuOpen.value = false;
@@ -196,14 +191,12 @@ async function logoutAdmin() {
           <div v-if="canSearch" class="hidden shrink-0 group-data-[compact]/hdr:block">
             <SearchTrigger compact />
           </div>
-          <!-- Con la hamburguesa, la temporada, el tema y la cuenta van dentro del menú: fuera quedan la lupa y los avisos. -->
+          <!-- Con la hamburguesa, la temporada y la cuenta van dentro del menú: fuera quedan la lupa y los avisos. El tema no
+               va en la cabecera: se elige en los ajustes de cada cuenta («Ajustes» o, el jugador, «Mi perfil»). -->
           <div class="shrink-0 group-data-[burger]/hdr:hidden">
             <SeasonSwitcher />
           </div>
           <AlertBell v-if="auth.isAuthenticated && !admin.isActive" class="shrink-0" data-fit-ignore />
-          <button type="button" class="btn-ghost shrink-0 px-2 group-data-[burger]/hdr:hidden" :title="themeLabel" :aria-label="themeLabel" @click="settings.toggleTheme()">
-            <ThemeIcon :dark="settings.isDark" class="h-5 w-5" />
-          </button>
 
           <div class="flex shrink-0 items-center gap-2 group-data-[burger]/hdr:hidden">
             <template v-if="admin.isActive">
@@ -279,10 +272,6 @@ async function logoutAdmin() {
         <RouterLink v-if="auth.profileRoute" :to="auth.profileRoute" class="block rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-surface-2" @click="menuOpen = false">Mi perfil</RouterLink>
         <!-- El jugador tiene los ajustes dentro de «Mi perfil». -->
         <RouterLink v-if="!auth.isPlayer" to="/ajustes" class="block rounded-md px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-surface-2" @click="menuOpen = false">Ajustes</RouterLink>
-        <!-- El menú sigue abierto al cambiar de tema: se ve el cambio y se puede deshacer. -->
-        <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-surface-2" @click="settings.toggleTheme()">
-          <ThemeIcon :dark="settings.isDark" class="h-4 w-4 shrink-0 text-slate-500" />{{ themeLabel }}
-        </button>
         <div v-if="season.seasons.length" class="mt-2 border-t border-line px-3 pt-2">
           <p class="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <Icon icon="calendar-check" class="h-3 w-3" /> Temporada

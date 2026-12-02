@@ -119,6 +119,9 @@ import {
   faFileImport,
   faRankingStar,
   faHardDrive,
+  faSun,
+  faMoon,
+  faDesktop,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -249,6 +252,9 @@ library.add(
   faFileImport,
   faRankingStar,
   faHardDrive,
+  faSun,
+  faMoon,
+  faDesktop,
 );
 
 export { FontAwesomeIcon as Icon };

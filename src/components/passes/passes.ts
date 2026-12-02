@@ -57,18 +57,21 @@ export const passRequestTone: Record<MatchPassRequestStatus, Tone> = {
 };
 
 /**
- * Pregunta antes de revocar un pase: si ya está canjeado, quien lo canjeó deja de ver lo que incluye; si se mandó a una
- * cuenta, esa cuenta lo sigue viendo en «Mis pases», pero como retirado.
+ * Si se puede revocar: lo dice la API (`canRevoke`, solo quien sigue llevando la plantilla) y nunca uno ya canjeado,
+ * aunque fuera gratis: quien lo canjeó conserva lo que abre.
+ */
+export const revocable = (pass: MatchPassDto) => pass.canRevoke && pass.status !== 'Redeemed';
+
+/**
+ * Pregunta antes de revocar un pase, que siempre sigue sin canjear: el código deja de valer y, si se mandó a una cuenta,
+ * esa cuenta lo ve como retirado en «Mis pases».
  */
 export const confirmRevoke = (pass: MatchPassDto) =>
   confirmDialog({
     title: 'Revocar el pase',
-    message:
-      pass.status === 'Redeemed'
-        ? `${pass.redeemedBy ?? 'Quien lo canjeó'} dejará de ver lo que incluye.`
-        : pass.forAccount
-          ? `El código dejará de valer: ${pass.forAccount} lo verá como retirado en «Mis pases».`
-          : 'El código dejará de valer.',
+    message: `${
+      pass.forAccount ? `El código dejará de valer: ${pass.forAccount} lo verá como retirado en «Mis pases».` : 'El código dejará de valer y nadie podrá canjearlo.'
+    } Solo se puede revocar mientras nadie lo haya canjeado: uno canjeado, aunque sea gratis, ya es de quien lo canjeó.`,
     confirmLabel: 'Revocar',
     danger: true,
   });

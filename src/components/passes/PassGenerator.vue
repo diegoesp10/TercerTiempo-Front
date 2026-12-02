@@ -104,9 +104,9 @@ const matchOptions = computed<SelectOption[]>(() =>
         </p>
       </section>
 
+      <!-- Sin volver a montarlo al cambiar de partido: el panel deja lo anterior atenuado y pasa al nuevo sin saltos. -->
       <MatchPassesPanel
         v-if="squad && match"
-        :key="`${squad.squadId}:${match.match.id}`"
         :squad-id="squad.squadId"
         :match-id="match.match.id"
         :title="`J${match.match.matchday} · ${fixture(match.match)}`"

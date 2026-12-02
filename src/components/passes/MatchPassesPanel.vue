@@ -4,12 +4,12 @@ import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
-import Spinner from '@/components/ui/Spinner.vue';
 import PassRecipientPicker from '@/components/passes/PassRecipientPicker.vue';
+import { useSmoothSwap } from '@/composables/useSmoothSwap';
 import { useAuthStore } from '@/stores/auth';
 import type { MatchPassDto, MatchPassesDto, PassRecipientDto } from '@/types/api';
 import { formatKickoff, passContents, passPrice, passStatusLabels } from '@/utils/format';
-import { centsToEuros, confirmRevoke, eurosToCents, passLink, passStatusTone, useCopy } from '@/components/passes/passes';
+import { centsToEuros, confirmRevoke, eurosToCents, passLink, passStatusTone, revocable, useCopy } from '@/components/passes/passes';
 
 const props = defineProps<{
   squadId: string;
@@ -29,33 +29,72 @@ const data = shallowRef<MatchPassesDto | null>(null);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
+// Desde «Generar un pase» el panel no se vuelve a montar al cambiar de partido: lo anterior se queda atenuado (y sin
+// poder tocarse) hasta que llega lo nuevo, que entra con la altura animada; el título cambia a la vez que el contenido.
+// Si se cambia otra vez antes de que llegue, solo cuenta la última respuesta.
+const key = computed(() => `${props.squadId}:${props.matchId}`);
+const loadedFor = ref<string | null>(null);
+const stale = computed(() => !!data.value && loadedFor.value !== key.value);
+const heading = ref(props.title);
+const box = ref<HTMLElement | null>(null);
+const content = ref<HTMLElement | null>(null);
+const { swap } = useSmoothSwap(box, content);
+let latest = 0;
+
 async function load() {
+  const request = ++latest;
+  const wanted = key.value;
   loading.value = true;
   error.value = null;
   try {
-    data.value = await api.passes.forMatch(props.squadId, props.matchId);
+    const passes = await api.passes.forMatch(props.squadId, props.matchId);
+    if (request !== latest) return;
+    await swap(() => {
+      if (loadedFor.value !== wanted) resetForm();
+      data.value = passes;
+      loadedFor.value = wanted;
+      heading.value = props.title;
+      loading.value = false;
+    });
   } catch (e) {
+    if (request !== latest) return;
+    // Nunca el formulario de un partido con los datos de otro: si falla el nuevo, solo el aviso.
+    if (loadedFor.value !== wanted) {
+      data.value = null;
+      loadedFor.value = null;
+      heading.value = props.title;
+    }
     error.value = errorMessage(e);
   } finally {
-    loading.value = false;
+    if (request === latest) loading.value = false;
   }
 }
 
-watch(() => [props.squadId, props.matchId], () => void load(), { immediate: true });
+watch(key, () => void load(), { immediate: true });
 
 // --- Nuevo pase ---
 const includesSheet = ref(true);
 const includesVideo = ref(false);
 const allowsDownload = ref(false);
 const recipient = ref('');
-// La cuenta a la que se manda (opcional): solo ella podrá canjearlo. Al cambiar de plantilla se elige de nuevo.
+// La cuenta a la que se manda (opcional): solo ella podrá canjearlo. Al cambiar de partido se elige de nuevo.
 const sendTo = ref<PassRecipientDto | null>(null);
-watch(() => props.squadId, () => (sendTo.value = null));
 const price = ref('');
 const priceTouched = ref(false);
 const busy = ref(false);
 const created = ref<MatchPassDto | null>(null);
 const { copied, copy } = useCopy();
+
+// Otro partido, el formulario de cero (como si se abriera por primera vez).
+function resetForm() {
+  includesSheet.value = true;
+  includesVideo.value = false;
+  allowsDownload.value = false;
+  recipient.value = '';
+  sendTo.value = null;
+  priceTouched.value = false;
+  created.value = null;
+}
 
 // Sin la cuenta de cobro del club activa, los pases solo pueden ser gratis.
 const canCharge = computed(() => data.value?.canCharge ?? true);
@@ -95,12 +134,13 @@ watch(
 );
 
 async function create() {
-  if (!includesSheet.value && !includesVideo.value) return;
+  if (stale.value || (!includesSheet.value && !includesVideo.value)) return;
   if (priceCents.value === null) return;
+  const wanted = key.value;
   busy.value = true;
   error.value = null;
   try {
-    created.value = await api.passes.create(props.squadId, props.matchId, {
+    const pass = await api.passes.create(props.squadId, props.matchId, {
       includesSheet: includesSheet.value,
       includesVideo: includesVideo.value,
       allowsDownload: allowsDownload.value,
@@ -108,11 +148,16 @@ async function create() {
       recipient: recipient.value.trim() || null,
       sendTo: sendTo.value ? { kind: sendTo.value.kind, id: sendTo.value.id } : null,
     });
-    recipient.value = '';
-    sendTo.value = null;
-    priceTouched.value = false;
-    price.value = centsToEuros(suggested.value);
     emit('changed');
+    // Si mientras tanto se eligió otro partido, el pase está dado, pero lo que se ve ya es del otro.
+    if (key.value !== wanted) return;
+    await swap(() => {
+      created.value = pass;
+      recipient.value = '';
+      sendTo.value = null;
+      priceTouched.value = false;
+      price.value = centsToEuros(suggested.value);
+    });
     await load();
   } catch (e) {
     error.value = errorMessage(e);
@@ -122,13 +167,18 @@ async function create() {
 }
 
 async function revoke(pass: MatchPassDto) {
-  if (!(await confirmRevoke(pass))) return;
+  if (stale.value || !(await confirmRevoke(pass))) return;
+  const wanted = key.value;
   busy.value = true;
   error.value = null;
   try {
-    data.value = await api.passes.revoke(props.squadId, props.matchId, pass.id);
-    if (created.value?.id === pass.id) created.value = null;
+    const passes = await api.passes.revoke(props.squadId, props.matchId, pass.id);
     emit('changed');
+    if (key.value !== wanted) return;
+    await swap(() => {
+      data.value = passes;
+      if (created.value?.id === pass.id) created.value = null;
+    });
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
@@ -138,18 +188,44 @@ async function revoke(pass: MatchPassDto) {
 </script>
 
 <template>
-  <section class="card">
-    <h2 class="font-semibold text-slate-900">{{ title ? `Pases de ${title}` : 'Pases de este partido' }}</h2>
+  <section ref="box" class="card" :aria-busy="loading">
+    <h2 class="font-semibold text-slate-900">{{ heading ? `Pases de ${heading}` : 'Pases de este partido' }}</h2>
     <p class="mt-1 text-xs text-slate-500">
       Lo interno (acta interna y vídeo) solo lo ve tu plantilla. Para que lo vea alguien de fuera, genera un pase: es un
       código de un solo uso que se canjea dentro de Tercer Tiempo y queda ligado a la cuenta que lo canjea. Si tiene precio,
-      lo paga al canjearlo. También puedes mandárselo a una cuenta de la app: solo ella podrá canjearlo.
+      lo paga al canjearlo. También puedes mandárselo a una cuenta de la app: solo ella podrá canjearlo. Mientras nadie lo
+      canjee, lo puedes revocar; una vez canjeado, aunque sea gratis, ya no.
     </p>
 
     <Alert v-if="error" kind="error" class="mt-3">{{ error }}</Alert>
-    <Spinner v-if="loading && !data" />
 
-    <template v-else-if="data">
+    <!-- Primera carga: la forma de lo que viene (precios, formulario y generados), así no salta al llegar. -->
+    <div v-if="loading && !data" class="mt-3" role="status" aria-label="Cargando los pases del partido…">
+      <span class="skeleton block h-3 w-11/12" />
+      <span class="skeleton mt-1.5 block h-3 w-3/5" />
+      <div class="mt-4 space-y-3 rounded-lg border border-line bg-surface-2 p-3">
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <span class="skeleton h-4 w-28" />
+          <span class="skeleton h-4 w-16" />
+          <span class="skeleton h-4 w-44" />
+        </div>
+        <div>
+          <span class="skeleton block h-3.5 w-48" />
+          <span class="skeleton mt-1.5 block h-10" />
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <span class="skeleton h-10 w-32" />
+          <span class="skeleton h-10 min-w-48 flex-1" />
+          <span class="skeleton h-10 w-36" />
+        </div>
+      </div>
+      <span class="skeleton mt-5 block h-4 w-24" />
+      <span class="skeleton mt-2 block h-9" />
+      <span class="sr-only">Cargando los pases del partido…</span>
+    </div>
+
+    <!-- Al cambiar de partido, lo anterior se queda atenuado y sin poder tocarse hasta que llega lo nuevo. -->
+    <div v-else-if="data" ref="content" class="transition-opacity duration-200" :class="{ 'is-refreshing': stale }" :inert="stale || undefined">
       <p class="mt-3 text-xs text-slate-500">
         <template v-if="data.canCharge">
           Precios de este partido: acta interna {{ passPrice(data.sheetPriceCents, data.currency) }} · vídeo {{ passPrice(data.videoPriceCents, data.currency) }}.
@@ -259,10 +335,10 @@ async function revoke(pass: MatchPassDto) {
             <button v-if="pass.status === 'Pending'" type="button" class="btn-ghost btn-sm" @click="copy(passLink(pass.code), pass.id)">
               <Icon icon="link" class="mr-1.5 h-3 w-3" />{{ copied === pass.id ? 'Copiado ✓' : 'Enlace' }}
             </button>
-            <button v-if="pass.canRevoke" type="button" class="btn-ghost-danger btn-sm" :disabled="busy" @click="revoke(pass)">Revocar</button>
+            <button v-if="revocable(pass)" type="button" class="btn-ghost-danger btn-sm" :disabled="busy" @click="revoke(pass)">Revocar</button>
           </div>
         </li>
       </ul>
-    </template>
+    </div>
   </section>
 </template>

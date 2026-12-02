@@ -349,6 +349,8 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
     <PageHeader title="Administración" :subtitle="`Scrapeos, licencias y altas de clubes. Sesión de ${session.userName}.`">
       <template #actions>
         <button type="button" class="btn-secondary" v-busy="loading" :disabled="loading" @click="load()"><Icon icon="rotate-right" class="h-3.5 w-3.5" /> Actualizar</button>
+        <!-- El administrador no tiene perfil: el tema se elige en «Ajustes», como el club (la cabecera no lleva el botón). -->
+        <RouterLink :to="{ name: 'settings' }" class="btn-ghost" title="Ajustes: el tema de la aplicación"><Icon icon="gear" class="h-3.5 w-3.5" /> Ajustes</RouterLink>
         <button type="button" class="btn-ghost" @click="logout()"><Icon icon="right-from-bracket" class="h-3.5 w-3.5" /> Salir</button>
       </template>
     </PageHeader>
