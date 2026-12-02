@@ -69,6 +69,24 @@ export interface PasswordStatusDto {
   canChange: boolean;
 }
 
+/** «¿Has olvidado tu contraseña?»: el email de la cuenta. */
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+/** De quién es el enlace del correo, si aún vale. */
+export interface PasswordResetLinkDto {
+  email: string;
+}
+
+/** La contraseña nueva con el enlace del correo: token es lo que va detrás de # en el enlace. */
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+  /** La nueva otra vez: el servidor comprueba que coinciden. */
+  confirmNewPassword: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;

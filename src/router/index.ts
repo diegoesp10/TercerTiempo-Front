@@ -50,6 +50,8 @@ const router = createRouter({
   // de la plantilla: no se mueve.
   scrollBehavior(to, from, savedPosition) {
     if (to.path === from.path) return false;
+    // Detrás de # va el token del enlace del correo, no una sección de la página.
+    if (to.name === 'reset-password') return { top: 0 };
     if (to.hash) return { el: to.hash, top: 80 };
     const sameLayout = to.matched.length > 1 && to.matched[0] === from.matched[0] && to.params.squadId === from.params.squadId;
     if (sameLayout && !savedPosition) return false;
@@ -61,6 +63,10 @@ const router = createRouter({
     { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { root: true } },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { guestOnly: true, root: true } },
     { path: '/registro', name: 'register', component: () => import('@/views/RegisterView.vue'), meta: { guestOnly: true, root: true } },
+    // Sin guestOnly: con la sesión abierta también se puede pedir el enlace (quien no recuerda la actual, desde los ajustes) y
+    // el enlace del correo vale aunque en este navegador haya otra cuenta dentro.
+    { path: '/recuperar-contrasena', name: 'forgot-password', component: () => import('@/views/ForgotPasswordView.vue'), meta: { root: true } },
+    { path: '/contrasena-nueva', name: 'reset-password', component: () => import('@/views/ResetPasswordView.vue'), meta: { root: true } },
     { path: '/invitacion/:code?', name: 'join', component: () => import('@/views/JoinView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
     { path: '/codigo-acceso', name: 'redeem', component: () => import('@/views/coach/RedeemView.vue'), meta: { requiresAuth: true, profileOnly: true } },
     { path: '/tecnicos/:coachId', name: 'coach', component: () => import('@/views/coach/CoachProfileView.vue'), props: true, meta: { requiresAuth: true } },

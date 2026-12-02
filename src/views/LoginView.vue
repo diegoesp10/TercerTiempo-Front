@@ -14,7 +14,11 @@ const backendTest = computed(() => import.meta.env.DEV && route.query.backendTes
 
 // «Mantener la sesión iniciada»: marcado, la sesión sigue en este navegador mientras se use al menos una vez al mes;
 // sin marcar (un ordenador compartido), se cierra al cerrar el navegador.
-const form = reactive({ email: '', password: '', rememberMe: true });
+// Recién puesta la contraseña nueva con el enlace del correo, el email ya viene escrito y el aviso lo dice.
+const passwordReset = auth.passwordReset;
+const form = reactive({ email: (passwordReset && auth.recoveryEmail) || '', password: '', rememberMe: true });
+auth.passwordReset = false;
+auth.recoveryEmail = null;
 const loading = ref(false);
 const error = ref<string | null>(null);
 const fieldErrors = ref<Record<string, string[]>>({});
@@ -44,6 +48,7 @@ async function submit() {
     <form class="mt-6 space-y-4" :novalidate="backendTest" @submit.prevent="submit">
       <Alert v-if="backendTest" kind="warning">Prueba del backend: la validación del navegador está desactivada.</Alert>
       <Alert v-if="error" kind="error">{{ error }}</Alert>
+      <Alert v-else-if="passwordReset" kind="success">Contraseña cambiada y sesiones cerradas en todos los dispositivos. Entra con la nueva.</Alert>
       <Alert v-else-if="auth.expired" kind="info">Tu sesión ha caducado o ya no es válida: vuelve a entrar.</Alert>
 
       <div>
@@ -53,7 +58,14 @@ async function submit() {
       </div>
 
       <div>
-        <label class="label" for="password">Contraseña</label>
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+          <label class="label" for="password">Contraseña</label>
+          <RouterLink
+            :to="{ name: 'forgot-password' }"
+            class="mb-1 text-xs font-medium text-accent-400 hover:underline"
+            @click="auth.recoveryEmail = form.email.trim() || null"
+          >¿Has olvidado tu contraseña?</RouterLink>
+        </div>
         <input id="password" v-model="form.password" type="password" autocomplete="current-password" required class="input" />
         <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password[0] }}</p>
       </div>
