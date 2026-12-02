@@ -95,6 +95,11 @@ async function submit() {
           class="input"
         />
         <p v-if="fieldErrors.currentPassword" class="field-error">{{ fieldErrors.currentPassword[0] }}</p>
+        <p class="mt-1 text-xs text-slate-500">
+          ¿No la recuerdas?
+          <RouterLink :to="{ name: 'forgot-password' }" class="font-medium text-accent-400 hover:underline" @click="auth.recoveryEmail = email">Te mandamos un enlace a tu email</RouterLink>
+          para poner una nueva.
+        </p>
       </div>
 
       <div>

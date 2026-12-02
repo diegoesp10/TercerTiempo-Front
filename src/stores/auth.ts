@@ -96,6 +96,12 @@ export const useAuthStore = defineStore('auth', () => {
    * salido de la página que la usaba: lo que esa página pida no sale sin token (http.ts), sería un 401 de la API.
    */
   const ending = ref(false);
+  /**
+   * Recuperar la contraseña: el email que se lleva de «Entrar» a «¿Has olvidado tu contraseña?» y, con la contraseña nueva
+   * puesta (passwordReset), de vuelta a «Entrar» con el aviso. Solo en memoria: nunca en la dirección ni en el navegador.
+   */
+  const recoveryEmail = ref<string | null>(null);
+  const passwordReset = ref(false);
 
   const isAuthenticated = computed(() => token.value !== null);
   /**
@@ -377,6 +383,8 @@ export const useAuthStore = defineStore('auth', () => {
     account,
     expired,
     ending,
+    recoveryEmail,
+    passwordReset,
     isAuthenticated,
     sessionKey,
     isCoach,

@@ -102,6 +102,14 @@ tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
   Lo guardado por sesión (caché de lecturas, fotos, selección del comparador) va por `auth.sessionKey`, que no cambia
   al renovar. El administrador no renueva. Una sola sesión por navegador (`stores/sessionSync.ts`): la de una cuenta
   o la del administrador, nunca las dos, y las demás pestañas se enteran.
+- **Contraseña olvidada**: «¿Has olvidado tu contraseña?» en «Entrar» (y en los ajustes, bajo la contraseña actual)
+  lleva a `/recuperar-contrasena`, que pide el enlace (`POST /api/auth/password/forgot`: la respuesta es la misma exista
+  o no la cuenta). El enlace del correo abre `/contrasena-nueva#token`: el token va detrás de `#`, así que no llega al
+  servidor al abrir la página ni sale en el `Referer`; la página lo saca de la dirección al montarse, comprueba el enlace
+  sin gastarlo (`/api/auth/password/reset/check`) y pide la contraseña nueva dos veces con las reglas del alta
+  (`PasswordChecklist`). Al guardarla (`/api/auth/password/reset`) la API cierra todas las sesiones de la cuenta: si la de
+  este navegador era de esa cuenta, se olvida y se va a «Entrar» con el email escrito y el aviso (en memoria,
+  `auth.recoveryEmail` y `auth.passwordReset`, nunca en la dirección ni en el navegador); con otra cuenta dentro, esa sigue.
 - **Temporada**: la que se está viendo va en la cabecera (`SeasonSwitcher`) y en cada petición (cabecera `X-Season`);
   cambiarla vuelve a montar la página, y una temporada pasada es de solo consulta.
 - **Peticiones**: `src/api/http.ts` comparte las lecturas en vuelo, guarda las respuestas por sesión y las revalida por
@@ -121,7 +129,7 @@ tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
 La **política de privacidad** (`/privacidad`), las **condiciones de uso** (`/condiciones`) y la **política de cookies**
 (`/cookies`) están en `src/views/legal/` sobre `components/legal/LegalPage.vue`; se enlazan desde el pie y el registro
 exige aceptar las dos primeras. Los datos del titular (razón social, NIF, domicilio, correo, alojamiento, pasarela de
-pago), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
+pago, envío de correos), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
 valores entre corchetes son marcadores que hay que rellenar antes de abrir el servicio al público. El catálogo de
 cookies sale de la base de datos (se edita en `/jobs`, *Cookies*; publicar una versión nueva vuelve a pedir el
 consentimiento) y la política explica cada dato por lo que hace, sin su nombre técnico. `CookieBanner` pide la elección
@@ -337,6 +345,10 @@ vídeo y los vídeos sin archivo y borra los sobrantes de más de 24 h tras conf
 lo que la pestaña y nunca convive con la de una cuenta; sin cuenta abierta, con ella se recorre toda la web en solo
 lectura (banda «Modo administrador»).
 
+**Contraseña olvidada**: «Entrar» → «¿Has olvidado tu contraseña?» → el email de la cuenta. En desarrollo y en
+FakeDatos el correo no se manda: queda como `.eml` en la carpeta que dice el README del backend (*Correo*); su enlace
+abre «Contraseña nueva» (`/contrasena-nueva#…`) y, tras guardarla, «Entrar» con el aviso.
+
 **FakeDatos**: `.\Start-Docker.ps1 -Environment FakeDatos` (o la API con su perfil `FakeDatos` y `pnpm dev`) trabaja
 sobre la base `tercertiempo_DatosFake`, con clubes, plantillas y actas internas inventados y sin segundo factor del
 administrador: el sitio para probar estos flujos sin tocar datos de nadie.
@@ -450,7 +462,8 @@ src/
 │   ├── search/       SearchPalette, SearchTrigger, DashboardSearch
 │   └── alerts/ (AlertBell), charts/, clubs/ (ClubPicker, ClubCrestEditor), home/ (escaparates de la portada),
 │       legal/, privacy/ (CookieBanner), settings/ y suggestions/ (sugerencias de los jugadores al acta)
-└── views/        HomeView (portada o panel de cada cuenta), LoginView, RegisterView, JoinView (/invitacion),
+└── views/        HomeView (portada o panel de cada cuenta), LoginView, RegisterView, ForgotPasswordView
+                  (/recuperar-contrasena), ResetPasswordView (/contrasena-nueva), JoinView (/invitacion),
                   TeamsView, TeamDetailView, PlayerCardView, MatchDetailView, LeagueView, SearchView, SettingsView,
                   ServerErrorView y NotFoundView
     ├── club/     ClubHomeView, LicensePlansView (/licencias), LicenseCheckoutView (/pago), ClubPassesView,
@@ -488,7 +501,6 @@ Convenciones:
 
 - Pasarela de pago real: la página de pago ya admite la vuelta de Stripe Checkout, pero la API usa la simulada en todos
   los entornos; falta también la cuenta de cobro real de los clubes, sin la que los pases solo pueden ser gratis.
-- Recuperar la contraseña por correo.
 - PWA para rellenar el acta desde el móvil nada más terminar el partido (hoy, el acta en papel) y retransmisión en
   directo de los partidos.
 - Rellenar los datos del titular en `src/legal/entity.ts` antes de abrir el servicio al público.

@@ -38,9 +38,9 @@ import { dataSources, legalEntity } from '@/legal/entity';
         </thead>
         <tbody>
           <tr>
-            <td data-label="Datos"><strong>Cuenta</strong>: correo electrónico, contraseña (guardada con un resumen irreversible), nombre y apellidos o nombre del club, tipo de cuenta; en jugadores, posición y, si se indica, fecha de nacimiento; los avisos que recibe en la plataforma.</td>
+            <td data-label="Datos"><strong>Cuenta</strong>: correo electrónico, contraseña (guardada con un resumen irreversible), nombre y apellidos o nombre del club, tipo de cuenta; en jugadores, posición y, si se indica, fecha de nacimiento; los avisos que recibe en la plataforma y los correos que le mandamos sobre su cuenta (el enlace para poner una contraseña nueva y el aviso de que ha cambiado).</td>
             <td data-label="Origen">El propio usuario al darse de alta; los avisos los genera la plataforma.</td>
-            <td data-label="Finalidad">Crear y gestionar la cuenta, identificar al usuario, comprobar que es mayor de edad, mostrarle sus plantillas, estadísticas y avisos.</td>
+            <td data-label="Finalidad">Crear y gestionar la cuenta, identificar al usuario, comprobar que es mayor de edad, mostrarle sus plantillas, estadísticas y avisos, mandarle a su correo un enlace para poner una contraseña nueva cuando lo pide y avisarle de cada cambio de contraseña.</td>
             <td data-label="Base jurídica">Ejecución del contrato (art. 6.1.b RGPD).</td>
           </tr>
           <tr>
@@ -216,6 +216,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li><strong>Alojamiento</strong>: {{ legalEntity.hosting }}.</li>
         <li><strong>Almacenamiento de los vídeos de partido</strong>: {{ legalEntity.videoStorage }}. Guarda los archivos y los sirve directamente al reproductor de quien tiene acceso, con enlaces firmados que caducan; no los analiza ni los usa para nada más.</li>
         <li><strong>Pagos</strong>: {{ legalEntity.payments }}, que trata los datos de pago, y los datos fiscales y bancarios con los que cada club da de alta su cuenta de cobro, como responsable propio conforme a su política.</li>
+        <li><strong>Envío de correos</strong>: {{ legalEntity.mailer }}, que recibe tu correo electrónico y cada mensaje que te mandamos sobre tu cuenta solo para entregarlo.</li>
       </ul>
       <p>
         El análisis de los vídeos se hace en nuestros propios equipos o en los del proveedor de alojamiento, sin enviar las
@@ -245,6 +246,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <h2>11. Conservación</h2>
       <ul>
         <li>Datos de la cuenta: mientras esté activa y, tras su baja, bloqueados durante los plazos de prescripción legales (hasta 5 años) y después eliminados.</li>
+        <li>Correos de la cuenta: no guardamos su contenido ni el enlace para poner una contraseña nueva, que caduca a la hora y vale una sola vez; los registros técnicos solo anotan que salió cada correo, con la dirección a medias.</li>
         <li>Actas internas, notas, estadísticas, entrenamientos, asistencia y convocatorias: mientras exista la plantilla; el cuerpo técnico puede corregir o eliminar lo anotado. Lo de un jugador que causa baja se conserva como historial de la plantilla (en el grupo «De baja»), sin que se le pueda anotar nada nuevo salvo que se le reincorpore.</li>
         <li>Lesiones y documentos médicos: mientras exista la plantilla de cada temporada (de ahí sale el historial de lesiones de cada jugador), hasta que el cuerpo técnico los borre o hasta que el jugador retire su consentimiento. Borrar una lesión borra sus documentos; si tenía una recaída, esa se queda como una lesión más, y si había pasado a la temporada siguiente, la de allí se queda.</li>
         <li>Posibles lesiones de las crónicas: la frase y el enlace que se leen de la crónica se borran a los 60 días; la posible lesión que nadie registra, también a los 60 días (antes, si la crónica deja de contarlo), y la registrada se queda con su lesión mientras esta exista (si se borra la lesión, o si la lesión pasa a decir que fue en otro sitio, queda descartada y se borra con las demás).</li>
@@ -265,7 +267,9 @@ import { dataSources, legalEntity } from '@/legal/entity';
         va cifrada (HTTPS); el acceso a los datos de cada plantilla está limitado por su visibilidad y por los nombramientos
         vigentes del club; los vídeos se sirven con tickets de corta duración y, cuando se guardan en el almacenamiento de
         vídeos, con enlaces firmados que caducan en pocas horas; los documentos médicos no se sirven nunca en
-        abierto, y el acceso de administración exige verificación en dos pasos. Mantenemos copias de seguridad y registros de
+        abierto, y el acceso de administración exige verificación en dos pasos. El enlace para poner una contraseña nueva solo
+        llega al correo de la cuenta, caduca a la hora, vale una sola vez y, al usarlo, cierra todas las sesiones abiertas;
+        pedirlo responde lo mismo exista o no la cuenta y tiene un límite de peticiones. Mantenemos copias de seguridad y registros de
         acceso. Si se produjera una brecha de seguridad con riesgo para los interesados, la notificaríamos a la autoridad de
         control y, cuando proceda, a los afectados en los plazos legales.
       </p>

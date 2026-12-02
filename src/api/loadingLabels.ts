@@ -2,6 +2,9 @@
 // Las entradas se evalúan en orden; la primera que encaja gana.
 const rules: { test: RegExp; method?: string; label: string }[] = [
   { test: /^\/api\/auth\/login/, label: 'Entrando' },
+  { test: /^\/api\/auth\/password\/forgot/, label: 'Mandando el enlace' },
+  { test: /^\/api\/auth\/password\/reset\/check/, label: 'Comprobando el enlace' },
+  { test: /^\/api\/auth\/password\/reset/, label: 'Guardando la contraseña' },
   { test: /^\/api\/matches\/[^/]+\/officials\/no-vote/, label: 'Guardando «No votado»' },
   // Pases por partido (antes que las reglas generales de /api/clubs/me y /api/squads).
   { test: /^\/api\/squads\/[^/]+\/matches\/[^/]+\/passes/, method: 'POST', label: 'Generando el pase' },

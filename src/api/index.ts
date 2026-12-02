@@ -69,7 +69,10 @@ import type {
   LicensingStatusDto,
   LoginRequest,
   ChangePasswordRequest,
+  ForgotPasswordRequest,
+  PasswordResetLinkDto,
   PasswordStatusDto,
+  ResetPasswordRequest,
   MatchDetailDto,
   MatchDto,
   MatchPreviewDto,
@@ -218,6 +221,15 @@ export const api = {
     /** Último cambio de contraseña y si ya se puede volver a cambiar (uno cada 24 h). */
     passwordStatus: () => http<PasswordStatusDto>('/api/auth/password', { silent: true }),
     changePassword: (body: ChangePasswordRequest) => http<AuthResponse>('/api/auth/password', { method: 'PUT', body }),
+    /** Manda el enlace para poner una contraseña nueva: la API responde igual (202) exista o no la cuenta. */
+    forgotPassword: (body: ForgotPasswordRequest) =>
+      http<null>('/api/auth/password/forgot', { method: 'POST', body, anonymous: true }),
+    /** Si el enlace del correo aún vale (sin gastarlo) y de qué cuenta es. El token va en el cuerpo, nunca en la dirección. */
+    checkPasswordReset: (token: string) =>
+      http<PasswordResetLinkDto>('/api/auth/password/reset/check', { method: 'POST', body: { token }, anonymous: true }),
+    /** Pone la contraseña nueva con el enlace: la API cierra todas las sesiones de la cuenta y no abre ninguna. */
+    resetPassword: (body: ResetPasswordRequest) =>
+      http<null>('/api/auth/password/reset', { method: 'POST', body, anonymous: true }),
     /** Token nuevo con la cookie de la sesión (que se cambia por otra); null si ya no hay sesión que renovar. */
     refresh: () => sessionCall<AuthResponse>('/api/auth/refresh'),
     /** Cierra la sesión en el servidor (con la cookie o, si no llega, con el token que aún vale). */
