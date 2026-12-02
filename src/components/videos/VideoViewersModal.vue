@@ -79,16 +79,17 @@ const sortOptions: SelectOption[] = [
 
 // Como las tablas de pases: en ancho, tabla; apretada, menos relleno y letra pequeña; si ni así cabe, cada persona es un
 // bloque con sus datos uno debajo de otro y el orden se elige en «Ordenar por». Nunca se desplaza de lado.
+// La última columna se ordena: con last:pr-1 la zona de clic de su botón no sobresale de la caja (FitBox la mediría).
 const steps = [[], ['tight'], ['stacked']] as const;
 const t = {
   box: 'group/viewers overflow-x-hidden data-[stacked]:overflow-x-auto',
   picker: 'hidden border-b border-slate-100 pb-2 group-data-[stacked]/viewers:flex',
   table: 'min-w-full text-sm group-data-[stacked]/viewers:block group-data-[tight]/viewers:text-xs',
   head: 'text-xs text-slate-500 group-data-[stacked]/viewers:hidden',
-  th: 'px-2 py-2 text-left first:pl-0 last:pr-0 group-data-[tight]/viewers:px-1',
+  th: 'px-2 py-2 text-left first:pl-0 last:pr-1 group-data-[tight]/viewers:px-1',
   body: 'divide-y divide-slate-100 group-data-[stacked]/viewers:block',
   row: 'align-top group-data-[stacked]/viewers:block group-data-[stacked]/viewers:py-3',
-  td: 'px-2 py-2 first:pl-0 last:pr-0 group-data-[tight]/viewers:px-1 group-data-[stacked]/viewers:block group-data-[stacked]/viewers:px-0 group-data-[stacked]/viewers:py-0.5',
+  td: 'px-2 py-2 first:pl-0 last:pr-1 group-data-[tight]/viewers:px-1 group-data-[stacked]/viewers:block group-data-[stacked]/viewers:px-0 group-data-[stacked]/viewers:py-0.5',
   // El nombre tiene un mínimo: antes que partirlo en cuatro renglones, a bloques.
   name: 'min-w-[10rem] group-data-[tight]/viewers:min-w-[8rem] group-data-[stacked]/viewers:min-w-0',
   date: 'whitespace-nowrap text-slate-700 group-data-[stacked]/viewers:whitespace-normal',

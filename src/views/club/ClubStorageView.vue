@@ -104,14 +104,16 @@ const teamTable = useSort<ClubStorageTeamDto, TeamKey>(
 const share = (bytes: number) => (summary.value && summary.value.usedBytes > 0 ? Math.round((bytes / summary.value.usedBytes) * 100) : 0);
 
 const teamSteps = [[], ['stacked']] as const;
+// La última columna se ordena y va a la derecha: sin el last:pr-1, la zona de clic del botón de ordenar sobresale de la
+// caja y FitBox la apilaría aunque quepa.
 const tt = {
   box: 'group/teams overflow-x-hidden data-[stacked]:overflow-x-auto',
   table: 'min-w-full text-sm group-data-[stacked]/teams:block',
   head: 'text-xs text-slate-500 group-data-[stacked]/teams:hidden',
-  th: 'px-2 py-2 text-left first:pl-0 last:pr-0',
+  th: 'px-2 py-2 text-left first:pl-0 last:pr-1',
   body: 'divide-y divide-slate-100 group-data-[stacked]/teams:block',
   row: 'align-middle group-data-[stacked]/teams:block group-data-[stacked]/teams:py-3',
-  td: 'px-2 py-2 first:pl-0 last:pr-0 group-data-[stacked]/teams:block group-data-[stacked]/teams:px-0 group-data-[stacked]/teams:py-0.5',
+  td: 'px-2 py-2 first:pl-0 last:pr-1 group-data-[stacked]/teams:block group-data-[stacked]/teams:px-0 group-data-[stacked]/teams:py-0.5',
   num: 'text-right tabular-nums group-data-[stacked]/teams:text-left',
   label: 'hidden text-xs text-slate-500 group-data-[stacked]/teams:inline',
 } as const;
