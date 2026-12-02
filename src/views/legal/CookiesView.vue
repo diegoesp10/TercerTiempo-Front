@@ -13,7 +13,13 @@ const consent = useConsentStore();
 onMounted(() => { if (!consent.policy) void consent.load(); });
 
 const categoryLabels: Record<CookieCategory, string> = { Necessary: 'Necesarias', Preferences: 'Preferencias', Analytics: 'Analítica propia' };
-const storageLabels: Record<CookieStorage, string> = { Cookie: 'Cookie', LocalStorage: 'Almacenamiento local', SessionStorage: 'Almacenamiento de sesión' };
+const storageLabels: Record<CookieStorage, string> = {
+  Cookie: 'Cookie',
+  LocalStorage: 'Almacenamiento local',
+  SessionStorage: 'Almacenamiento de sesión',
+  ServiceWorker: 'Programa del navegador (service worker)',
+  PushSubscription: 'Suscripción a notificaciones',
+};
 const categories: CookieCategory[] = ['Necessary', 'Preferences', 'Analytics'];
 const cookiesOf = (category: CookieCategory) => (consent.policy?.cookies ?? []).filter((c) => c.category === category);
 
@@ -38,6 +44,14 @@ const state = computed(() => {
         <strong>preferencias</strong> que tú eliges están exentas de consentimiento; la <strong>analítica propia</strong> solo
         se usa si la aceptas: cuenta páginas vistas, búsquedas y botones pulsados con un identificador anónimo, sin tu IP,
         y los datos se borran a los 13 meses.
+      </p>
+      <p class="mt-2">
+        Para que la web se pueda instalar como una app y abrir una página propia cuando no hay conexión, el navegador deja
+        instalado un pequeño programa de Tercer Tiempo (un <em>service worker</em>) que solo guarda esa página. Si además
+        activas las <strong>notificaciones</strong>, tu navegador guarda la suscripción a su servicio de notificaciones
+        (Google, Mozilla, Apple o Microsoft, según el navegador) y Tercer Tiempo guarda la misma suscripción unida a tu
+        cuenta para mandarte tus avisos: es una preferencia tuya, se pide con el permiso del propio navegador y dura hasta
+        que las desactivas o sales de tu cuenta.
       </p>
       <p class="mt-2">
         {{ state }}
@@ -69,8 +83,10 @@ const state = computed(() => {
       <h2>Cómo retirar o cambiar el consentimiento</h2>
       <p>
         Desde «Cambiar mi elección» en esta página o el enlace «Cookies» del pie, en cualquier momento. Si retiras la
-        analítica, se borra su identificador de tu navegador y dejamos de medir. También puedes borrar el almacenamiento del
-        sitio desde los ajustes de tu navegador. Más información en la <RouterLink to="/privacidad" class="text-accent-400 hover:underline">política de privacidad</RouterLink>.
+        analítica, se borra su identificador de tu navegador y dejamos de medir. Las notificaciones se desactivan en
+        «Notificaciones» de tus ajustes (o de «Mi perfil», si eres jugador), quitando el permiso del sitio en el navegador o
+        saliendo de tu cuenta. También puedes borrar el almacenamiento del sitio desde los ajustes de tu navegador; con él se
+        va también el programa de la web. Más información en la <RouterLink to="/privacidad" class="text-accent-400 hover:underline">política de privacidad</RouterLink>.
       </p>
     </section>
   </LegalPage>

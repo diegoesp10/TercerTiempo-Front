@@ -2,6 +2,7 @@
 import ClubCrestEditor from '@/components/clubs/ClubCrestEditor.vue';
 import ChangePasswordCard from '@/components/auth/ChangePasswordCard.vue';
 import MyClubFirstCard from '@/components/settings/MyClubFirstCard.vue';
+import PushSettingsCard from '@/components/settings/PushSettingsCard.vue';
 import ThemeSettingsCard from '@/components/settings/ThemeSettingsCard.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -21,11 +22,13 @@ useBackFallback(() => (auth.profileRoute ? { to: auth.profileRoute, label: 'Volv
 
 <template>
   <div class="mx-auto max-w-narrow">
-    <PageHeader title="Ajustes" subtitle="El tema y tus preferencias se guardan en este dispositivo; la contraseña, en tu cuenta." />
+    <PageHeader title="Ajustes" subtitle="El tema y tus preferencias se guardan en este dispositivo; la contraseña y qué notificaciones te llegan, en tu cuenta." />
 
     <ThemeSettingsCard />
 
     <MyClubFirstCard v-if="auth.isAuthenticated" class="mt-6" />
+
+    <PushSettingsCard v-if="auth.isAuthenticated && auth.account" class="mt-6" />
 
     <ClubCrestEditor v-if="auth.isClub" class="mt-6" />
 

@@ -6,6 +6,7 @@ import ChangePasswordCard from '@/components/auth/ChangePasswordCard.vue';
 import PlayerPhotoWizard from '@/components/players/PlayerPhotoWizard.vue';
 import PublicProfileToggle from '@/components/players/PublicProfileToggle.vue';
 import MyClubFirstCard from '@/components/settings/MyClubFirstCard.vue';
+import PushSettingsCard from '@/components/settings/PushSettingsCard.vue';
 import ThemeSettingsCard from '@/components/settings/ThemeSettingsCard.vue';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
 import TeamName from '@/components/teams/TeamName.vue';
@@ -114,6 +115,7 @@ async function leave() {
         <h2 id="ajustes" class="pt-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Ajustes</h2>
         <ThemeSettingsCard />
         <MyClubFirstCard />
+        <PushSettingsCard />
         <ChangePasswordCard />
 
         <section class="card">

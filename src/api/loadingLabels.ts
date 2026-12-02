@@ -132,6 +132,11 @@ const rules: { test: RegExp; method?: string; label: string }[] = [
   { test: /^\/media\/videos\/[^/]+\/ticket/, label: 'Preparando el vídeo' },
   { test: /^\/media\/videos\/[^/]+\/download-ticket/, label: 'Preparando la descarga' },
   { test: /^\/media\/videos\/[^/]+/, method: 'DELETE', label: 'Eliminando el vídeo' },
+  // Notificaciones push (activarlas, comprobarlas y desactivarlas van sin barra).
+  { test: /^\/api\/push\/test/, label: 'Mandando la notificación de prueba' },
+  { test: /^\/api\/push\/devices/, method: 'POST', label: 'Activando las notificaciones' },
+  { test: /^\/api\/push\/devices/, method: 'DELETE', label: 'Quitando el dispositivo' },
+  { test: /^\/api\/push\/kinds/, label: 'Guardando el ajuste' },
   { test: /^\/api\/stats/, label: 'Calculando estadísticas' },
 ];
 

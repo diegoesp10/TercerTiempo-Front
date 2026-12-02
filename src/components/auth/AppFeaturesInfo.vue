@@ -30,6 +30,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       '«Mis pases», todo en una página: los que has canjeado, los que tienes por canjear (los de tus solicitudes aprobadas y los que te manda un club o un técnico, con un aviso en la campanita y hasta cuándo vale cada uno) y en qué quedó cada solicitud.',
       'Tu sesión se renueva sola mientras usas la web, sin cortarte a mitad de nada; con «Mantener la sesión iniciada» sigue abierta 30 días aunque cierres el navegador, sin marcarlo se cierra con él, y «Salir» la cierra de verdad, también en el servidor.',
       '¿Has olvidado tu contraseña? Te mandamos a tu correo un enlace para poner otra (vale una hora y una sola vez) y, al ponerla, se cierran todas tus sesiones. Cada cambio de contraseña te llega avisado al correo.',
+      'Los avisos de la campanita, también como notificaciones en el móvil y en el escritorio aunque tengas la web cerrada (convocatorias, entrenamientos, sanciones, pases…), eligiendo qué tipos te llegan y en qué dispositivos; y la web, instalable como una app. En iPhone y iPad llegan con la app añadida a la pantalla de inicio (iOS 16.4 o posterior).',
     ],
   },
   {

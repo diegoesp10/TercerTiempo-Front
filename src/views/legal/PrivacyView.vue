@@ -132,6 +132,12 @@ import { dataSources, legalEntity } from '@/legal/entity';
             <td data-label="Base jurídica">Consentimiento (art. 6.1.a), que puedes retirar en la política de cookies.</td>
           </tr>
           <tr>
+            <td data-label="Datos"><strong>Notificaciones</strong> (solo si las activas): la suscripción de cada navegador a su servicio de notificaciones (una dirección de ese servicio y las claves para cifrarlas), el nombre del dispositivo (navegador y sistema, como «Chrome en Android»), cuándo se activaron y cuándo llegó la última, y los tipos de aviso que has silenciado.</td>
+            <td data-label="Origen">Tu navegador, al activarlas con su permiso.</td>
+            <td data-label="Finalidad">Mandarte como notificación, en los dispositivos que elijas, los avisos que te llegan a la campanita.</td>
+            <td data-label="Base jurídica">Consentimiento (art. 6.1.a), que das al activarlas y retiras al desactivarlas.</td>
+          </tr>
+          <tr>
             <td data-label="Datos"><strong>Datos técnicos</strong>: dirección IP, navegador y páginas solicitadas, en los registros del servidor.</td>
             <td data-label="Origen">Automático al usar el servicio.</td>
             <td data-label="Finalidad">Seguridad, detección de abusos y resolución de incidencias.</td>
@@ -220,9 +226,17 @@ import { dataSources, legalEntity } from '@/legal/entity';
       </ul>
       <p>
         El análisis de los vídeos se hace en nuestros propios equipos o en los del proveedor de alojamiento, sin enviar las
-        imágenes a otros terceros. Podemos comunicar datos a autoridades públicas cuando una norma lo exija. No realizamos
-        transferencias internacionales fuera del Espacio Económico Europeo; si un proveedor lo requiriese, se harían con las
-        garantías del capítulo V del RGPD (decisión de adecuación o cláusulas contractuales tipo).
+        imágenes a otros terceros. Podemos comunicar datos a autoridades públicas cuando una norma lo exija. Salvo lo que se
+        explica a continuación sobre las notificaciones, no realizamos transferencias internacionales fuera del Espacio
+        Económico Europeo; si un proveedor lo requiriese, se harían con las garantías del capítulo V del RGPD (decisión de
+        adecuación o cláusulas contractuales tipo).
+      </p>
+      <p>
+        Si activas las notificaciones, cada aviso viaja cifrado por el servicio de notificaciones de tu navegador (Google,
+        Mozilla, Apple o Microsoft, según el navegador), que lo entrega a tu dispositivo sin poder leer su contenido: solo ve
+        la dirección de tu suscripción, el tamaño del mensaje y cuándo sale. Ese servicio lo elige el fabricante de tu
+        navegador, no Tercer Tiempo, y puede estar fuera del Espacio Económico Europeo, con las garantías del capítulo V del
+        RGPD que aplique cada uno (como el Marco de Privacidad de Datos UE-EE. UU.).
       </p>
     </section>
 
@@ -256,6 +270,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Taquilla de los partidos: mientras exista la cuenta del club (también con la licencia caducada, para cuando la renueve), que la corrige o la borra cuando quiera. Las entradas apuntadas en directo, cada una con su hora y su móvil, se quedan hasta que el club corrige las cifras a mano (entonces se suman a ellas y se borran) o borra la taquilla. El enlace de la puerta deja de valer al acabar el día siguiente al del partido, o antes si el club lo quita. Lo que el navegador guarda mientras no hay cobertura se borra en cuanto llega al servidor.</li>
         <li>Datos de compras, y los movimientos del saldo de cada club con sus cobros: los exigidos por la normativa fiscal y contable (en general, 4 a 6 años).</li>
         <li>Datos deportivos de fuentes públicas: mientras se mantengan publicados y la temporada esté disponible en la plataforma.</li>
+        <li>Notificaciones: la suscripción de cada dispositivo, hasta que las desactives, lo quites en tus ajustes o salgas de tu cuenta en ese navegador (también se borra cuando su servicio dice que ya no existe o tras cinco envíos fallidos seguidos); los tipos silenciados, mientras exista la cuenta. Las notificaciones en sí no se guardan: son los avisos de la campanita.</li>
         <li>Analítica propia: 13 meses. Registros técnicos del servidor: 12 meses.</li>
       </ul>
     </section>
@@ -273,6 +288,12 @@ import { dataSources, legalEntity } from '@/legal/entity';
         acceso. Si se produjera una brecha de seguridad con riesgo para los interesados, la notificaríamos a la autoridad de
         control y, cuando proceda, a los afectados en los plazos legales.
       </p>
+      <p>
+        Las notificaciones salen cifradas con las claves que crea tu navegador, solo a los servicios de notificaciones de los
+        navegadores conocidos, y un navegador recibe las de una sola cuenta: la última que las activó en él (al salir de la
+        cuenta se desactivan). Como se ven en la pantalla de bloqueo, la de una posible lesión llega sin el nombre del jugador
+        y la de una falta a un entrenamiento, sin el motivo; el detalle está en la web.
+      </p>
     </section>
 
     <section>
@@ -283,7 +304,10 @@ import { dataSources, legalEntity } from '@/legal/entity';
         se ha cortado), una cookie necesaria que renueva tu sesión sin volver a escribir la contraseña (solo la lee nuestro
         servidor, no el código de la web, y cambia en cada renovación; de cada sesión guardamos en el servidor una huella
         irreversible de esa cookie, nunca la cookie, cuándo se abrió, cuándo se usó por última vez y cuándo caduca, sin tu IP
-        ni tu dispositivo, y se borra pasada una semana desde que se cierra o caduca) y las preferencias que tú eliges (tema, temporada, vistas del calendario y de la asistencia, listas
+        ni tu dispositivo, y se borra pasada una semana desde que se cierra o caduca), el pequeño programa de la web que el
+        navegador deja instalado (el <em>service worker</em>, que permite instalarla como una app, enseña una página propia
+        cuando no hay conexión y recibe las notificaciones; solo guarda esa página), la suscripción a las notificaciones si las
+        activas y las preferencias que tú eliges (tema, temporada, vistas del calendario y de la asistencia, listas
         agrupadas por posición y búsquedas recientes), que están exentas de consentimiento. Con tu permiso, y solo entonces,
         mide de forma anónima qué páginas, búsquedas y botones se usan (analítica propia): esos datos se guardan en nuestros
         servidores con un identificador aleatorio, sin tu IP, no se comparten con nadie y se borran a los 13 meses. Guardamos

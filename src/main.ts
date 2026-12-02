@@ -3,6 +3,7 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import { busy } from './directives/busy';
 import { Icon } from './icons';
+import { installPwa } from './pwa';
 import router from './router';
 import { useAuthStore } from './stores/auth';
 import { useConsentStore } from './stores/consent';
@@ -22,6 +23,8 @@ app.use(router).component('Icon', Icon).directive('busy', busy);
 // La analítica propia se instala siempre pero no hace nada sin el consentimiento del visitante.
 installAnalytics(router);
 installSessionSync(router);
+// La web como app: el service worker (sin conexión y notificaciones push) se registra cuando la página ya ha cargado.
+installPwa(router, pinia);
 installFormValidation();
 // Lo que necesita cualquier página (temporadas y política de cookies) se pide ya, mientras baja el código de la ruta, y
 // no al montar. Nada de esto bloquea la vista.

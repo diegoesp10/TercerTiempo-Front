@@ -110,6 +110,25 @@ tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
   (`PasswordChecklist`). Al guardarla (`/api/auth/password/reset`) la API cierra todas las sesiones de la cuenta: si la de
   este navegador era de esa cuenta, se olvida y se va a «Entrar» con el email escrito y el aviso (en memoria,
   `auth.recoveryEmail` y `auth.passwordReset`, nunca en la dirección ni en el navegador); con otra cuenta dentro, esa sigue.
+- **App instalable**: `public/manifest.webmanifest` (iconos en `public/icons/`; el de la pantalla de inicio del iPhone,
+  en `index.html`) y el service worker `public/sw.js`, que `utils/serviceWorker.ts` registra cuando la página ya ha
+  cargado (`src/pwa.ts`, desde `main.ts`). Solo guarda la página sin conexión (`public/offline.html`) y su escudo: las
+  páginas van siempre a la red (con *navigation preload*, sin esperar a que arranque) y la API y `/media` no pasan por
+  él. «Instalar la app» sale cuando el navegador lo ofrece (`beforeinstallprompt`: Chrome, Edge y Android); en iPhone,
+  «Añadir a pantalla de inicio» de Safari.
+- **Notificaciones push**: `stores/push.ts` sabe cómo están en este navegador (sin soporte, sin https, iPhone fuera de
+  la pantalla de inicio o con un iOS anterior al 16.4, servidor sin claves, permiso bloqueado, activadas o no), pide el
+  permiso al pulsar (Safari solo lo pide así), suscribe con la clave pública de `/api/push/config` y apunta el
+  dispositivo en la cuenta. Al entrar comprueba de quién es la suscripción (si era de otra cuenta, la quita) y, si el
+  servidor ha cambiado de clave, suscribe de nuevo; «Salir» la quita (`auth.$onAction`, en `pwa.ts`).
+  `components/settings/PushSettingsCard.vue` («Notificaciones», en Ajustes y en «Mi perfil» del jugador) lleva el
+  interruptor, la prueba (si su servicio ya no conoce la suscripción, se desactivan y lo dice), los tipos de aviso, los
+  dispositivos e «Instalar la app». El service worker pinta cada push (título, texto y enlace del aviso; con `tag`, el
+  mismo aviso sustituye al anterior) y, al tocarlo, abre su página: con
+  la app abierta se lo pide por `postMessage` y el router navega sin recargar; si no, abre una ventana. `?aviso=` marca
+  el aviso como leído y se quita de la dirección. Si el navegador cambia la suscripción por su cuenta
+  (`pushsubscriptionchange`), el service worker manda la nueva a `/api/push/renew` sin sesión; en desarrollo, con la API
+  en otro puerto, su dirección le llega en `?api=`.
 - **Temporada**: la que se está viendo va en la cabecera (`SeasonSwitcher`) y en cada petición (cabecera `X-Season`);
   cambiarla vuelve a montar la página, y una temporada pasada es de solo consulta.
 - **Peticiones**: `src/api/http.ts` comparte las lecturas en vuelo, guarda las respuestas por sesión y las revalida por
@@ -136,8 +155,8 @@ consentimiento) y la política explica cada dato por lo que hace, sin su nombre 
 al entrar (aceptar y rechazar pesan lo mismo) y «Configurar cookies», en el pie, la cambia; la analítica propia
 (`utils/analytics.ts`) no crea ni envía nada sin consentimiento y nada sale a terceros. Los textos están redactados
 conforme al RGPD/LOPDGDD para el modelo actual (cuentas de club, cuerpo técnico y jugador, solo de mayores de edad;
-datos de fuentes públicas; nota calculada; pases por partido; vídeo y su análisis; lesiones con sus documentos) y
-conviene que los revise un abogado antes de comercializar la aplicación.
+datos de fuentes públicas; nota calculada; pases por partido; vídeo y su análisis; lesiones con sus documentos;
+notificaciones push) y conviene que los revise un abogado antes de comercializar la aplicación.
 
 ## Arranque rápido
 
@@ -349,6 +368,12 @@ lectura (banda «Modo administrador»).
 FakeDatos el correo no se manda: queda como `.eml` en la carpeta que dice el README del backend (*Correo*); su enlace
 abre «Contraseña nueva» (`/contrasena-nueva#…`) y, tras guardarla, «Entrar» con el aviso.
 
+**Notificaciones**: Ajustes (el jugador, «Mi perfil») → «Notificaciones» → activarlas (el navegador pide permiso) →
+«Mandar una de prueba». Para un aviso de verdad, con el jugador suscrito en un navegador, enviar su convocatoria desde la
+cuenta del técnico en otro navegador o perfil. Solo funcionan en un contexto seguro: `http://127.0.0.1:8180` o
+`localhost` en el propio equipo y https desde cualquier otro (un túnel); en iPhone, además, con la web añadida a la
+pantalla de inicio. Las claves VAPID las pone el `Start-Docker.ps1` del backend.
+
 **FakeDatos**: `.\Start-Docker.ps1 -Environment FakeDatos` (o la API con su perfil `FakeDatos` y `pnpm dev`) trabaja
 sobre la base `tercertiempo_DatosFake`, con clubes, plantillas y actas internas inventados y sin segundo factor del
 administrador: el sitio para probar estos flujos sin tocar datos de nadie.
@@ -388,7 +413,9 @@ entornos; lo que cambia es la API (ver el README del backend). `TT_WEB_PORT` cam
   de `/jobs`) y de `/media`: reproducción y descarga por rangos sin búfer (hasta 1 h) y subida en trozos de 16 MB que
   pasan directos al servicio de vídeo, sin tocar el disco del contenedor (peticiones de hasta 20 MB). Sirve los `.gz`
   del build tal cual y comprime al vuelo las respuestas de la API; caché de un año en `/assets` y de una semana en
-  `models/`, `textures/` y `vendor/`. Resuelve `api` y `videos` en cada petición, así que arranca aunque no estén.
+  `models/`, `textures/`, `vendor/` e `icons/` (los de la app); el manifest (con su tipo) y `sw.js` van sin caché, para
+  que una versión nueva del service worker llegue en la siguiente visita. Resuelve `api` y `videos` en cada petición,
+  así que arranca aunque no estén.
 - `nginx-security-headers.inc`: CSP con todo desde la propia web, también la fuente (`'wasm-unsafe-eval'` y `blob:` solo
   para el recorte de fotos y los vídeos; los pagos de Stripe son una navegación a su página), `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`. `media-src` admite además
@@ -405,21 +432,25 @@ entornos; lo que cambia es la API (ver el README del backend). `TT_WEB_PORT` cam
 
 ```
 public/           theme-init.js (tema antes de pintar), favicon, textures/grass (césped del fondo), models y
-                  vendor/mediapipe (recorte de fotos), vendor/plyr (iconos y vídeo vacío del reproductor)
+                  vendor/mediapipe (recorte de fotos), vendor/plyr (iconos y vídeo vacío del reproductor);
+                  manifest.webmanifest, sw.js, offline.html e icons/ (la app instalable y las notificaciones)
 scripts/          check-palette.mjs: ningún tono de Tailwind sin token o sin justificar
 src/
+├── pwa.ts        la app instalable: registra el service worker, abre lo que se toca en una notificación y la
+│                 suscripción de cada sesión
 ├── api/          http.ts (fetch con JWT renovado al vuelo, X-Season, caché, prefetch, ApiError y sessionCall para
 │                 renovar o cerrar la sesión con su cookie), index.ts (funciones por recurso),
 │                 admin.ts (administración), videoUpload.ts (subida por trozos), loadingLabels.ts (barra de carga)
 ├── types/        espejo de los DTOs de la API (api.ts, más los de entrenamientos, asistencia y cuentas sin club)
 ├── stores/       auth, adminSession, sessionSync (una sesión por navegador), season, alerts (campanita), search,
-│                 settings (tema), consent (cookies), loading y compareSelection
+│                 settings (tema), consent (cookies), push (notificaciones), loading y compareSelection
 ├── router/       rutas y guardas (requiresAuth, guestOnly, profileOnly, internal; ids de la URL solo GUID)
 ├── composables/  useAsync, useSquad, useLivePoll, useBoxOffice (taquilla en directo), useFit, useSort, useBackFallback, useConfirm, useModalStack,
 │                 usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
 ├── directives/   v-busy (botón ocupado)
 ├── utils/        formato y etiquetas, ámbitos, lesiones (sitio y ocasión), sanciones, dato de cada puesto, acta en
-│                 papel (jsPDF), recorte de la foto (MediaPipe), analítica propia y validación de formularios
+│                 papel (jsPDF), recorte de la foto (MediaPipe), analítica propia, validación de formularios y
+│                 serviceWorker.ts (registro e «Instalar la app»)
 ├── legal/        entity.ts: titular, fecha de versión y fuentes de datos de los textos legales
 ├── charts/       ECharts: registro y tema, ejes, degradados, constructores de opciones y gráficos del previsor
 ├── components/
@@ -461,7 +492,8 @@ src/
 │   ├── admin/        paneles de /jobs y AdminMfaStep (segundo factor)
 │   ├── search/       SearchPalette, SearchTrigger, DashboardSearch
 │   └── alerts/ (AlertBell), charts/, clubs/ (ClubPicker, ClubCrestEditor), home/ (escaparates de la portada),
-│       legal/, privacy/ (CookieBanner), settings/ y suggestions/ (sugerencias de los jugadores al acta)
+│       legal/, privacy/ (CookieBanner), settings/ (PushSettingsCard: las notificaciones) y suggestions/
+│       (sugerencias de los jugadores al acta)
 └── views/        HomeView (portada o panel de cada cuenta), LoginView, RegisterView, ForgotPasswordView
                   (/recuperar-contrasena), ResetPasswordView (/contrasena-nueva), JoinView (/invitacion),
                   TeamsView, TeamDetailView, PlayerCardView, MatchDetailView, LeagueView, SearchView, SettingsView,
@@ -501,6 +533,6 @@ Convenciones:
 
 - Pasarela de pago real: la página de pago ya admite la vuelta de Stripe Checkout, pero la API usa la simulada en todos
   los entornos; falta también la cuenta de cobro real de los clubes, sin la que los pases solo pueden ser gratis.
-- PWA para rellenar el acta desde el móvil nada más terminar el partido (hoy, el acta en papel) y retransmisión en
-  directo de los partidos.
+- Rellenar el acta desde el móvil nada más terminar el partido, también sin cobertura (la web ya se instala como app;
+  hoy, el acta en papel), y retransmisión en directo de los partidos.
 - Rellenar los datos del titular en `src/legal/entity.ts` antes de abrir el servicio al público.

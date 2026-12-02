@@ -35,13 +35,15 @@ const storageOptions: { value: UpsertCookieRequest['storage']; label: string }[]
   { value: 'LocalStorage', label: 'Almacenamiento local' },
   { value: 'SessionStorage', label: 'Almacenamiento de sesión' },
   { value: 'Cookie', label: 'Cookie' },
+  { value: 'ServiceWorker', label: 'Service worker' },
+  { value: 'PushSubscription', label: 'Suscripción push' },
 ];
 const form = reactive<UpsertCookieRequest>({ name: '', category: 'Necessary', storage: 'LocalStorage', provider: 'Tercer Tiempo', purpose: '', duration: '', sortOrder: 10 });
 const newVersion = ref('');
 
 const categoryLabels: Record<CookieCategory, string> = { Necessary: 'Necesaria', Preferences: 'Preferencias', Analytics: 'Analítica' };
 const categoryTone: Record<CookieCategory, 'green' | 'blue' | 'amber'> = { Necessary: 'green', Preferences: 'blue', Analytics: 'amber' };
-const storageLabels: Record<CookieStorage, string> = { Cookie: 'Cookie', LocalStorage: 'Local', SessionStorage: 'Sesión' };
+const storageLabels: Record<CookieStorage, string> = { Cookie: 'Cookie', LocalStorage: 'Local', SessionStorage: 'Sesión', ServiceWorker: 'Service worker', PushSubscription: 'Push' };
 const categoryOrder: Record<CookieCategory, number> = { Necessary: 0, Preferences: 1, Analytics: 2 };
 
 // Empieza como el catálogo de la API: por categoría y, dentro de cada una, por su orden.

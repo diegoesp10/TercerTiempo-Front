@@ -560,6 +560,72 @@ export interface PresencePulseDto {
   alertsStamp: string;
 }
 
+// --- Notificaciones push de los avisos ---
+
+/** Si el servidor manda notificaciones push (tiene claves VAPID) y la clave pública con la que se suscribe el navegador. */
+export interface PushConfigDto {
+  available: boolean;
+  publicKey: string | null;
+}
+
+/** Un tipo de aviso que puede llegar a la cuenta como notificación; silenciado, sigue llegando a la campanita. */
+export interface PushKindDto {
+  kind: AlertKind;
+  label: string;
+  description: string;
+  enabled: boolean;
+}
+
+/** Un navegador que recibe las notificaciones de la cuenta (su suscripción no sale de la API). */
+export interface PushDeviceDto {
+  id: string;
+  label: string;
+  createdAt: string;
+  lastPushAt: string | null;
+}
+
+export interface PushSettingsDto {
+  available: boolean;
+  publicKey: string | null;
+  kinds: PushKindDto[];
+  devices: PushDeviceDto[];
+}
+
+/** La suscripción de PushManager.subscribe: la dirección del servicio push y las claves para cifrar (keys.p256dh y keys.auth). */
+export interface PushSubscriptionRequest {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  label: string | null;
+}
+
+/** La suscripción de este navegador con su secreto (keys.auth), que prueba que es de quien la manda. */
+export interface PushDeviceRequest {
+  endpoint: string;
+  auth: string;
+}
+
+export interface PushRenewRequest {
+  oldEndpoint: string;
+  oldAuth: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+/** Mine: recibe las de esta cuenta. Released: eran de otra cuenta y se ha desvinculado. Unknown: el servidor no la tiene. */
+export type PushDeviceState = 'Mine' | 'Released' | 'Unknown';
+
+export interface PushDeviceCheckDto {
+  state: PushDeviceState;
+  deviceId: string | null;
+}
+
+export interface PushTestDto {
+  delivered: boolean;
+  removed: boolean;
+}
+
 // --- Licencia del club (primer equipo y filiales) ---
 
 export type LicenseStatus = 'Trial' | 'Active' | 'Expired';
@@ -3679,7 +3745,7 @@ export interface SeasonYearDto {
 // --- Cookies y analítica propia ---
 
 export type CookieCategory = 'Necessary' | 'Preferences' | 'Analytics';
-export type CookieStorage = 'Cookie' | 'LocalStorage' | 'SessionStorage';
+export type CookieStorage = 'Cookie' | 'LocalStorage' | 'SessionStorage' | 'ServiceWorker' | 'PushSubscription';
 
 /** Lo que ve cualquiera: para qué sirve cada dato, sin su nombre técnico. */
 export interface CookieDto {
