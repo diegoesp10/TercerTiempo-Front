@@ -2600,6 +2600,94 @@ export interface VideoTicketDto {
   expiresAt: string;
 }
 
+// --- Vídeos en el panel del administrador (servicio de vídeo, /media/admin/videos) ---
+
+/** Dónde se guardan los vídeos: el disco del servidor o Cloudflare R2. */
+export interface VideoStorageInfoDto {
+  provider: 'disk' | 'r2';
+  /** La carpeta del servidor o el bucket de R2. */
+  location: string;
+  /** El navegador pide el archivo directamente al almacén con un enlace firmado (R2). */
+  directLinks: boolean;
+}
+
+export interface AdminVideoDto {
+  id: string;
+  matchId: string;
+  squadId: string;
+  /** «Local vs Visitante dd-mm-aaaa», con la parte si va en dos. */
+  title: string;
+  /** Club con cuenta del equipo; null si el equipo no es de ningún club. */
+  clubName: string | null;
+  teamName: string;
+  /** El técnico o el club que lo subió. */
+  uploadedBy: string;
+  part: VideoPart;
+  /** video/mp4 o video/webm (el original, hasta que se comprime). */
+  contentType: string;
+  status: VideoStatus;
+  progress: number;
+  sizeBytes: number;
+  originalSizeBytes: number | null;
+  durationSeconds: number | null;
+  height: number | null;
+  uploadedAt: string;
+  /** Personas distintas que lo han visto. */
+  views: number;
+  /** Estado del análisis del Ojeador; null si nunca se pidió. */
+  analysis: VideoAnalysisState | null;
+  /** Ruta del archivo dentro de la carpeta de vídeos o del bucket. */
+  storageKey: string;
+  processingError: string | null;
+}
+
+export interface AdminVideosDto {
+  storage: VideoStorageInfoDto;
+  videos: AdminVideoDto[];
+  totalBytes: number;
+  /** Lo ahorrado al comprimir. */
+  savedBytes: number;
+  /** Subidas por trozos sin cerrar. */
+  uploadsInProgress: number;
+  uploadBytes: number;
+  /** Bytes libres del disco; null en R2. */
+  availableBytes: number | null;
+}
+
+export interface StoredVideoFileDto {
+  key: string;
+  sizeBytes: number;
+  lastModified: string;
+  /** Lleva más de 24 horas sin vídeo: ya se puede borrar. */
+  canDelete: boolean;
+}
+
+export interface MissingVideoFileDto {
+  videoId: string;
+  matchId: string;
+  title: string;
+  storageKey: string;
+  uploadedAt: string;
+}
+
+/** Revisión del almacén: archivos sin vídeo (sobrantes) y vídeos sin archivo. */
+export interface VideoStorageCheckDto {
+  storage: VideoStorageInfoDto;
+  files: number;
+  filesBytes: number;
+  orphans: StoredVideoFileDto[];
+  orphanBytes: number;
+  missing: MissingVideoFileDto[];
+  checkedAt: string;
+}
+
+export interface DeleteOrphanVideoFilesResultDto {
+  deleted: number;
+  freedBytes: number;
+  /** Las que no se borraron: ya no estaban, ahora tienen vídeo o son de las últimas 24 horas. */
+  skipped: string[];
+}
+
 /** Lo que responde el servicio de vídeo al apuntar una visualización: cuántas personas lo han visto ya. */
 export interface VideoViewCountDto {
   videoId: string;

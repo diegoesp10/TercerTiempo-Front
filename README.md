@@ -328,7 +328,12 @@ aviso (`PassReceived`) que lleva a «Por canjear».
 **Administración**: `/jobs` (también `/cargatrabajo`), sin enlace en el menú. Entra con el usuario del administrador
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
 vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
-pases, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Su sesión dura
+pases, Vídeos, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo).
+«Vídeos» (`VideosAdminPanel`, 02-12-2026) habla con el servicio de vídeo (`/media/admin/videos`): dónde se guardan
+(disco o Cloudflare R2), totales, la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
+archivo (filtros por club y estado, ordenable, apilada en móvil con `FitBox`), «Ver» en una ventana con el reproductor
+(ticket propio del administrador, no cuenta como visualización) y «Revisión del almacén», que lista los archivos sin
+vídeo y los vídeos sin archivo y borra los sobrantes de más de 24 h tras confirmarlo. Su sesión dura
 lo que la pestaña y nunca convive con la de una cuenta; sin cuenta abierta, con ella se recorre toda la web en solo
 lectura (banda «Modo administrador»).
 
@@ -374,7 +379,11 @@ entornos; lo que cambia es la API (ver el README del backend). `TT_WEB_PORT` cam
   `models/`, `textures/` y `vendor/`. Resuelve `api` y `videos` en cada petición, así que arranca aunque no estén.
 - `nginx-security-headers.inc`: CSP con todo desde la propia web, también la fuente (`'wasm-unsafe-eval'` y `blob:` solo
   para el recorte de fotos y los vídeos; los pagos de Stripe son una navegación a su página), `X-Frame-Options`,
-  `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`.
+  `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`. `media-src` admite además
+  `https://*.r2.cloudflarestorage.com`: con los vídeos en Cloudflare R2, `/media/videos/{id}/stream` responde con una
+  redirección a un enlace firmado del bucket y el reproductor lo carga desde allí (sin `crossorigin`, así que el bucket
+  no necesita regla CORS). Para probar con otro servidor compatible con S3, la imagen admite el argumento de build
+  `TT_EXTRA_MEDIA_SRC` (otro origen más en `media-src`).
 - Para cumplir la CSP sin scripts en línea, el tema claro/oscuro se aplica desde `public/theme-init.js`, y los iconos
   del reproductor (Plyr) se sirven desde `public/vendor/plyr` en vez de su CDN.
 - Contenedor sin privilegios (`nginx-unprivileged`, sin capacidades, `no-new-privileges`), de solo lectura con `/tmp`

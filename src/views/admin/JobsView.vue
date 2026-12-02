@@ -29,6 +29,7 @@ import { useAuthStore } from '@/stores/auth';
 import CookiesAdminPanel from '@/components/admin/CookiesAdminPanel.vue';
 import InjuryTypesAdminPanel from '@/components/admin/InjuryTypesAdminPanel.vue';
 import BodySitesAdminPanel from '@/components/admin/BodySitesAdminPanel.vue';
+import VideosAdminPanel from '@/components/admin/VideosAdminPanel.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 
 /**
@@ -43,13 +44,14 @@ const admin = useAdminSessionStore();
 const auth = useAuthStore();
 const session = computed(() => admin.session);
 
-type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'passes' | 'invitations' | 'moderation' | 'analytics' | 'cookies' | 'injuries';
+type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'passes' | 'videos' | 'invitations' | 'moderation' | 'analytics' | 'cookies' | 'injuries';
 const tabs: { value: AdminTab; label: string }[] = [
   { value: 'jobs', label: 'Trabajos y scrapeos' },
   { value: 'live', label: 'Descargas en directo' },
   { value: 'presence', label: 'Gente en sesión' },
   { value: 'licenses', label: 'Licencias y cobros' },
   { value: 'passes', label: 'Histórico de pases' },
+  { value: 'videos', label: 'Vídeos' },
   { value: 'invitations', label: 'Invitaciones de clubes' },
   { value: 'moderation', label: 'Moderación' },
   { value: 'analytics', label: 'Uso de la web' },
@@ -366,6 +368,7 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
       <PassEarningsPanel :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     </div>
     <PassHistoryPanel v-else-if="tab === 'passes'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <VideosAdminPanel v-else-if="tab === 'videos'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <div v-else-if="tab === 'live'" class="space-y-4">
       <Alert v-if="launchMessage" kind="success">{{ launchMessage }}</Alert>
       <LiveDownloadsPanel :token="session.token" :focus="focus" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />

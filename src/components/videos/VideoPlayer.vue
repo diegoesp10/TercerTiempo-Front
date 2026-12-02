@@ -8,6 +8,8 @@ import BrandMark from '@/components/layout/BrandMark.vue';
 // en la línea de tiempo sin descargarlo entero. Mientras el navegador espera datos se muestra el logo animado. Con start
 // (segundos) empieza ahí y en marcha; seek() salta a otro momento sin volver a cargar el vídeo. «watched» avisa una vez
 // por vídeo cuando se lleva un rato viéndolo de verdad: es lo que cuenta como visualización.
+// Sin crossorigin: con los vídeos en Cloudflare R2 el servicio de vídeo responde con un enlace firmado de R2, y en modo CORS
+// el bucket tendría que permitir la web; el reproductor no lee los fotogramas (ni lienzo ni subtítulos), así que no hace falta.
 const props = defineProps<{ src: string; type: string; title?: string; start?: number | null }>();
 const emit = defineEmits<{ watched: [] }>();
 
@@ -111,7 +113,7 @@ onBeforeUnmount(() => { player?.destroy(); player = null; });
 
 <template>
   <div class="tt-player relative overflow-hidden rounded-xl bg-black">
-    <video ref="video" playsinline preload="metadata" crossorigin="anonymous">
+    <video ref="video" playsinline preload="metadata">
       <source :src="src" :type="type" />
       Tu navegador no reproduce este formato.
     </video>

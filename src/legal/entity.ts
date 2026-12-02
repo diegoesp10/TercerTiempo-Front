@@ -13,10 +13,12 @@ export const legalEntity = {
   hosting: '[Proveedor de alojamiento, p. ej. Hetzner Online GmbH (Alemania)]',
   /** Pasarela de pago de los vídeos (encargado del tratamiento). */
   payments: '[Pasarela de pago, p. ej. Stripe Payments Europe, Ltd.]',
+  /** Almacenamiento de los archivos de vídeo (encargado del tratamiento), con el bucket en la jurisdicción de la UE. */
+  videoStorage: 'Cloudflare, Inc. (servicio R2), con los archivos guardados en la Unión Europea',
 };
 
 /** Fecha de la última versión de los textos legales. */
-export const legalVersion = '1 de diciembre de 2026';
+export const legalVersion = '2 de diciembre de 2026';
 
 /** Fuentes públicas de datos deportivos que usa la plataforma, con atribución. */
 export const dataSources = [
