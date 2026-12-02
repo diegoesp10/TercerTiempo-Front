@@ -42,14 +42,16 @@ iconos, CC BY 4.0). Nada de pago ni copyleft.
 ## Diseño
 
 Tema **claro y oscuro** (`src/style.css`): todos los colores son variables CSS (`--t-*`) con un valor por tema, y las
-utilidades de Tailwind apuntan a ellas (`@theme inline`), así que las vistas no saben de temas. El tema lo elige el
-usuario en *Ajustes* (claro, oscuro o el del sistema; el jugador, en *Mi perfil*) o con el icono de la barra superior;
-se guarda en el dispositivo (`stores/settings.ts`, atributo `data-theme` en `<html>`, fijado antes de pintar desde
-`public/theme-init.js` para evitar parpadeos) y, sin elección, es el oscuro. La escala `slate` es la escala de grises de
-la interfaz (slate-900 texto principal, slate-500 secundario, slate-200 líneas, slate-50 relleno sutil), `brand-*` es el
-azul de la marca y `surface`/`line`/`canvas` las superficies. Lo que tiene significado va siempre por su token y nunca
-por un tono de Tailwind: estados (`danger`, `warning`, `success`, `info`, con sus variantes `-strong`, `-soft` y
-`-line`), resultados (`win`, `draw`, `loss`), lo tuyo (`own`), el titular (`starter`), `gold` y `scrim`.
+utilidades de Tailwind apuntan a ellas (`@theme inline`), así que las vistas no saben de temas. El tema solo se elige
+en los ajustes de cada cuenta (`ThemeSettingsCard`, un `ChoiceToggle` con Claro, Oscuro y «Como el sistema»): en
+*Ajustes* el club, el técnico (rueda de su perfil) y el administrador (botón «Ajustes» de `/jobs`), y el jugador en *Mi
+perfil*; la cabecera no lleva botón de tema. Se guarda en el dispositivo (`stores/settings.ts`, atributo `data-theme`
+en `<html>`, fijado antes de pintar desde `public/theme-init.js` para evitar parpadeos) y, sin elección, es el oscuro.
+La escala `slate` es la escala de grises de la interfaz (slate-900 texto principal, slate-500 secundario, slate-200
+líneas, slate-50 relleno sutil), `brand-*` es el azul de la marca y `surface`/`line`/`canvas` las superficies. Lo que
+tiene significado va siempre por su token y nunca por un tono de Tailwind: estados (`danger`, `warning`, `success`,
+`info`, con sus variantes `-strong`, `-soft` y `-line`), resultados (`win`, `draw`, `loss`), lo tuyo (`own`), el titular
+(`starter`), `gold` y `scrim`.
 `scripts/check-palette.mjs` hace fallar el build si aparece otro tono: los colores de categoría (tipos de ejercicio,
 local y visitante…) se justifican allí uno a uno.
 
@@ -355,7 +357,8 @@ aviso (`PassReceived`) que lleva a «Por canjear».
 **Administración**: `/jobs` (también `/cargatrabajo`), sin enlace en el menú. Entra con el usuario del administrador
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
 vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
-pases, Vídeos, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo).
+pases, Vídeos, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Junto
+a «Actualizar» y «Salir», «Ajustes» lleva a `/ajustes`, donde el administrador elige el tema.
 «Vídeos» (`VideosAdminPanel`, 02-12-2026) habla con el servicio de vídeo (`/media/admin/videos`): dónde se guardan
 (siempre Cloudflare R2: el bucket y la carpeta del entorno), totales (vídeos, lo que ocupan y las subidas a medias), la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
 archivo (filtros por club y estado, ordenable, apilada en móvil con `FitBox`), «Ver» en una ventana con el reproductor

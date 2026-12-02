@@ -118,6 +118,9 @@ import {
   faMoneyBillTransfer,
   faFileImport,
   faRankingStar,
+  faSun,
+  faMoon,
+  faDesktop,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -247,6 +250,9 @@ library.add(
   faMoneyBillTransfer,
   faFileImport,
   faRankingStar,
+  faSun,
+  faMoon,
+  faDesktop,
 );
 
 export { FontAwesomeIcon as Icon };

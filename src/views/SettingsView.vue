@@ -8,21 +8,33 @@ import TeamCrest from '@/components/teams/TeamCrest.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { useBackFallback } from '@/composables/useBackFallback';
+import { useAdminSessionStore } from '@/stores/adminSession';
 import { useAuthStore } from '@/stores/auth';
 import { accountTypeLabels } from '@/utils/format';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
 
-// Ajustes del club, del técnico y de quien entra sin cuenta. El jugador los tiene dentro de «Mi perfil» (el router le
-// lleva allí).
+// Ajustes del club, del técnico, del administrador y de quien entra sin cuenta. El jugador los tiene dentro de «Mi
+// perfil» (el router le lleva allí). Es donde se cambia el tema: la cabecera no lleva el botón.
 const auth = useAuthStore();
+const admin = useAdminSessionStore();
 
-// Se entra desde la rueda del perfil: «Volver» (arriba a la izquierda, como en toda la app) regresa a él.
-useBackFallback(() => (auth.profileRoute ? { to: auth.profileRoute, label: 'Volver a mi perfil' } : { to: { name: 'home' }, label: 'Volver al inicio' }));
+// Se entra desde la rueda del perfil (o, el administrador, desde la suya en la administración): «Volver» (arriba a la
+// izquierda, como en toda la app) regresa allí.
+useBackFallback(() => {
+  if (auth.profileRoute) return { to: auth.profileRoute, label: 'Volver a mi perfil' };
+  if (admin.isActive) return { to: { name: 'jobs' }, label: 'Volver a la administración' };
+  return { to: { name: 'home' }, label: 'Volver al inicio' };
+});
 </script>
 
 <template>
   <div class="mx-auto max-w-narrow">
-    <PageHeader title="Ajustes" subtitle="El tema y tus preferencias se guardan en este dispositivo; la contraseña y qué notificaciones te llegan, en tu cuenta." />
+    <PageHeader
+      title="Ajustes"
+      :subtitle="auth.isAuthenticated
+        ? 'El tema y tus preferencias se guardan en este dispositivo; la contraseña y qué notificaciones te llegan, en tu cuenta.'
+        : 'El tema de la aplicación se guarda en este dispositivo.'"
+    />
 
     <ThemeSettingsCard />
 
