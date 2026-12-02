@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import BrandMark from '@/components/layout/BrandMark.vue';
 import LicenseBanner from '@/components/licensing/LicenseBanner.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
+import UploadDock from '@/components/videos/UploadDock.vue';
 import LoadingBar from '@/components/layout/LoadingBar.vue';
 import SeasonSwitcher from '@/components/layout/SeasonSwitcher.vue';
 import BackButton from '@/components/ui/BackButton.vue';
@@ -19,6 +20,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useSeasonStore } from '@/stores/season';
 import { accountTypeLabels } from '@/utils/format';
 import { useConsentStore } from '@/stores/consent';
+import { useVideoUploadStore } from '@/stores/videoUpload';
 import AlertBell from '@/components/alerts/AlertBell.vue';
 import { useFit } from '@/composables/useFit';
 
@@ -124,12 +126,17 @@ const profileActive = computed(() => {
   return route.name === 'settings';
 });
 
-// «Salir» avisa antes de cerrar la sesión: un clic sin querer no echa a nadie.
+// «Salir» avisa antes de cerrar la sesión: un clic sin querer no echa a nadie. Con un vídeo subiéndose, avisa de que se
+// para (lo recibido se guarda y se continúa eligiendo el mismo archivo).
+const videoUpload = useVideoUploadStore();
 async function logout() {
   menuOpen.value = false;
+  const uploading = videoUpload.active && videoUpload.job
+    ? ` Se está subiendo el vídeo de ${videoUpload.job.matchTitle} (${videoUpload.percent} %): se para, y lo que ya ha llegado se guarda 24 horas para seguir eligiendo el mismo archivo.`
+    : '';
   const ok = await confirmDialog({
     title: 'Cerrar sesión',
-    message: 'Estás cerrando la sesión en este dispositivo. Para volver a entrar necesitarás tu email y tu contraseña.',
+    message: `Estás cerrando la sesión en este dispositivo. Para volver a entrar necesitarás tu email y tu contraseña.${uploading}`,
     confirmLabel: 'Cerrar sesión',
   });
   if (!ok) return;
@@ -330,6 +337,7 @@ async function logoutAdmin() {
     <LicenseBanner />
     <SearchPalette v-if="canSearch" />
     <ConfirmDialog />
+    <UploadDock v-if="auth.isAuthenticated" />
 
     <main class="mx-auto w-full max-w-page flex-1 px-4 py-6 max-[360px]:px-2 sm:px-6 sm:py-8 lg:px-10" :class="consent.needsBanner ? 'pb-48 sm:pb-36 lg:pb-28' : ''">
       <div v-if="!route.meta.root && !route.meta.error" class="mb-4">

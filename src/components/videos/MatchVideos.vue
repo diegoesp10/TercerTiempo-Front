@@ -12,6 +12,8 @@ import { confirmDialog } from '@/composables/useConfirm';
 import TeamName from '@/components/teams/TeamName.vue';
 import { useViewer } from '@/composables/useViewer';
 import { useLivePoll } from '@/composables/useLivePoll';
+import { useVideoUploadStore } from '@/stores/videoUpload';
+import { formatVideoDuration } from '@/components/videos/videoChecks';
 
 // El reproductor (Plyr y su CSS) solo se descarga cuando hay un vídeo que ver, no con cada partido.
 const VideoPlayer = defineAsyncComponent(() => import('@/components/videos/VideoPlayer.vue'));
@@ -27,6 +29,9 @@ const props = defineProps<{
   requestable?: string[];
   /** El partido ya se jugó y quien mira puede llevar el acta interna: en sus vídeos se ofrece ir a analizarlos. */
   analyzable?: boolean;
+  /** «Local vs Visitante» y el saque, para el panel de la subida y el nombre con el que se guarda el vídeo. */
+  matchTitle?: string;
+  kickoffAt?: string;
 }>();
 
 // request: un vídeo privado de una plantilla abierta a solicitudes, quien lo ve pide acceso al club (lo resuelve la
@@ -91,10 +96,44 @@ async function checkProgress() {
 }
 useLivePoll(checkProgress, POLL_MS, compressing);
 
+// Fase de la compresión según su avance (la API lo deja en 0 mientras prueba si merece la pena y baja el original, y en 100
+// mientras guarda el comprimido) y lo que le queda, calculado con el avance que se va viendo: la API no lo dice.
+const firstSeen = new Map<string, { percent: number; at: number }>();
+const remaining = shallowRef<Record<string, number>>({});
+watch(videos, (list) => {
+  const now = Date.now();
+  const next: Record<string, number> = {};
+  for (const v of list) {
+    if (v.status !== 'Processing' || v.progress < 1 || v.progress >= 100) {
+      firstSeen.delete(v.id);
+      continue;
+    }
+    const first = firstSeen.get(v.id);
+    if (!first || v.progress < first.percent) {
+      firstSeen.set(v.id, { percent: v.progress, at: now });
+      continue;
+    }
+    const advanced = v.progress - first.percent;
+    if (advanced >= 2) next[v.id] = Math.round((((now - first.at) / advanced) * (100 - v.progress)) / 1000);
+  }
+  remaining.value = next;
+}, { immediate: true });
+
+function processingLabel(video: MatchVideoDto) {
+  if (video.progress <= 0) return 'Preparando la compresión';
+  if (video.progress >= 100) return 'Guardando el comprimido';
+  const left = remaining.value[video.id];
+  return `Comprimiendo · ${video.progress} %${left ? ` · quedan ${formatVideoDuration(left)}` : ''}`;
+}
+
 // --- Subida (por trozos, en VideoUploader) ---
 const canUploadHere = computed(() => props.canUpload && !!props.uploadSquadId);
 const mine = (video: MatchVideoDto) => canUploadHere.value && video.squadId === props.uploadSquadId;
 const myVideos = computed(() => videos.value.filter((v) => v.squadId === props.uploadSquadId));
+// La subida sigue aunque se salga de esta página (va en el almacén y se ve en el panel flotante): cuando termina una de
+// este partido, la lista se recarga para que aparezca.
+const videoUpload = useVideoUploadStore();
+watch(() => videoUpload.lastCompleted, (video) => { if (video?.matchId === props.matchId) void load(); });
 
 // --- Reproducción y descarga ---
 const playing = ref<string | null>(null);
@@ -228,7 +267,7 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
                   <Icon v-if="accessIcon(video)" :icon="accessIcon(video)!" class="mr-1 h-3 w-3" />{{ videoAccessLabels[video.access] }}
                 </Badge>
                 <Badge v-if="video.status === 'Processing'" tone="blue">
-                  <Icon icon="rotate-right" class="mr-1 h-3 w-3 animate-spin" />Comprimiendo · {{ video.progress }} %
+                  <Icon icon="rotate-right" class="mr-1 h-3 w-3 animate-spin" />{{ processingLabel(video) }}
                 </Badge>
                 <Badge v-else-if="video.status === 'Uploaded'" tone="slate">
                   <Icon icon="clock" class="mr-1 h-3 w-3" />En cola para comprimir
@@ -288,7 +327,7 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
           <div v-if="mine(video)" class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-slate-600">
             <div class="min-w-0 space-y-1">
               <p v-if="video.status === 'Uploaded' || video.status === 'Processing'">
-                <Icon icon="circle-info" class="mr-1.5 h-3 w-3 text-accent-400" />Se comprime en el servidor sin bajar de 1080p para que ocupe la mitad o menos; mientras tanto se ve y se descarga tal cual se subió.
+                <Icon icon="circle-info" class="mr-1.5 h-3 w-3 text-accent-400" />El servidor prueba antes con unos trozos si comprimirlo (sin bajar de 1080p) lo aligera de verdad: si ya viene comprimido, se queda tal cual; si no, lo comprime, y un partido entero puede tardar un par de horas. Mientras tanto se ve y se descarga tal cual se subió.
               </p>
               <p v-else-if="video.status === 'Failed'">
                 <Icon icon="triangle-exclamation" class="mr-1.5 h-3 w-3 text-warning" />No se pudo comprimir<template v-if="video.processingError">: {{ video.processingError }}</template>. Se sirve tal cual se subió.
@@ -314,7 +353,15 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
         </li>
       </ul>
 
-      <VideoUploader v-if="canUploadHere && uploadSquadId" class="mt-5" :squad-id="uploadSquadId" :match-id="matchId" :existing="myVideos" @uploaded="load()" @share="emit('share', $event)" />
+      <VideoUploader
+        v-if="canUploadHere && uploadSquadId"
+        class="mt-5"
+        :squad-id="uploadSquadId"
+        :match-id="matchId"
+        :existing="myVideos"
+        :match-title="matchTitle"
+        :kickoff-at="kickoffAt"
+      />
     </template>
 
     <VideoViewersModal

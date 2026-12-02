@@ -202,7 +202,7 @@ club activa, los pases solo pueden ser gratis). En *Espacio de vídeo* (`/club/e
 de *Mi club*): la barra de lo ocupado (`StorageMeter`, GB de 1000 MB con `formatStorage`, como los cuenta la API), lo
 que ocupa cada equipo y cada partido (tablas ordenables con `useSort` y `FitBox`, «Ver» abre el vídeo en el acta), las
 subidas en curso, «Comprobar en el almacén» y el mismo editor de ampliaciones; los vídeos los borra el cuerpo técnico.
-Al subir un vídeo, `VideoUploader` pide lo que le queda al club y no deja empezar uno que no cabe. En *Taquilla* (`/club/taquilla`, pide la licencia del club
+Al subir un vídeo, `VideoUploader` pide lo que le queda al club y no deja empezar uno que no cabe (la barra de `VideoFileCheck` pinta lo ocupado, lo que ocupará el vídeo y lo que quedará). En *Taquilla* (`/club/taquilla`, pide la licencia del club
 vigente): solo los partidos en casa, en un calendario de la temporada con el de hoy recuadrado y el elegido arriba; el
 día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva a la **taquilla en directo**
 (`/club/taquilla/:matchId`): un botón grande por tipo de entrada y otro «Sin entrada» (cada toque, una persona),
@@ -257,7 +257,18 @@ jugadores en forma del rival). Cuando ya se ha jugado, además:
   segundo, «Completar con el acta oficial» (si está cerrada) y **«Volcar al acta»** (doble confirmación si cambia algo
   ya apuntado).
 - **«Comparador»**: acta interna frente a la oficial, con las discrepancias marcadas y las líneas oficiales sin ficha.
-- **«Vídeo»**: subida por trozos que se reanuda aunque se recargue la página; el servicio de vídeo lo comprime;
+- **«Vídeo»**: al elegir el archivo, `readVideoFileInfo` (`utils/videoFileInfo.ts`) lo lee en el navegador sin
+  mandarlo (contenedor por su firma; del MP4, códec, resolución, fps y duración de la caja `moov`, saltando de caja en caja
+  por sus cabeceras; lo demás y si se reproduce, de un `<video preload="metadata">`) y `VideoFileCheck` dice «Apto»,
+  «Apto, con avisos» o «No apto» con cada requisito de `videoChecks.ts` (obligatorios: formato MP4/WebM, H.264 o un WebM
+  que se reproduce, hasta 20 GB y que quepa en el espacio del club; recomendados: 1080p en horizontal y una duración que
+  cuadre con «Qué subes»). La subida por trozos vive en el almacén `videoUpload` (no en la página) y se ve en `UploadDock`,
+  el panel flotante de `AppShell`, en cualquier página hasta que termina o se cancela (pausa, reanudar, cancelar; al
+  terminar, «Ver el vídeo» y «Generar un pase»); en el móvil va a lo ancho y sube el aviso de carga con
+  `--upload-dock-offset`. Si se cierra la pestaña, se continúa eligiendo el mismo archivo. El servicio de vídeo prueba si comprimirlo
+  lo aligera y solo entonces lo comprime: la tarjeta lee la fase del avance («Preparando la compresión» en 0,
+  «Comprimiendo · N % · quedan…» con lo que queda calculado en `MatchVideos` por el avance que va viendo, y «Guardando el
+  comprimido» en 100);
   «Analizar el vídeo» lleva a «Del vídeo» y «Generar un pase», a «Pases». La API solo admite análisis donde tiene
   `Analysis:Enabled` (hoy, Development y FakeDatos). Cada vídeo dice cuántas personas distintas lo han visto («N
   visualizaciones», a todos los que pueden verlo): `VideoPlayer` emite `watched` cuando lleva 10 s de vídeo avanzando
@@ -452,17 +463,18 @@ src/
 │                 suscripción de cada sesión
 ├── api/          http.ts (fetch con JWT renovado al vuelo, X-Season, caché, prefetch, ApiError y sessionCall para
 │                 renovar o cerrar la sesión con su cookie), index.ts (funciones por recurso),
-│                 admin.ts (administración), videoUpload.ts (subida por trozos), loadingLabels.ts (barra de carga)
+│                 admin.ts (administración), videoUpload.ts (trozos de la subida), loadingLabels.ts (barra de carga)
 ├── types/        espejo de los DTOs de la API (api.ts, más los de entrenamientos, asistencia y cuentas sin club)
 ├── stores/       auth, adminSession, sessionSync (una sesión por navegador), season, alerts (campanita), search,
-│                 settings (tema), consent (cookies), push (notificaciones), loading y compareSelection
+│                 settings (tema), consent (cookies), push (notificaciones), loading, compareSelection y
+│                 videoUpload (la subida de un vídeo, que sigue al cambiar de página)
 ├── router/       rutas y guardas (requiresAuth, guestOnly, profileOnly, internal; ids de la URL solo GUID)
 ├── composables/  useAsync, useSquad, useLivePoll, useBoxOffice (taquilla en directo), useFit, useSort, useBackFallback, useConfirm, useModalStack,
 │                 useSmoothSwap (cambio de contenido sin saltos), usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
 ├── directives/   v-busy (botón ocupado)
 ├── utils/        formato y etiquetas, ámbitos, lesiones (sitio y ocasión), sanciones, dato de cada puesto, acta en
 │                 papel (jsPDF), recorte de la foto (MediaPipe), analítica propia, validación de formularios y
-│                 serviceWorker.ts (registro e «Instalar la app»)
+│                 serviceWorker.ts (registro e «Instalar la app») y videoFileInfo.ts (lee un vídeo antes de subirlo)
 ├── legal/        entity.ts: titular, fecha de versión y fuentes de datos de los textos legales
 ├── charts/       ECharts: registro y tema, ejes, degradados, constructores de opciones y gráficos del previsor
 ├── components/
@@ -475,8 +487,9 @@ src/
 │   ├── sheet/        InternalSheetTable (acta interna), OfficialSheetPanel, SheetComparison, SheetReferees,
 │   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal), SheetOpenBadge (acta
 │   │                 sin cerrar por el árbitro)
-│   ├── videos/       MatchVideos (lista, análisis, pases y visualizaciones), VideoUploader (por trozos), VideoPlayer
-│   │                 (Plyr; avisa cuando cuenta como visto), VideoViewersModal (quién lo ha visto)
+│   ├── videos/       MatchVideos (lista, análisis, pases y visualizaciones), VideoUploader (elegir y comprobar),
+│   │                 VideoFileCheck (apto o no, requisitos y espacio), videoChecks.ts, UploadDock (panel flotante de
+│   │                 la subida), VideoPlayer (Plyr; avisa cuando cuenta como visto), VideoViewersModal (quién lo ha visto)
 │   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club, cada uno con
 │   │                 CalendarTeamMark: su escudo y la letra del filial de teamMarks), squadDesks.ts (lo de cada plantilla en las agendas del
 │   │                 técnico y del club), SquadAgendaBoard (la agenda de una sola plantilla: la del jugador y la que

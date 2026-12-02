@@ -31,7 +31,8 @@ watch(
   <Transition name="chip">
     <div
       v-if="visible && loading.current"
-      class="pointer-events-none fixed bottom-4 right-4 z-45 flex items-center gap-2.5 rounded-full border border-line bg-surface/95 py-1.5 pl-1.5 pr-3.5 text-xs font-medium text-slate-700 shadow-card backdrop-blur"
+      class="pointer-events-none fixed right-4 z-45 flex items-center gap-2.5 rounded-full border border-line bg-surface/95 py-1.5 pl-1.5 pr-3.5 text-xs font-medium text-slate-700 shadow-card backdrop-blur"
+      style="bottom: calc(1rem + var(--upload-dock-offset, 0px))"
       role="status"
       aria-live="polite"
     >

@@ -707,6 +707,8 @@ const suggestMounted = useLazyMount(suggesting);
         :can-upload="isStaff"
         :requestable="rivalRequestable"
         :analyzable="isStaff && data.match.status === 'Played'"
+        :match-title="`${data.match.homeTeam.name} vs ${data.match.awayTeam.name}`"
+        :kickoff-at="data.match.kickoffAt"
         @request="requestRival(true)"
         @share="shareVideo"
         @analyze="goToVideoProposal"
