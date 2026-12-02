@@ -357,7 +357,7 @@ aviso (`PassReceived`) que lleva a «Por canjear».
 vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
 pases, Vídeos, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo).
 «Vídeos» (`VideosAdminPanel`, 02-12-2026) habla con el servicio de vídeo (`/media/admin/videos`): dónde se guardan
-(disco o Cloudflare R2), totales, la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
+(siempre Cloudflare R2: el bucket y la carpeta del entorno), totales (vídeos, lo que ocupan y las subidas a medias), la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
 archivo (filtros por club y estado, ordenable, apilada en móvil con `FitBox`), «Ver» en una ventana con el reproductor
 (ticket propio del administrador, no cuenta como visualización) y «Revisión del almacén», que lista los archivos sin
 vídeo y los vídeos sin archivo y borra los sobrantes de más de 24 h tras confirmarlo. Su sesión dura
@@ -419,7 +419,7 @@ entornos; lo que cambia es la API (ver el README del backend). `TT_WEB_PORT` cam
 - `nginx-security-headers.inc`: CSP con todo desde la propia web, también la fuente (`'wasm-unsafe-eval'` y `blob:` solo
   para el recorte de fotos y los vídeos; los pagos de Stripe son una navegación a su página), `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`. `media-src` admite además
-  `https://*.r2.cloudflarestorage.com`: con los vídeos en Cloudflare R2, `/media/videos/{id}/stream` responde con una
+  `https://*.r2.cloudflarestorage.com`: los vídeos están en Cloudflare R2 y `/media/videos/{id}/stream` responde con una
   redirección a un enlace firmado del bucket y el reproductor lo carga desde allí (sin `crossorigin`, así que el bucket
   no necesita regla CORS). Para probar con otro servidor compatible con S3, la imagen admite el argumento de build
   `TT_EXTRA_MEDIA_SRC` (otro origen más en `media-src`).

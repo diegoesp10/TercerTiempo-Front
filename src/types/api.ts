@@ -2686,10 +2686,10 @@ export interface VideoTicketDto {
 
 // --- Vídeos en el panel del administrador (servicio de vídeo, /media/admin/videos) ---
 
-/** Dónde se guardan los vídeos: el disco del servidor o Cloudflare R2. */
+/** Dónde se guardan los vídeos: siempre Cloudflare R2. */
 export interface VideoStorageInfoDto {
-  provider: 'disk' | 'r2';
-  /** La carpeta del servidor o el bucket de R2. */
+  provider: 'r2';
+  /** El bucket de R2 y, si la tiene, la carpeta del entorno («bucket/carpeta»). */
   location: string;
   /** El navegador pide el archivo directamente al almacén con un enlace firmado (R2). */
   directLinks: boolean;
@@ -2734,8 +2734,6 @@ export interface AdminVideosDto {
   /** Subidas por trozos sin cerrar. */
   uploadsInProgress: number;
   uploadBytes: number;
-  /** Bytes libres del disco; null en R2. */
-  availableBytes: number | null;
 }
 
 export interface StoredVideoFileDto {

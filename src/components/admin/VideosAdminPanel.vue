@@ -23,7 +23,7 @@ const VideoPlayer = defineAsyncComponent(() => import('@/components/videos/Video
 
 /**
  * «Vídeos» del administrador: todos los vídeos de la web con su club, quién los subió, lo que ocupan y dónde está cada
- * archivo (el disco del servidor o Cloudflare R2), con su reproductor. Y la revisión del almacén: archivos sin vídeo
+ * archivo (en Cloudflare R2, dentro de la carpeta del entorno), con su reproductor. Y la revisión del almacén: archivos sin vídeo
  * (sobrantes, que se pueden borrar pasadas 24 horas) y vídeos cuyo archivo falta. Todo lo sirve el servicio de vídeo.
  */
 const props = defineProps<{ token: string }>();
@@ -54,7 +54,9 @@ onMounted(load);
 const storageLabel = computed(() => {
   const storage = data.value?.storage ?? check.value?.storage;
   if (!storage) return null;
-  return storage.provider === 'r2' ? { icon: 'cloud', title: 'Cloudflare R2', place: `bucket ${storage.location}` } : { icon: 'database', title: 'Disco del servidor', place: storage.location };
+  // «bucket/carpeta»: varios entornos comparten el bucket de pruebas, cada uno en su carpeta.
+  const [bucket, ...folder] = storage.location.split('/');
+  return { icon: 'cloud', title: 'Cloudflare R2', place: folder.length ? `bucket ${bucket}, carpeta ${folder.join('/')}` : `bucket ${bucket}` };
 });
 
 // --- Filtros ---
@@ -257,15 +259,10 @@ async function deleteSelected() {
     <Spinner v-if="loading && !data" />
 
     <template v-else-if="data">
-      <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Vídeos" :value="data.videos.length" :hint="working ? `${working} en cola o comprimiéndose` : 'Ninguno pendiente de comprimir'" />
         <StatCard label="Ocupan" :value="formatBytes(data.totalBytes)" :hint="data.savedBytes ? `Ahorrado al comprimir ${formatBytes(data.savedBytes)}` : undefined" accent />
         <StatCard label="Subidas a medias" :value="data.uploadsInProgress" :hint="data.uploadsInProgress ? `${formatBytes(data.uploadBytes)} recibidos` : 'Ninguna abierta'" />
-        <StatCard
-          label="Espacio libre"
-          :value="data.availableBytes === null ? 'Sin tope' : formatBytes(data.availableBytes)"
-          :hint="data.availableBytes === null ? 'R2 crece con lo que se guarda' : 'En el disco de los vídeos'"
-        />
       </div>
 
       <section class="card space-y-4">
