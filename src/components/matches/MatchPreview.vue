@@ -12,7 +12,7 @@ import Spinner from '@/components/ui/Spinner.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useSort } from '@/composables/useSort';
 import type { FormResultDto, HeadToHeadMatchDto, PreviewPlayerDto, TeamPreviewDto } from '@/types/api';
-import { formatDate, formatKickoff } from '@/utils/format';
+import { formatDate, formatDecimal, formatKickoff } from '@/utils/format';
 import TeamName from '@/components/teams/TeamName.vue';
 import PlayerName from '@/components/players/PlayerName.vue';
 
@@ -193,7 +193,7 @@ const sortDirection = (i: number) => {
       <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
         <div class="rounded-lg border border-line bg-surface-2 px-3 py-2">
           <dt class="text-xs text-slate-500">Goles esperados</dt>
-          <dd class="font-display text-xl font-bold text-slate-900">{{ data.prediction.expectedHomeGoals.toFixed(2) }} – {{ data.prediction.expectedAwayGoals.toFixed(2) }}</dd>
+          <dd class="font-display text-xl font-bold text-slate-900">{{ formatDecimal(data.prediction.expectedHomeGoals, 2) }} – {{ formatDecimal(data.prediction.expectedAwayGoals, 2) }}</dd>
         </div>
         <div class="rounded-lg border border-line bg-surface-2 px-3 py-2">
           <dt class="text-xs text-slate-500">Resultado más probable</dt>
@@ -230,9 +230,9 @@ const sortDirection = (i: number) => {
         </div>
 
         <dl class="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-          <div class="rounded-lg bg-surface-2 py-2"><dt class="text-xs text-slate-500">Pts/partido</dt><dd class="font-semibold text-slate-900">{{ side.pointsPerMatch.toFixed(2) }}</dd></div>
-          <div class="rounded-lg bg-surface-2 py-2"><dt class="text-xs text-slate-500">Goles a favor</dt><dd class="font-semibold text-slate-900">{{ side.goalsForPerMatch.toFixed(2) }}</dd></div>
-          <div class="rounded-lg bg-surface-2 py-2"><dt class="text-xs text-slate-500">En contra</dt><dd class="font-semibold text-slate-900">{{ side.goalsAgainstPerMatch.toFixed(2) }}</dd></div>
+          <div class="rounded-lg bg-surface-2 py-2"><dt class="text-xs text-slate-500">Pts/partido</dt><dd class="font-semibold text-slate-900">{{ formatDecimal(side.pointsPerMatch, 2) }}</dd></div>
+          <div class="rounded-lg bg-surface-2 py-2"><dt class="text-xs text-slate-500">Goles a favor</dt><dd class="font-semibold text-slate-900">{{ formatDecimal(side.goalsForPerMatch, 2) }}</dd></div>
+          <div class="rounded-lg bg-surface-2 py-2"><dt class="text-xs text-slate-500">En contra</dt><dd class="font-semibold text-slate-900">{{ formatDecimal(side.goalsAgainstPerMatch, 2) }}</dd></div>
         </dl>
 
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">

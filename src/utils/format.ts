@@ -248,6 +248,10 @@ export function injuryTitle(injury: { typeLabel: string; location?: string | nul
 export const formatNumber = (value: number | null | undefined, digits = 2) =>
   value === null || value === undefined ? '—' : value.toLocaleString('es-ES', { maximumFractionDigits: digits });
 
+/** Siempre con esos decimales y con coma: «1,50». Para cifras que se comparan en columna. */
+export const formatDecimal = (value: number, digits: number) =>
+  value.toLocaleString('es-ES', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 export const formatPct = (value: number | null | undefined) =>
   value === null || value === undefined ? '—' : `${formatNumber(value, 0)}%`;
 
@@ -435,7 +439,7 @@ export function formatVideoClock(seconds: number): string {
 }
 
 export const formatBytes = (bytes: number) =>
-  bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(2)} GB` : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(0)} MB` : `${Math.ceil(bytes / 1024)} KB`;
+  bytes >= 1024 ** 3 ? `${formatDecimal(bytes / 1024 ** 3, 2)} GB` : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(0)} MB` : `${Math.ceil(bytes / 1024)} KB`;
 
 // --- Entrenamientos y convocatorias ---
 export const trainingKindLabels: Record<TrainingKind, string> = {

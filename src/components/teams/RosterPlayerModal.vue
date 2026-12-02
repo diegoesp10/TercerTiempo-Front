@@ -16,7 +16,7 @@ import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useSort } from '@/composables/useSort';
 import type { MatchDto, Position, RosterEntryDetailDto, RosterEntryDto, RosterInternalAppearanceDto, RosterOfficialAppearanceDto } from '@/types/api';
-import { formatDate, outcomeFor, outcomeLabels, outcomeTone, positionLabels, positionOptions, scoreLabel } from '@/utils/format';
+import { formatDate, outcomeFor, outcomeLabels, outcomeTone, positionLabels, positionOptions, scoreLabel, formatScore } from '@/utils/format';
 import TeamName from '@/components/teams/TeamName.vue';
 import { opponentOf } from '@/utils/crests';
 
@@ -305,7 +305,7 @@ const { sorted: internalSorted, sortBy: sortInternal, state: internalState } = u
             <div class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-center"><dt class="text-2xs uppercase tracking-wide text-slate-500">Goles</dt><dd class="font-display text-xl font-bold text-slate-900">{{ detail.internalStats.goals }}</dd></div>
             <div class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-center"><dt class="text-2xs uppercase tracking-wide text-slate-500">Asist.</dt><dd class="font-display text-xl font-bold text-slate-900">{{ detail.internalStats.assists }}</dd></div>
             <div class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-center"><dt class="text-2xs uppercase tracking-wide text-slate-500">Tiros</dt><dd class="font-display text-xl font-bold text-slate-900">{{ detail.internalStats.shotsOnTarget }}/{{ detail.internalStats.shots }}</dd></div>
-            <div class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-center"><dt class="text-2xs uppercase tracking-wide text-slate-500">Nota media</dt><dd class="font-display text-xl font-bold text-slate-900">{{ detail.internalStats.averageRating?.toFixed(1) ?? '—' }}</dd></div>
+            <div class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-center"><dt class="text-2xs uppercase tracking-wide text-slate-500">Nota media</dt><dd class="font-display text-xl font-bold text-slate-900">{{ detail.internalStats.averageRating == null ? '—' : formatScore(detail.internalStats.averageRating) }}</dd></div>
           </dl>
           <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
