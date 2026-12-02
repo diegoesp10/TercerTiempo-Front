@@ -120,8 +120,9 @@ const subtitle = computed(() =>
       <section v-else-if="tab === 'generados' && given" class="card">
         <h2 class="sr-only">Pases que has dado</h2>
         <p class="mb-3 text-xs text-slate-500">
-          Los que has generado tú, aquí o en la pestaña «Pases» del acta interna de cada partido. Los de plantillas en las que
-          ya no estás se siguen viendo, pero ya no los puedes revocar.
+          Los que has generado tú, aquí o en la pestaña «Pases» del acta interna de cada partido. Solo se revocan los que
+          siguen sin canjear: uno canjeado, aunque fuera gratis, ya es de quien lo canjeó. Los de plantillas en las que ya
+          no estás se siguen viendo, pero ya no los puedes revocar.
         </p>
         <GivenPassesTable :passes="given.passes" @changed="refresh('given')" />
       </section>

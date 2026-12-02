@@ -81,8 +81,10 @@ sin WebGL 2, se para con una ventana abierta o tras 20 s sin actividad, y con «
 pantallas de acceso (`AuthPanel`) llevan la pizarra táctica de `AuthPitchPlay`, una jugada que se dibuja sola en bucle;
 lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo animado (`BrandMark`,
 el mismo dibujo que `public/favicon.svg`) hace de indicador de carga (`Spinner`, `LoadingBar`) y encabeza las páginas
-de error (`ErrorPage`); mientras llegan los datos, `Skeleton` pinta la forma de lo que viene. Los gráficos tienen un
-tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
+de error (`ErrorPage`); mientras llegan los datos, `Skeleton` pinta la forma de lo que viene. Lo que se recarga con
+datos a la vista se atenúa (`.is-refreshing`) en vez de desaparecer, y `useSmoothSwap` cambia el contenido de una caja
+sin que salte: lleva la altura de la anterior a la nueva y termina con un fundido corto (nada de eso con
+`prefers-reduced-motion`). Los gráficos tienen un tema de ECharts por cada tema de la interfaz (`charts/theme.ts`).
 
 ## Navegación y datos
 
@@ -348,7 +350,9 @@ se lo mandó, el técnico con su club, con `passGiver`), que se le puede pedir d
 «Canjeados», «Por canjear» (los pases de sus solicitudes aprobadas y los que le han mandado, con quién se lo mandó),
 «Solicitudes» y, el cuerpo técnico, «Generados» (los que ha dado, si se han canjeado, quién y cuándo) y «Generar un
 pase» (`PassGenerator`: elige plantilla y partido y debajo sale el mismo `MatchPassesPanel` de la pestaña «Pases» del
-acta interna; plantilla y partido van en la dirección). Al generar, «Mandarlo a una cuenta» (`PassRecipientPicker`)
+acta interna; plantilla y partido van en la dirección; al cambiar de partido el panel no se vuelve a montar: lo
+anterior queda atenuado y sin poder tocarse hasta que llega lo nuevo, que entra con `useSmoothSwap`). Solo se revocan
+los pases que siguen sin canjear (`revocable`): uno canjeado, aunque fuera gratis, ya no. Al generar, «Mandarlo a una cuenta» (`PassRecipientPicker`)
 pregunta al servidor mientras se escribe (`GET /api/squads/{id}/pass-recipients`, desde 2 letras y tras 250 ms; una
 respuesta que llega tarde no pisa la lista) y lo escrito no va a la analítica (sin `trackSearch` y con `data-no-track`,
 porque son nombres de personas). El pase mandado sale como «Mandado» en los generados y al destinatario le llega un
@@ -449,7 +453,7 @@ src/
 │                 settings (tema), consent (cookies), push (notificaciones), loading y compareSelection
 ├── router/       rutas y guardas (requiresAuth, guestOnly, profileOnly, internal; ids de la URL solo GUID)
 ├── composables/  useAsync, useSquad, useLivePoll, useBoxOffice (taquilla en directo), useFit, useSort, useBackFallback, useConfirm, useModalStack,
-│                 usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
+│                 useSmoothSwap (cambio de contenido sin saltos), usePositionGrouping, usePresenceHeartbeat, useAuthImage (imágenes con sesión), useAccountLicense…
 ├── directives/   v-busy (botón ocupado)
 ├── utils/        formato y etiquetas, ámbitos, lesiones (sitio y ocasión), sanciones, dato de cada puesto, acta en
 │                 papel (jsPDF), recorte de la foto (MediaPipe), analítica propia, validación de formularios y

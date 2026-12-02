@@ -415,7 +415,8 @@ watch(tab, () => { saved.value = null; void load(); }, { immediate: true });
         <h2 class="sr-only">Pases que habéis dado</h2>
         <p class="mb-3 text-xs text-slate-500">
           Todos los de vuestros equipos: los que da el club, los de las solicitudes que aprobáis y los que genera vuestro cuerpo
-          técnico (desde el acta interna o desde sus pases), con quién dio cada uno y si lo han canjeado.
+          técnico (desde el acta interna o desde sus pases), con quién dio cada uno y si lo han canjeado. Solo se revocan
+          los que siguen sin canjear: uno canjeado, aunque fuera gratis, ya es de quien lo canjeó.
         </p>
         <GivenPassesTable :passes="given.passes" club @changed="refreshGiven" />
       </section>

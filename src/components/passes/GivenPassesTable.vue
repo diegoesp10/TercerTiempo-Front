@@ -13,10 +13,11 @@ import SortPicker from '@/components/ui/SortPicker.vue';
 import { useSort } from '@/composables/useSort';
 import type { GivenPassDto, MatchPassStatus } from '@/types/api';
 import { formatDate, formatKickoff, passContents, passPrice, passStatusLabels } from '@/utils/format';
-import { confirmRevoke, fixture, passLink, passStatusTone, passTable as t, passTableSteps, useCopy } from '@/components/passes/passes';
+import { confirmRevoke, fixture, passLink, passStatusTone, passTable as t, passTableSteps, revocable, useCopy } from '@/components/passes/passes';
 
 // Los pases que ha dado una cuenta, con si los han canjeado, quién y cuándo. El técnico ve los suyos; el club, los de
-// todos sus equipos con quién dio cada uno. Revocar, como en el acta interna: solo quien sigue llevando la plantilla.
+// todos sus equipos con quién dio cada uno. Revocar, como en el acta interna: solo quien sigue llevando la plantilla y
+// solo los que siguen sin canjear (uno canjeado, aunque fuera gratis, ya es de quien lo canjeó).
 const props = defineProps<{
   passes: GivenPassDto[];
   /** Los del club: columna «Dado por» y el texto en plural. */
@@ -154,7 +155,7 @@ async function revoke(row: GivenPassDto) {
                   <Icon icon="link" class="mr-1.5 h-3 w-3" />{{ copied === r.pass.id ? 'Copiado ✓' : 'Enlace' }}
                 </button>
                 <button
-                  v-if="r.pass.canRevoke"
+                  v-if="revocable(r.pass)"
                   type="button"
                   class="btn-ghost-danger btn-sm"
                   v-busy="busy === r.pass.id"

@@ -111,7 +111,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>La parte del club de cada venta se suma en ese momento a su <strong>saldo</strong> en la plataforma. El club la cobra en su cuenta bancaria con «Cobrar», de una vez y a partir de <strong>20 €</strong>, a través de la pasarela de pago, en la que da de alta su cuenta de cobro con sus datos fiscales y bancarios. Tercer Tiempo no guarda el número de cuenta: solo sus cuatro últimos dígitos, para reconocerla.</li>
         <li>Si el saldo pasa <strong>80 días</strong> sin cobrarse, se manda solo a la cuenta de cobro del club. Si la pasarela o el banco devuelven un cobro, el importe vuelve al saldo. Cada venta, cada cobro y cada cobro devuelto quedan registrados, y el club los ve en sus pases.</li>
         <li>Como consumidor, dispones de un plazo de desistimiento de 14 días; al canjear el pase consientes expresamente que el contenido digital se te suministre de inmediato y reconoces que pierdes el derecho de desistimiento. Si el contenido se elimina o deja de estar disponible por causa de Tercer Tiempo o del club, se te reembolsará el importe.</li>
-        <li>Un pase pagado y canjeado no se puede revocar. Uno gratuito, el club lo puede retirar en cualquier momento.</li>
+        <li>Mientras nadie lo haya canjeado, el club o su cuerpo técnico pueden revocar un pase: el código deja de valer. Un pase ya canjeado, de pago o gratuito, no se puede revocar: quien lo canjeó conserva lo que abre.</li>
       </ul>
     </section>
 
