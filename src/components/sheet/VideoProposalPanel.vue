@@ -577,8 +577,8 @@ async function apply(overwrite = false) {
 
       <Alert v-if="requestError" kind="error" class="mt-4">{{ requestError }}</Alert>
       <Alert v-if="noAnalyzer" kind="warning" class="mt-4">
-        <strong>No hay ningún analizador encendido</strong>: lo que está en cola no avanzará hasta que arranque uno. Arranca
-        <code>Start-Analyzer.ps1</code> en el equipo con la tarjeta gráfica (Start-Docker.ps1 lo hace solo si encuentra la GPU y uv).
+        <strong>No hay ningún analizador encendido</strong>: lo que está en cola espera y empieza solo en cuanto se conecte uno;
+        no hace falta volver a pedirlo.
         <template v-if="analysis.analyzerSeenAt"> Última señal: {{ formatKickoff(analysis.analyzerSeenAt) }}.</template>
       </Alert>
 
