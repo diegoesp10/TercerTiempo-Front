@@ -86,6 +86,7 @@ const skipHint = ref<{ side: Side; seconds: number } | null>(null);
 let hintTimer: ReturnType<typeof setTimeout> | null = null;
 let lastTap: { at: number; side: Side | null } | null = null;
 let touchSkipAt = 0;
+let clickTimer: ReturnType<typeof setTimeout> | null = null;
 
 function sideOf(box: HTMLElement, clientX: number): Side | null {
   const rect = box.getBoundingClientRect();
@@ -109,6 +110,20 @@ function skip(side: Side) {
 }
 
 function attachSkips(box: HTMLElement) {
+  // Con el ratón, en los lados un clic puede ser el primero de un doble clic: si Plyr lo atendiese, el vídeo se pararía y
+  // volvería a arrancar en cada salto. Ahí el clic suelto pausa o reanuda tras esperar DOUBLE_TAP_MS a ver si llega otro.
+  box.addEventListener('click', (event) => {
+    if ((event as PointerEvent).pointerType !== 'mouse' || onControls(box, event.target)) return;
+    if (!sideOf(box, event.clientX)) return;
+    event.stopPropagation();
+    if (clickTimer) clearTimeout(clickTimer);
+    clickTimer = null;
+    if (event.detail > 1) return;
+    clickTimer = setTimeout(() => {
+      clickTimer = null;
+      player?.togglePlay();
+    }, DOUBLE_TAP_MS);
+  }, { capture: true });
   // En captura, antes que el doble clic de Plyr: en los lados salta y no deja que ponga la pantalla completa.
   box.addEventListener('dblclick', (event) => {
     if (onControls(box, event.target)) return;
@@ -175,6 +190,7 @@ onMounted(() => {
 watch(() => props.src, () => { failed.value = false; buffering.value = false; resetWatched(); player?.source && (player.source = { type: 'video', title: props.title, sources: [{ src: props.src, type: props.type }] }); });
 onBeforeUnmount(() => {
   if (hintTimer) clearTimeout(hintTimer);
+  if (clickTimer) clearTimeout(clickTimer);
   player?.destroy();
   player = null;
 });
@@ -225,8 +241,10 @@ onBeforeUnmount(() => {
 .tt-player .plyr--video {
   max-height: 70vh;
 }
+/* Plyr pone min-width: 200px; en un móvil de 280 px la tarjeta deja menos y el contenedor recortaba la pantalla completa. */
 .tt-player .plyr {
   container-type: inline-size;
+  min-width: 0;
 }
 .tt-skip-hint {
   z-index: 2;
