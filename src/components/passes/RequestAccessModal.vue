@@ -65,7 +65,7 @@ async function submit() {
   <Modal :open="open" :title="`Solicitar acceso · ${teamName}`" size="md" @close="emit('close')">
     <p class="text-sm text-slate-600">
       Lo interno de este partido es privado. La solicitud le llega al club de <strong>{{ teamName }}</strong>; si la aprueba,
-      te dará un código de un solo uso para verlo aquí, en Tercer Tiempo, con tu cuenta.
+      te dará un código de un solo uso para verlo aquí, en Atilen, con tu cuenta.
     </p>
 
     <Alert v-if="error" kind="error" class="mt-3">{{ error }}</Alert>

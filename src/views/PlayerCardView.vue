@@ -23,7 +23,7 @@ import { keyColumnsFor, keyStatsFor, keyTotals, matchesOfTeam, type KeyStat, typ
 
 /**
  * Ficha de un jugador para cualquier cuenta con sesión: datos básicos y la temporada según las actas oficiales. Su
- * club y su plantilla (o todos, si el jugador lo ha hecho público) ven además las actas de Tercer Tiempo: asistencias
+ * club y su plantilla (o todos, si el jugador lo ha hecho público) ven además las actas de Atilen: asistencias
  * de gol, faltas, nota y el dato de su puesto (paradas, despejes, pases...).
  */
 const props = defineProps<{ teamId: string; entryId: string }>();
@@ -199,7 +199,7 @@ const band = computed(() => {
       <template v-if="data.hasAccount">
         {{ data.entry.fullName }} no ha hecho público su perfil completo: fuera de su club solo se ven sus datos básicos y las actas oficiales de la federación.
       </template>
-      <template v-else>Las actas de Tercer Tiempo de este jugador son internas de su club. Aquí se ven sus datos básicos y las actas oficiales de la federación.</template>
+      <template v-else>Las actas de Atilen de este jugador son internas de su club. Aquí se ven sus datos básicos y las actas oficiales de la federación.</template>
     </Alert>
 
     <!-- Dorsales: no hay uno fijo, el de cada jornada sale de su acta -->

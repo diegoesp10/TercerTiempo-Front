@@ -164,7 +164,7 @@ const indexOf = (item: SearchItemDto) => flat.value.indexOf(item);
           class="flex h-full w-full max-w-2xl flex-col overflow-hidden border border-line bg-surface shadow-card sm:h-auto sm:max-h-[80vh] sm:rounded-2xl"
           role="dialog"
           aria-modal="true"
-          aria-label="Buscar en Tercer Tiempo"
+          aria-label="Buscar en Atilen"
         >
           <!-- Caja de búsqueda -->
           <div class="flex items-center gap-3 border-b border-line px-4 py-3">

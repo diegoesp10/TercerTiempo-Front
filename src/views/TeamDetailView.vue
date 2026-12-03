@@ -225,17 +225,17 @@ async function linkToClub() {
       </dl>
     </section>
 
-    <!-- Plantilla en Tercer Tiempo -->
+    <!-- Plantilla en Atilen -->
     <section class="card mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-semibold text-slate-900">Plantilla en Tercer Tiempo</h2>
+          <h2 class="font-semibold text-slate-900">Plantilla en Atilen</h2>
           <p v-if="data.squad" class="mt-1 text-sm text-slate-600">
             <Badge :tone="data.squad.visibility === 'Public' ? 'green' : 'slate'" class="mr-1">{{ visibilityLabels[data.squad.visibility] }}</Badge>
             {{ data.squad.playersCount }} jugadores · {{ data.squad.staffCount }} en el cuerpo técnico
             <span v-if="data.squad.isMine" class="ml-1 font-medium text-own">· es tu plantilla</span>
           </p>
-          <p v-else class="mt-1 text-sm text-slate-600">Este equipo todavía no tiene plantilla en Tercer Tiempo.</p>
+          <p v-else class="mt-1 text-sm text-slate-600">Este equipo todavía no tiene plantilla en Atilen.</p>
         </div>
         <RouterLink v-if="data.squad?.canView" :to="{ name: 'squad-stats', params: { squadId: data.squad.squadId } }" class="btn-secondary">
           Estadísticas

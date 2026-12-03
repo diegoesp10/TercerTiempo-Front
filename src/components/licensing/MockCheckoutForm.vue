@@ -213,7 +213,7 @@ async function pay(outcome: SimulatedPaymentOutcome) {
       <template v-else-if="chargedNow">Pagar {{ formatMoney(checkout.amountCents, checkout.currency) }}</template>
       <template v-else>Suscribirse · hoy 0 €</template>
     </button>
-    <p class="flex items-center justify-center gap-1.5 text-2xs text-slate-500"><Icon icon="shield-halved" class="h-3 w-3" />Con Stripe, este formulario lo sirve Stripe y Tercer Tiempo no ve la tarjeta.</p>
+    <p class="flex items-center justify-center gap-1.5 text-2xs text-slate-500"><Icon icon="shield-halved" class="h-3 w-3" />Con Stripe, este formulario lo sirve Stripe y Atilen no ve la tarjeta.</p>
   </form>
 
   <!-- 3D Secure: lo que enseñaría el banco -->

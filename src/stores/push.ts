@@ -45,7 +45,7 @@ function sameKey(subscription: PushSubscription, publicKey: string): boolean {
 function pushError(error: unknown): string {
   if (error instanceof DOMException) {
     return error.name === 'NotAllowedError'
-      ? 'El navegador no ha dejado activar las notificaciones. Revisa el permiso de Tercer Tiempo en los ajustes del sitio.'
+      ? 'El navegador no ha dejado activar las notificaciones. Revisa el permiso de Atilen en los ajustes del sitio.'
       : 'El servicio de notificaciones del navegador no responde. Vuelve a intentarlo dentro de un rato.';
   }
   return errorMessage(error);

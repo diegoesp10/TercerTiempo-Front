@@ -1,4 +1,4 @@
-// Tipos espejo de los DTOs de la API (TercerTiempo.Application). Los enums viajan como string.
+// Tipos espejo de los DTOs de la API (Atilen.Application). Los enums viajan como string.
 
 import type { InjuryBriefDto, SuspensionBriefDto } from './trainings';
 
@@ -937,7 +937,7 @@ export interface ClubDto {
   appointments: AppointmentDto[];
   /** Filiales del mismo club que aún no están vinculados (solo en GET /api/clubs/me y al vincular o quitar). */
   availableFilials: ClubFilialDto[];
-  /** Desde cuándo está verificado en Tercer Tiempo (insignia junto a su nombre); null si no lo está. */
+  /** Desde cuándo está verificado en Atilen (insignia junto a su nombre); null si no lo está. */
   verifiedAt?: string | null;
 }
 
@@ -1618,7 +1618,7 @@ export interface TeamSummaryDto {
   position: number | null;
   played: number | null;
   points: number | null;
-  /** Desde cuándo está verificado el club del equipo en Tercer Tiempo; null si no lo está. */
+  /** Desde cuándo está verificado el club del equipo en Atilen; null si no lo está. */
   clubVerifiedAt?: string | null;
 }
 
@@ -1691,13 +1691,13 @@ export interface RosterInternalStatsDto {
   passesAttempted?: number;
 }
 
-/** Ficha de un jugador de la plantilla con sus actas oficiales y las de Tercer Tiempo (vista del club). */
+/** Ficha de un jugador de la plantilla con sus actas oficiales y las de Atilen (vista del club). */
 export interface RosterEntryDetailDto {
   entry: RosterEntryDto;
   official: RosterOfficialAppearanceDto[];
   internal: RosterInternalAppearanceDto[];
   internalStats: RosterInternalStatsDto | null;
-  /** El cuerpo técnico lleva la plantilla en Tercer Tiempo y este jugador está en ella. */
+  /** El cuerpo técnico lleva la plantilla en Atilen y este jugador está en ella. */
   hasSquad: boolean;
   /** Partidos que ha jugado ya el equipo en la temporada. */
   teamMatchesPlayed?: number;
@@ -1710,7 +1710,7 @@ export interface PlayerCardDto {
   official: RosterOfficialAppearanceDto[];
   hasAccount: boolean;
   profilePublic: boolean;
-  /** Quien mira ve el perfil completo (actas de Tercer Tiempo). */
+  /** Quien mira ve el perfil completo (actas de Atilen). */
   extended: boolean;
   internal: RosterInternalAppearanceDto[];
   internalStats: RosterInternalStatsDto | null;
@@ -1728,7 +1728,7 @@ export interface RosterEntryRequest {
   position: Position | null;
 }
 
-/** Plantilla gestionada en Tercer Tiempo para el equipo en la temporada actual, si existe. */
+/** Plantilla gestionada en Atilen para el equipo en la temporada actual, si existe. */
 export interface TeamSquadDto {
   squadId: string;
   visibility: SquadVisibility;
@@ -1756,7 +1756,7 @@ export interface TeamDetailDto {
   staff?: TeamStaffDto | null;
   /** Página del equipo en futbolasturiano.es, que facilita calendario, resultados y plantilla. */
   sourceUrl?: string | null;
-  /** Desde cuándo está verificado el club del equipo en Tercer Tiempo; null si no lo está. */
+  /** Desde cuándo está verificado el club del equipo en Atilen; null si no lo está. */
   clubVerifiedAt?: string | null;
 }
 
@@ -2396,7 +2396,7 @@ export interface OfficialStaffDto {
   roleLabel: string;
   /** «APELLIDOS, NOMBRE», como en el acta. */
   fullName: string;
-  /** Su perfil en Tercer Tiempo, si tiene un nombramiento del club con ese nombre. */
+  /** Su perfil en Atilen, si tiene un nombramiento del club con ese nombre. */
   coachId?: string | null;
   /** Amarillas que le enseñó el árbitro en el partido (0 a 2). */
   yellowCards?: number;

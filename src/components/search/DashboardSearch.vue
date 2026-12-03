@@ -12,7 +12,7 @@ const shortcut = isMac ? '⌘ F' : 'Ctrl F';
     type="button"
     class="group inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-px hover:border-brand-400/60 hover:text-slate-900 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
     :title="`Buscar ligas, equipos, clubes, jugadores, técnicos, partidos o árbitros (${shortcut})`"
-    aria-label="Buscar en Tercer Tiempo"
+    aria-label="Buscar en Atilen"
     @click="store.show()"
   >
     <span class="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm transition-transform group-hover:scale-110">

@@ -48,7 +48,7 @@ function writeAgain() {
       <p class="mt-1 text-sm text-slate-500">Revisa tu correo.</p>
       <div class="mt-6 space-y-4">
         <Alert kind="success">
-          Si <strong class="break-all">{{ sentTo }}</strong> es el email de una cuenta de Tercer Tiempo, te acabamos de mandar un
+          Si <strong class="break-all">{{ sentTo }}</strong> es el email de una cuenta de Atilen, te acabamos de mandar un
           enlace para poner una contraseña nueva.
         </Alert>
         <ul class="space-y-2 text-sm text-slate-600">

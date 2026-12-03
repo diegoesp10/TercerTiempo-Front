@@ -1,3 +1,3 @@
-pitch-sideline.webp: imagen generada con IA para Tercer Tiempo (generacion de imagenes de OpenAI, desde Codex, el 26-11-2026),
+pitch-sideline.webp: imagen generada con IA para Atilen (generacion de imagenes de OpenAI, desde Codex, el 26-11-2026),
 convertida a WebP sin metadatos (calidad 85). No es una foto de terceros: segun las condiciones de uso de OpenAI, lo generado
 pertenece a quien lo genera.

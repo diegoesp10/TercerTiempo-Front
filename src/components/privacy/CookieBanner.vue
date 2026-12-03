@@ -22,7 +22,7 @@ watch(() => consent.settingsOpen, (open) => {
 const categories: { value: CookieCategory; title: string; text: string; locked: boolean }[] = [
   { value: 'Necessary', title: 'Necesarias', text: 'Sesión iniciada y tu elección sobre las cookies. Sin ellas la web no funciona.', locked: true },
   { value: 'Preferences', title: 'Preferencias', text: 'Lo que tú eliges: tema claro u oscuro, temporada que consultas, tu club primero. Solo se guardan porque lo pides.', locked: true },
-  { value: 'Analytics', title: 'Analítica propia', text: 'Páginas vistas, búsquedas y botones más usados, para mejorar la web. Se guardan en Tercer Tiempo y no se comparten con nadie.', locked: false },
+  { value: 'Analytics', title: 'Analítica propia', text: 'Páginas vistas, búsquedas y botones más usados, para mejorar la web. Se guardan en Atilen y no se comparten con nadie.', locked: false },
 ];
 
 const byCategory = computed(() => {
@@ -55,7 +55,7 @@ async function choose(action: ConsentAction) {
     <div class="mx-auto flex max-w-page flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <p class="text-sm leading-relaxed text-slate-700">
         Usamos lo necesario para que la web funcione y recordar tus preferencias. Con tu permiso, también medimos qué páginas,
-        búsquedas y botones se usan más, con datos que se quedan en Tercer Tiempo.
+        búsquedas y botones se usan más, con datos que se quedan en Atilen.
         <RouterLink to="/cookies" class="font-semibold text-accent-400 hover:underline">Política de cookies</RouterLink>.
       </p>
       <div class="flex shrink-0 flex-wrap gap-2">
@@ -70,7 +70,7 @@ async function choose(action: ConsentAction) {
   <Modal :open="consent.settingsOpen" title="Configurar cookies" size="lg" @close="consent.settingsOpen = false">
     <div class="space-y-4" data-no-track>
       <p class="text-sm text-slate-600">
-        Tercer Tiempo no usa cookies de publicidad ni de terceros: todo lo que guarda está en tu navegador y es nuestro.
+        Atilen no usa cookies de publicidad ni de terceros: todo lo que guarda está en tu navegador y es nuestro.
         Puedes cambiar esto cuando quieras desde el enlace «Cookies» del pie de página.
       </p>
       <section v-for="category in categories" :key="category.value" class="rounded-xl border border-line p-4">

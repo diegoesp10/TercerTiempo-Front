@@ -1,6 +1,6 @@
-# Tercer Tiempo · Frontend
+# Atilen · Frontend
 
-SPA de **Tercer Tiempo**, la plataforma con la que un club de fútbol de categoría absoluta (amateur, regional y
+SPA de **Atilen**, la plataforma con la que un club de fútbol de categoría absoluta (amateur, regional y
 nacional) se gestiona entero, del vestuario a la taquilla: sus técnicos y sus plantillas, los entrenamientos y las
 convocatorias, el acta de cada partido con su vídeo y la nota de cada jugador, la taquilla, los pases entre clubes y la
 nota a los árbitros. Sin cuenta, cualquiera consulta las ligas (calendario, clasificación y actas oficiales), el
@@ -99,8 +99,9 @@ la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en
 un shader de Three.js; se queda quieta con «reducir movimiento», en pantallas pequeñas o táctiles, con poca memoria o
 sin WebGL 2, se para con una ventana abierta o tras 20 s sin actividad, y con «ahorro de datos» no se carga. Las
 pantallas de acceso (`AuthPanel`) llevan la pizarra táctica de `AuthPitchPlay`, una jugada que se dibuja sola en bucle;
-lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo animado (`BrandMark`,
-el mismo dibujo que `public/favicon.svg`) hace de indicador de carga (`Spinner`, `LoadingBar`) y encabeza las páginas
+lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo (`BrandMark`, el mismo dibujo
+que `public/favicon.svg`) es una A dorada cuyo travesaño es un balón, en el punto de saque de un campo azul; animado
+(una órbita que gira y el balón que rueda) hace de indicador de carga (`Spinner`, `LoadingBar`) y encabeza las páginas
 de error (`ErrorPage`); mientras llegan los datos, `Skeleton` pinta la forma de lo que viene. Lo que se recarga con
 datos a la vista se atenúa (`.is-refreshing`) en vez de desaparecer, y `useSmoothSwap` cambia el contenido de una caja
 sin que salte: lleva la altura de la anterior a la nueva y termina con un fundido corto (nada de eso con
@@ -139,9 +140,10 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
   enseña la insignia con desde cuándo (si la cuenta de este navegador es esa, `auth.setAccount` la marca ya). Mientras
   `account.verifiedAt` sea null, `VerificationBanner` (bajo la cabecera, en `AppShell`) lo recuerda con «Mandarme otro
   correo» (`POST /api/auth/verification`, con el porqué en la «i»); se puede apartar hasta recargar.
-- **App instalable**: `public/manifest.webmanifest` (iconos en `public/icons/`; el de la pantalla de inicio del iPhone,
-  en `index.html`) y el service worker `public/sw.js`, que `utils/serviceWorker.ts` registra cuando la página ya ha
-  cargado (`src/pwa.ts`, desde `main.ts`). Solo guarda la página sin conexión (`public/offline.html`) y su escudo: las
+- **App instalable**: `public/manifest.webmanifest` (iconos en `public/icons/`, que salen del favicon con
+  `node scripts/build-icons.mjs` (Chrome sin ventana); el de la pantalla de inicio del iPhone, en `index.html`) y el
+  service worker `public/sw.js`, que `utils/serviceWorker.ts` registra cuando la página ya ha cargado (`src/pwa.ts`,
+  desde `main.ts`). Solo guarda la página sin conexión (`public/offline.html`) y su escudo: las
   páginas van siempre a la red (con *navigation preload*, sin esperar a que arranque) y la API y `/media` no pasan por
   él. «Instalar la app» sale cuando el navegador lo ofrece (`beforeinstallprompt`: Chrome, Edge y Android); en iPhone,
   «Añadir a pantalla de inicio» de Safari.
@@ -457,7 +459,7 @@ cuenta del técnico en otro navegador o perfil. Solo funcionan en un contexto se
 pantalla de inicio. Las claves VAPID las pone el `Start-Docker.ps1` del backend.
 
 **FakeDatos**: `.\Start-Docker.ps1 -Environment FakeDatos` (o la API con su perfil `FakeDatos` y `pnpm dev`) trabaja
-sobre la base `tercertiempo_DatosFake`, con clubes, plantillas y actas internas inventados y sin segundo factor del
+sobre la base `atilen_DatosFake`, con clubes, plantillas y actas internas inventados y sin segundo factor del
 administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 
 ## Scripts
@@ -472,9 +474,9 @@ administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 
 ## Docker
 
-La web se sirve con Nginx en un contenedor (`tercer-tiempo-web`) que reenvía `/api` a la API y `/media` al servicio de
+La web se sirve con Nginx en un contenedor (`atilen-web`) que reenvía `/api` a la API y `/media` al servicio de
 vídeo ([TercerTiempo-Back](https://github.com/diegoesp10/TercerTiempo-Back), contenedores `api` y `videos`) por la red
-`tercer-tiempo-net`: web, API y servicio de vídeo comparten origen, así que la imagen se construye con `VITE_API_URL` y
+`atilen-net`: web, API y servicio de vídeo comparten origen, así que la imagen se construye con `VITE_API_URL` y
 `VITE_MEDIA_URL` vacíos (con Node 24 y `pnpm install --frozen-lockfile`; los `.env` no entran en la imagen). Con Docker
 Desktop en modo Linux:
 
@@ -627,6 +629,14 @@ Convenciones:
 - Al usuario nunca se le enseña el nombre técnico de una cookie o de un dato guardado en el navegador: solo qué hace.
 - Cada función nueva tiene su línea en «Qué incluye» (`components/auth/AppFeaturesInfo.vue`) y su sitio en las
   condiciones, la privacidad o la política de cookies, subiendo `legalVersion` (`src/legal/entity.ts`).
+
+## Cambio de nombre a Atilen
+
+Desde el 03-12-2026 la app se llama **Atilen**: el título, el manifiesto, la página sin conexión, los textos legales,
+la cabecera y el resto de pantallas, el contenedor `atilen-web` y la red `atilen-net` (la del backend; en un equipo que ya
+tenía Tercer Tiempo, lo viejo lo pasa `scripts\Rename-ToAtilen.ps1` del backend). Las claves que la web guarda en el
+navegador siguen empezando por `tt.`: cambiarlas cerraría la sesión de todo el mundo y volvería a pedir el permiso de
+cookies.
 
 ## Siguientes pasos sugeridos
 

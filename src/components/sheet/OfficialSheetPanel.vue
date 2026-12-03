@@ -199,7 +199,7 @@ const groups = (team: OfficialTeamSheetDto) => {
         <h2 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-slate-900">Acta pública<SheetOpenBadge v-if="provisional" long /></h2>
         <p class="text-xs text-slate-500">
           <template v-if="sheet?.status === 'Available' || sheet?.status === 'Provisional'">
-            {{ provisional ? 'Alineaciones guardadas' : 'Acta guardada' }} en Tercer Tiempo · fuente: {{ sheetSourceLabel(sheet.provider) }}
+            {{ provisional ? 'Alineaciones guardadas' : 'Acta guardada' }} en Atilen · fuente: {{ sheetSourceLabel(sheet.provider) }}
           </template>
           <template v-else>Alineaciones, minutos, goles y tarjetas publicados tras el partido por la federación.</template>
         </p>

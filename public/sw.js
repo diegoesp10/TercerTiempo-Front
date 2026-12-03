@@ -1,4 +1,4 @@
-// Service worker de Tercer Tiempo: hace la web instalable como app, enseña una página propia cuando no hay conexión y
+// Service worker de Atilen: hace la web instalable como app, enseña una página propia cuando no hay conexión y
 // recibe las notificaciones push de los avisos. No guarda datos de nadie: solo esa página y el escudo. Lo registra
 // src/utils/serviceWorker.ts; la API, si está en otro sitio (desarrollo), viene en su dirección (?api=).
 'use strict';
@@ -71,7 +71,7 @@ self.addEventListener('push', (event) => {
     options.tag = tag;
     options.renotify = true;
   }
-  event.waitUntil(self.registration.showNotification(typeof data.title === 'string' && data.title ? data.title : 'Tercer Tiempo', options));
+  event.waitUntil(self.registration.showNotification(typeof data.title === 'string' && data.title ? data.title : 'Atilen', options));
 });
 
 // Solo rutas de la propia web: lo que no lo sea abre el inicio.

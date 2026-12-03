@@ -192,7 +192,7 @@ async function revoke(pass: MatchPassDto) {
     <h2 class="font-semibold text-slate-900">{{ heading ? `Pases de ${heading}` : 'Pases de este partido' }}</h2>
     <p class="mt-1 text-xs text-slate-500">
       Lo interno (acta interna y vídeo) solo lo ve tu plantilla. Para que lo vea alguien de fuera, genera un pase: es un
-      código de un solo uso que se canjea dentro de Tercer Tiempo y queda ligado a la cuenta que lo canjea. Si tiene precio,
+      código de un solo uso que se canjea dentro de Atilen y queda ligado a la cuenta que lo canjea. Si tiene precio,
       lo paga al canjearlo. También puedes mandárselo a una cuenta de la app: solo ella podrá canjearlo. Mientras nadie lo
       canjee, lo puedes revocar; una vez canjeado, aunque sea gratis, ya no.
     </p>

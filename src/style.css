@@ -6,7 +6,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
-  Sistema de diseño de Tercer Tiempo. Los colores son variables CSS con un valor por tema; las utilidades de Tailwind
+  Sistema de diseño de Atilen. Los colores son variables CSS con un valor por tema; las utilidades de Tailwind
   (@theme inline) apuntan a esas variables, así que cambiar el tema no toca ninguna vista.
   La escala "slate" es la escala de grises de la interfaz: slate-900 = texto principal, slate-500 = secundario,
   slate-200 = líneas, slate-50 = relleno sutil.

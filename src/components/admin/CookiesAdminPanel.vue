@@ -38,7 +38,7 @@ const storageOptions: { value: UpsertCookieRequest['storage']; label: string }[]
   { value: 'ServiceWorker', label: 'Service worker' },
   { value: 'PushSubscription', label: 'Suscripción push' },
 ];
-const form = reactive<UpsertCookieRequest>({ name: '', category: 'Necessary', storage: 'LocalStorage', provider: 'Tercer Tiempo', purpose: '', duration: '', sortOrder: 10 });
+const form = reactive<UpsertCookieRequest>({ name: '', category: 'Necessary', storage: 'LocalStorage', provider: 'Atilen', purpose: '', duration: '', sortOrder: 10 });
 const newVersion = ref('');
 
 const categoryLabels: Record<CookieCategory, string> = { Necessary: 'Necesaria', Preferences: 'Preferencias', Analytics: 'Analítica' };
@@ -88,7 +88,7 @@ function openForm(cookie: AdminCookieDto | null) {
   editing.value = cookie;
   Object.assign(form, cookie
     ? { name: cookie.name, category: cookie.category, storage: cookie.storage, provider: cookie.provider, purpose: cookie.purpose, duration: cookie.duration, sortOrder: cookie.sortOrder }
-    : { name: '', category: 'Necessary', storage: 'LocalStorage', provider: 'Tercer Tiempo', purpose: '', duration: '', sortOrder: 10 });
+    : { name: '', category: 'Necessary', storage: 'LocalStorage', provider: 'Atilen', purpose: '', duration: '', sortOrder: 10 });
   formOpen.value = true;
 }
 

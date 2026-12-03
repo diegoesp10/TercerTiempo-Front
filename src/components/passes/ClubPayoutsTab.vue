@@ -60,7 +60,7 @@ function arrivalText(p: ClubPayoutDto) {
       <h2 class="font-semibold text-slate-900">Cuenta de cobro</h2>
       <template v-if="!data.account">
         <p class="mt-1 text-sm text-slate-600">
-          Todavía no la habéis dado de alta. El club pone su CIF y su cuenta bancaria en la pasarela de pagos, no en Tercer Tiempo.
+          Todavía no la habéis dado de alta. El club pone su CIF y su cuenta bancaria en la pasarela de pagos, no en Atilen.
         </p>
         <button type="button" class="btn-primary mt-3" v-busy="busy" :disabled="busy" @click="emit('onboard')">
           <Icon icon="building-columns" class="mr-1.5 h-3.5 w-3.5" />Dar de alta la cuenta de cobro

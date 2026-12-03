@@ -187,7 +187,7 @@ const fromVideo = (sheet: MatchSquadSheetDto) => sheet.entries.some((e) => e.act
     </div>
 
     <Alert v-if="data.sheets.length === 0" kind="info" class="mt-6 leading-relaxed">
-      Ninguno de los dos equipos tiene todavía plantilla en Tercer Tiempo, así que no hay actas internas que mostrar. El acta pública de la federación sí se puede consultar.
+      Ninguno de los dos equipos tiene todavía plantilla en Atilen, así que no hay actas internas que mostrar. El acta pública de la federación sí se puede consultar.
     </Alert>
 
     <Alert v-if="requested" kind="success" class="mt-6">

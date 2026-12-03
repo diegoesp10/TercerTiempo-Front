@@ -1,12 +1,12 @@
-name: tercer-tiempo-front
+name: atilen-front
 
 # Build de Vue servido por Nginx. /api se reenvía al contenedor de la API (repositorio TercerTiempo-Back), que está en
-# la red compartida tercer-tiempo-net como "api". El entorno (desarrollo o publicación) lo pone la API: esta imagen es
+# la red compartida atilen-net como "api". El entorno (desarrollo o publicación) lo pone la API: esta imagen es
 # la misma en los dos. Start-Docker.ps1 arranca antes la API si hace falta.
 services:
   web:
-    image: tercer-tiempo-web:local
-    container_name: tercer-tiempo-web
+    image: atilen-web:local
+    container_name: atilen-web
     build:
       context: .
       dockerfile: Dockerfile
@@ -14,7 +14,7 @@ services:
     ports:
       - "${TT_WEB_BIND:-127.0.0.1}:${TT_WEB_PORT:-8180}:8080"
     networks:
-      - tercertiempo
+      - atilen
     mem_limit: 64m
     read_only: true
     tmpfs:
@@ -26,6 +26,6 @@ services:
     restart: unless-stopped
 
 networks:
-  tercertiempo:
-    name: tercer-tiempo-net
+  atilen:
+    name: atilen-net
     external: true

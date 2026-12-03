@@ -174,9 +174,9 @@ async function logoutAdmin() {
            su mitad, el menú se aparta del centro lo justo; si ni así cabe, useFit pasa al paso siguiente. Cada pieza
            tiene su columna fija: con la hamburguesa, el menú no está y la cuenta sigue a la derecha. -->
       <div ref="headerRow" class="group/hdr grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-4 data-[burger]:gap-x-3 sm:px-6 lg:px-10">
-        <RouterLink to="/" class="col-start-1 flex shrink-0 items-center gap-2 justify-self-start sm:gap-3" aria-label="Tercer Tiempo: inicio">
+        <RouterLink to="/" class="col-start-1 flex shrink-0 items-center gap-2 justify-self-start sm:gap-3" aria-label="Atilen: inicio">
           <BrandMark :size="34" />
-          <span class="whitespace-nowrap font-display text-xl font-bold uppercase tracking-wide text-slate-900 group-data-[nobrand]/hdr:hidden sm:text-2xl">Tercer <span class="text-brand-500">Tiempo</span></span>
+          <span class="whitespace-nowrap font-display text-xl font-bold uppercase tracking-wide text-slate-900 group-data-[nobrand]/hdr:hidden sm:text-2xl">Atilen</span>
         </RouterLink>
 
         <nav class="col-start-2 flex shrink-0 items-center gap-1 justify-self-center group-data-[burger]/hdr:hidden" aria-label="Principal">
@@ -350,7 +350,7 @@ async function logoutAdmin() {
 
     <footer class="border-t border-line bg-surface px-4 py-5 text-center text-xs leading-relaxed text-slate-600">
       <p>
-        <span class="font-display text-sm font-semibold uppercase tracking-wide text-slate-600">Tercer Tiempo</span> · la gestión de tu club, del vestuario a la taquilla
+        <span class="font-display text-sm font-semibold uppercase tracking-wide text-slate-600">Atilen</span> · la gestión de tu club, del vestuario a la taquilla
       </p>
       <nav class="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1" aria-label="Información legal">
         <RouterLink to="/privacidad" class="hover:text-slate-700 hover:underline">Política de privacidad</RouterLink>

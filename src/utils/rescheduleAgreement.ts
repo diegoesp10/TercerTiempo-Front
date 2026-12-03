@@ -57,7 +57,7 @@ export async function buildRescheduleAgreement(view: MatchRescheduleViewDto, res
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
-  doc.text('TERCER TIEMPO · CAMBIO DE HORARIO', PAGE.margin, y);
+  doc.text('ATILEN · CAMBIO DE HORARIO', PAGE.margin, y);
   y += 10;
 
   doc.setTextColor(...INK);
@@ -127,7 +127,7 @@ export async function buildRescheduleAgreement(view: MatchRescheduleViewDto, res
 
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
-  const footer = `Generado con Tercer Tiempo el ${spainDay.format(new Date())}. Acordado en la app el ${reschedule.agreedAt ? spainDay.format(new Date(reschedule.agreedAt)) : '—'}. Los mensajes que se han escrito los clubes no forman parte de esta solicitud.`;
+  const footer = `Generado con Atilen el ${spainDay.format(new Date())}. Acordado en la app el ${reschedule.agreedAt ? spainDay.format(new Date(reschedule.agreedAt)) : '—'}. Los mensajes que se han escrito los clubes no forman parte de esta solicitud.`;
   doc.text(doc.splitTextToSize(footer, width) as string[], PAGE.margin, Math.min(y, PAGE.height - PAGE.margin - 10));
   return doc;
 }

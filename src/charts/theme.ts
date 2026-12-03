@@ -1,6 +1,6 @@
 // Temas visuales de los gráficos (Apache ECharts), uno por tema de la interfaz (claro / oscuro).
 
-export const CHART_THEMES = { light: 'tercer-tiempo-light', dark: 'tercer-tiempo-dark' } as const;
+export const CHART_THEMES = { light: 'atilen-light', dark: 'atilen-dark' } as const;
 export type ChartTheme = keyof typeof CHART_THEMES;
 
 export const palette = {

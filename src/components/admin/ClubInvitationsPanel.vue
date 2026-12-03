@@ -214,7 +214,7 @@ onBeforeUnmount(() => { if (searchTimer) clearTimeout(searchTimer); });
           class="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-card"
         >
           <li v-if="suggestions.length === 0" class="px-3 py-2 text-sm text-slate-500">
-            Ningún club ni equipo se llama así: solo se puede invitar a los clubes de las ligas que sigue Tercer Tiempo.
+            Ningún club ni equipo se llama así: solo se puede invitar a los clubes de las ligas que sigue Atilen.
           </li>
           <li
             v-for="(club, i) in suggestions"

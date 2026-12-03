@@ -1,5 +1,5 @@
 /**
- * Datos del titular de Tercer Tiempo que aparecen en la política de privacidad y en las condiciones de uso.
+ * Datos del titular de Atilen que aparecen en la política de privacidad y en las condiciones de uso.
  * Los valores entre corchetes son marcadores: hay que rellenarlos con los datos reales (sociedad o persona física,
  * NIF, domicilio y correos) antes de abrir el servicio al público.
  */

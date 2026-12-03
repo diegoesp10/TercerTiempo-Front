@@ -31,7 +31,7 @@ function role(member: TeamStaffMemberDto) {
 const shortDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
 function detail(member: TeamStaffMemberDto) {
-  if (!member.officialRole) return 'nombrado por el club en Tercer Tiempo';
+  if (!member.officialRole) return 'nombrado por el club en Atilen';
   const actas = `${member.appearances} ${member.appearances === 1 ? 'acta' : 'actas'}`;
   if (member.current) return member.appearances === sheets.value ? `en todas las actas (${actas})` : `en ${member.appearances} de ${sheets.value} actas`;
   return member.lastSeen ? `${actas}, la última el ${shortDate(member.lastSeen)}` : actas;
@@ -51,7 +51,7 @@ function detail(member: TeamStaffMemberDto) {
 
     <template v-else>
       <p v-if="nobodyInApp" class="mb-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-slate-600">
-        Este cuerpo técnico aún no tiene perfil en Tercer Tiempo: los nombres son los de las actas oficiales.
+        Este cuerpo técnico aún no tiene perfil en Atilen: los nombres son los de las actas oficiales.
       </p>
 
       <template v-for="group in groups" :key="group.key">
@@ -68,7 +68,7 @@ function detail(member: TeamStaffMemberDto) {
                 >{{ member.name }}</RouterLink>
                 <span v-else class="font-medium text-slate-800">{{ member.name }}</span>
                 <VerifiedBadge v-if="member.verifiedAt" :since="member.verifiedAt" :name="member.name" kind="coach" size="xs" />
-                <Badge v-if="!member.hasProfile && !nobodyInApp" tone="slate" title="Figura en las actas oficiales, pero todavía no tiene perfil en Tercer Tiempo">
+                <Badge v-if="!member.hasProfile && !nobodyInApp" tone="slate" title="Figura en las actas oficiales, pero todavía no tiene perfil en Atilen">
                   Sin perfil en la app aún
                 </Badge>
                 <DisciplineBadge v-if="member.current" :discipline="member.discipline?.next" staff />

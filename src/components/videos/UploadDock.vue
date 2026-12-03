@@ -111,7 +111,7 @@ function share() {
           </div>
           <p v-if="upload.status !== 'finishing'" class="text-xs text-slate-500">
             <template v-if="upload.status === 'paused'">Sigue desde el último trozo que llegó cuando la reanudes.</template>
-            <template v-else>Puedes seguir usando Tercer Tiempo mientras sube; no cierres ni recargues esta pestaña.</template>
+            <template v-else>Puedes seguir usando Atilen mientras sube; no cierres ni recargues esta pestaña.</template>
           </p>
           <Alert v-if="upload.error" kind="warning">{{ upload.error }}</Alert>
           <div v-if="upload.status !== 'finishing'" class="flex flex-wrap gap-2">

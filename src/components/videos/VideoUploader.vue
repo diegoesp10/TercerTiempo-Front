@@ -211,7 +211,7 @@ async function submit() {
           {{ busyText }}<template v-if="upload.job"> · {{ videoPartLabels[upload.job.part].toLowerCase() }}</template>
           <span class="font-figures tabular-nums text-slate-500"> · {{ upload.percent }} %</span>
         </p>
-        <p class="text-xs text-slate-500">Va en el panel de abajo: puedes moverte por Tercer Tiempo mientras sube, sin cerrar esta pestaña.</p>
+        <p class="text-xs text-slate-500">Va en el panel de abajo: puedes moverte por Atilen mientras sube, sin cerrar esta pestaña.</p>
       </div>
       <button type="button" class="btn-secondary btn-sm" @click="upload.minimized = false">Ver el avance</button>
     </div>
@@ -260,7 +260,7 @@ async function submit() {
                 </li>
                 <li class="flex gap-2">
                   <Icon icon="cloud-arrow-up" class="mt-0.5 h-3 w-3 shrink-0 text-accent-400" />
-                  <span>La subida sigue en un panel abajo mientras usas Tercer Tiempo: no hace falta quedarse en esta página, solo no cerrar la pestaña. Si se corta, eligiendo el mismo archivo sigue donde se quedó (durante 24 horas).</span>
+                  <span>La subida sigue en un panel abajo mientras usas Atilen: no hace falta quedarse en esta página, solo no cerrar la pestaña. Si se corta, eligiendo el mismo archivo sigue donde se quedó (durante 24 horas).</span>
                 </li>
               </ul>
             </InfoTip>

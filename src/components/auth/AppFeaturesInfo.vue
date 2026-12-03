@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import Modal from '@/components/ui/Modal.vue';
 
-// Todo lo que hace Tercer Tiempo, de lo que se ve sin cuenta a lo de cada tipo de cuenta. Es el escaparate de la app:
+// Todo lo que hace Atilen, de lo que se ve sin cuenta a lo de cada tipo de cuenta. Es el escaparate de la app:
 // se abre desde «Qué incluye», en «Darme de alta», y cada función nueva tiene aquí su línea.
 const open = ref(false);
 
@@ -14,7 +14,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Las 10 ligas, de 1ª RFEF a 3ª AsturFútbol: jornadas, clasificación y actas oficiales, con los titulares y los suplentes bien separados.',
       'El previsor: cómo puede acabar cada liga.',
       'Equipos y árbitros por ámbito (Nacional, Asturias y las comunidades que vayan llegando) y por liga o categoría, con buscador.',
-      'Los clubes verificados, con su insignia azul junto al nombre (en Equipos, en la ficha de cada equipo y en el buscador): el club ha confirmado su cuenta desde su correo, está dentro de Tercer Tiempo y la insignia dice desde cuándo.',
+      'Los clubes verificados, con su insignia azul junto al nombre (en Equipos, en la ficha de cada equipo y en el buscador): el club ha confirmado su cuenta desde su correo, está dentro de Atilen y la insignia dice desde cuándo.',
       'Cada equipo con su plantilla y su cuerpo técnico (entrenadores, ayudantes, fisios y delegados), con sus tarjetas y quién llega apercibido o sancionado al próximo partido.',
       'Los árbitros de cada categoría, como principales o asistentes.',
       'En cada acta, el equipo arbitral que pitó el partido; en los próximos partidos, el árbitro que ha designado la federación en cuanto lo publica.',
@@ -27,7 +27,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
     items: [
       'El buscador (también con Ctrl+F) y la ficha de cada jugador con sus actas oficiales.',
       'El perfil de cada técnico: sus equipos, su balance, la posición de cada equipo que ha tenido y sus tarjetas de la temporada.',
-      'La insignia de verificado también en jugadores y técnicos (en el buscador, las fichas, la plantilla y el cuerpo técnico de cada equipo): han confirmado su cuenta desde su correo y están dentro de Tercer Tiempo, con desde cuándo.',
+      'La insignia de verificado también en jugadores y técnicos (en el buscador, las fichas, la plantilla y el cuerpo técnico de cada equipo): han confirmado su cuenta desde su correo y están dentro de Atilen, con desde cuándo.',
       'Tu cuenta verificada: al darte de alta te llega un correo y, al aceptarlo, tu nombre sale con la insignia y desde cuándo; si no te llegó, lo pides otra vez desde el aviso de arriba.',
       'Con el pase de un partido, su acta interna entera, como la ve el cuerpo técnico pero sin poder cambiarla ni leer sus notas: cada jugador con todas sus casillas, ordenable y agrupable por posición, y los datos del equipo; y el vídeo, si el pase lo incluye.',
       '«Mis pases», todo en una página: los que has canjeado, los que tienes por canjear (los de tus solicitudes aprobadas y los que te manda un club o un técnico, con un aviso en la campanita y hasta cuándo vale cada uno) y en qué quedó cada solicitud.',
@@ -132,19 +132,19 @@ const sections: { icon: string; title: string; items: string[] }[] = [
   <button
     type="button"
     class="group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-400/60 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-    title="Qué puedes hacer en Tercer Tiempo, sin cuenta y con cada tipo de cuenta"
+    title="Qué puedes hacer en Atilen, sin cuenta y con cada tipo de cuenta"
     aria-haspopup="dialog"
     @click="open = true"
   >
     <Icon icon="circle-info" class="h-3.5 w-3.5 text-brand-500" />Qué incluye
   </button>
 
-  <Modal :open="open" title="Qué puedes hacer en Tercer Tiempo" size="xl" @close="open = false">
+  <Modal :open="open" title="Qué puedes hacer en Atilen" size="xl" @close="open = false">
     <template #header>
       <div class="flex min-w-0 items-center gap-3">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-brand-500"><Icon icon="circle-info" class="h-4 w-4" /></span>
         <div class="min-w-0">
-          <h2 class="text-lg font-bold leading-tight text-slate-900">Qué puedes hacer en Tercer Tiempo</h2>
+          <h2 class="text-lg font-bold leading-tight text-slate-900">Qué puedes hacer en Atilen</h2>
           <p class="text-xs text-slate-500">Lo que ves sin cuenta y lo que suma cada una: club, cuerpo técnico o jugador.</p>
         </div>
       </div>

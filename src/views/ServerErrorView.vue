@@ -12,8 +12,8 @@ const offline = computed(() => status.value === '0' || status.value === '503');
 <template>
   <ErrorPage
     :code="offline ? '503' : status"
-    :title="offline ? 'Tercer Tiempo no responde' : 'Algo ha fallado en el servidor'"
-    :message="offline ? 'No hemos podido contactar con el servidor de Tercer Tiempo. Puede estar arrancando o en mantenimiento; inténtalo de nuevo en un momento.' : 'El servidor ha devuelto un error inesperado. Ya queda registrado; vuelve a intentarlo en unos instantes.'"
+    :title="offline ? 'Atilen no responde' : 'Algo ha fallado en el servidor'"
+    :message="offline ? 'No hemos podido contactar con el servidor de Atilen. Puede estar arrancando o en mantenimiento; inténtalo de nuevo en un momento.' : 'El servidor ha devuelto un error inesperado. Ya queda registrado; vuelve a intentarlo en unos instantes.'"
     retry
   />
 </template>

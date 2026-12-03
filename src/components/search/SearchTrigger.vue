@@ -43,7 +43,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     v-else
     type="button"
     class="flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 text-sm text-slate-500 transition hover:border-brand-400/60 hover:text-slate-700"
-    aria-label="Buscar en Tercer Tiempo"
+    aria-label="Buscar en Atilen"
     :title="`Buscar (${isMac ? '⌘' : 'Ctrl'}+F)`"
     @click="store.show()"
   >

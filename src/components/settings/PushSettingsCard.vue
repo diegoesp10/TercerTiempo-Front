@@ -64,7 +64,7 @@ async function install() {
       <div class="min-w-0">
         <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900"><Icon icon="bell" class="h-4 w-4 text-slate-500" />Notificaciones</h2>
         <p class="mt-1 text-sm text-slate-500">
-          Los avisos de la campanita también como notificaciones en este dispositivo, aunque tengas Tercer Tiempo cerrado: convocatorias,
+          Los avisos de la campanita también como notificaciones en este dispositivo, aunque tengas Atilen cerrado: convocatorias,
           entrenamientos, sanciones…
         </p>
       </div>
@@ -84,7 +84,7 @@ async function install() {
     </div>
 
     <div v-if="installAvailable" class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3">
-      <p class="min-w-0 flex-1 basis-56 text-sm text-slate-600">Instala Tercer Tiempo como una app: se abre desde el escritorio o la pantalla de inicio, a pantalla completa.</p>
+      <p class="min-w-0 flex-1 basis-56 text-sm text-slate-600">Instala Atilen como una app: se abre desde el escritorio o la pantalla de inicio, a pantalla completa.</p>
       <button type="button" class="btn-secondary btn-sm" v-busy="installing" @click="install">
         <Icon icon="download" class="h-3.5 w-3.5" />Instalar la app
       </button>
@@ -94,7 +94,7 @@ async function install() {
 
     <template v-else>
       <Alert v-if="status === 'ios-install'" kind="info" class="mt-4">
-        En iPhone y iPad las notificaciones solo llegan con Tercer Tiempo añadido a la pantalla de inicio (iOS 16.4 o posterior). En Safari,
+        En iPhone y iPad las notificaciones solo llegan con Atilen añadido a la pantalla de inicio (iOS 16.4 o posterior). En Safari,
         toca Compartir <Icon icon="arrow-up-from-bracket" class="mx-0.5 h-3.5 w-3.5 align-[-2px]" aria-label="(el cuadrado con la flecha)" /> y luego
         «Añadir a pantalla de inicio»; abre la app desde ese icono y actívalas aquí.
       </Alert>
@@ -111,7 +111,7 @@ async function install() {
         Las notificaciones no están disponibles ahora mismo. Tus avisos siguen llegando a la campanita.
       </Alert>
       <Alert v-else-if="status === 'denied'" kind="warning" class="mt-4">
-        Has bloqueado las notificaciones de Tercer Tiempo en este navegador. Para activarlas, permítelas en los ajustes del sitio (el icono
+        Has bloqueado las notificaciones de Atilen en este navegador. Para activarlas, permítelas en los ajustes del sitio (el icono
         que hay junto a la dirección) y vuelve a esta página.
       </Alert>
       <div v-else-if="on" class="mt-4 flex flex-wrap items-center gap-3">
@@ -177,7 +177,7 @@ async function install() {
 
       <p v-if="status !== 'ios-install' && status !== 'ios-old'" class="mt-4 flex items-start gap-2 text-xs text-slate-500">
         <Icon icon="circle-info" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>En iPhone y iPad solo llegan con Tercer Tiempo añadido a la pantalla de inicio (iOS 16.4 o posterior): en Safari, Compartir y «Añadir a pantalla de inicio».</span>
+        <span>En iPhone y iPad solo llegan con Atilen añadido a la pantalla de inicio (iOS 16.4 o posterior): en Safari, Compartir y «Añadir a pantalla de inicio».</span>
       </p>
     </template>
   </section>

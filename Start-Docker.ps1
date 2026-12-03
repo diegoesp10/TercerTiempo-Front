@@ -1,4 +1,4 @@
-﻿# Construye y arranca la web de Tercer Tiempo en Docker (tercer-tiempo-web). Si la API no está en marcha y el
+﻿# Construye y arranca la web de Atilen en Docker (atilen-web). Si la API no está en marcha y el
 # repositorio del backend está junto a este, la arranca antes con su propio script y en el mismo entorno.
 #   -Environment  Development (por defecto), Production, Pilot o FakeDatos: entorno de la API (ver Start-Docker.ps1 del
 #                 backend).
@@ -24,9 +24,9 @@ function Invoke-Native([scriptblock]$Command, [string]$Message) {
 $dockerOs = docker info --format '{{.OSType}}' 2>$null
 if ($LASTEXITCODE -ne 0 -or $dockerOs -ne 'linux') { throw 'Docker Desktop debe estar iniciado con contenedores Linux.' }
 
-# El contenedor de la API lleva el entorno en el nombre: tercer-tiempo-api-development, -fakedatos, -pilot o -production.
-$apiRunning = docker ps --filter 'name=^tercer-tiempo-api-' --filter 'status=running' --format '{{.Names}}'
-$wanted = "tercer-tiempo-api-$($Environment.ToLowerInvariant())"
+# El contenedor de la API lleva el entorno en el nombre: atilen-api-development, -fakedatos, -pilot o -production.
+$apiRunning = docker ps --filter 'name=^atilen-api-' --filter 'status=running' --format '{{.Names}}'
+$wanted = "atilen-api-$($Environment.ToLowerInvariant())"
 if ($apiRunning -and $apiRunning -ne $wanted) {
     # No se cambia sola: con el piloto en marcha, reconstruir la web no debe tirar la API de los clubes.
     Write-Warning "La API en marcha es $apiRunning, no ${wanted}: la web hablará con esa. Para cambiarla, ejecuta el Start-Docker.ps1 del backend con -Environment $Environment."
@@ -41,8 +41,8 @@ if (-not $apiRunning) {
     }
 }
 
-$network = docker network ls --filter 'name=^tercer-tiempo-net$' --format '{{.Name}}'
-if (-not $network) { Invoke-Native { docker network create tercer-tiempo-net | Out-Null } 'No se pudo crear la red tercer-tiempo-net.' }
+$network = docker network ls --filter 'name=^atilen-net$' --format '{{.Name}}'
+if (-not $network) { Invoke-Native { docker network create atilen-net | Out-Null } 'No se pudo crear la red atilen-net.' }
 
 if (-not $SkipBuild) {
     Invoke-Native { docker compose build } 'No se pudo construir la imagen de la web.'

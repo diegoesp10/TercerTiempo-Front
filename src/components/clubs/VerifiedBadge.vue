@@ -4,7 +4,7 @@ import { popoverZIndex } from '@/composables/useModalStack';
 
 /**
  * Insignia de cuenta verificada: el club, el técnico o el jugador ha aceptado el correo que le llegó al darse de alta,
- * así que está dentro de Tercer Tiempo. Va pegada a su nombre (buscador, Equipos, ficha del equipo, plantilla, cuerpo
+ * así que está dentro de Atilen. Va pegada a su nombre (buscador, Equipos, ficha del equipo, plantilla, cuerpo
  * técnico, fichas y paneles) y, al pasar el ratón o al pulsarla, abre una tarjeta con desde cuándo lo está. Dentro de un
  * enlace (`in-link`, p. ej. una tarjeta de equipo) no es un botón: al pulsarla enseña la tarjeta en vez de seguir el
  * enlace. La tarjeta va a <body> para que ninguna caja la recorte y se coloca siempre dentro de la pantalla, como la
@@ -25,15 +25,15 @@ const props = withDefaults(
 const KINDS = {
   club: {
     title: 'Club verificado',
-    text: 'El club ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Tercer Tiempo y lo que publica lo publica el club.',
+    text: 'El club ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Atilen y lo que publica lo publica el club.',
   },
   coach: {
     title: 'Técnico verificado',
-    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Tercer Tiempo y es quien dice ser.',
+    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Atilen y es quien dice ser.',
   },
   player: {
     title: 'Jugador verificado',
-    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Tercer Tiempo y es quien dice ser.',
+    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Atilen y es quien dice ser.',
   },
 } as const;
 

@@ -204,7 +204,7 @@ function onPhotoSaved(coach: CoachDto) {
 
     <section class="card">
       <h2 class="font-semibold text-slate-900"><Icon icon="clock-rotate-left" class="mr-2 h-4 w-4 text-slate-400" />Historial de equipos</h2>
-      <p class="text-xs text-slate-500">Todos los equipos con los que ha estado en Tercer Tiempo, temporada a temporada, con su función y sus fechas.</p>
+      <p class="text-xs text-slate-500">Todos los equipos con los que ha estado en Atilen, temporada a temporada, con su función y sus fechas.</p>
 
       <p v-if="history.length === 0" class="mt-4 text-sm text-slate-500">Todavía no ha estado en ningún equipo con un nombramiento de su club.</p>
       <div v-for="group in history" :key="group.season" class="mt-4">

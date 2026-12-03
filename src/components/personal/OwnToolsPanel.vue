@@ -138,7 +138,7 @@ const upcoming = computed(() =>
         cuerpo técnico de esa plantilla, y tu agenda y tu biblioteca siguen contigo.
       </p>
       <p v-else class="mt-2 text-sm text-slate-600">
-        Si tu club gestiona la plantilla en Tercer Tiempo, pídele el <strong>código personal</strong> de tu ficha: al introducirlo, tus
+        Si tu club gestiona la plantilla en Atilen, pídele el <strong>código personal</strong> de tu ficha: al introducirlo, tus
         números y tus partidos llegan solos y sigues con lo que ya sigues.
       </p>
       <RouterLink :to="auth.isCoach ? '/codigo-acceso' : '/invitacion'" class="btn-secondary mt-4">

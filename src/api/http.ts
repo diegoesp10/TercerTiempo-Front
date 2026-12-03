@@ -118,7 +118,7 @@ function sessionExpired(): ApiError {
 }
 
 function unreachable(path = ''): ApiError {
-  return new ApiError(0, { title: 'Sin conexión', detail: path.startsWith('/media') ? 'No hemos podido conectar con el servicio de vídeo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' : 'No hemos podido conectar con Tercer Tiempo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' });
+  return new ApiError(0, { title: 'Sin conexión', detail: path.startsWith('/media') ? 'No hemos podido conectar con el servicio de vídeo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' : 'No hemos podido conectar con Atilen. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' });
 }
 
 /**

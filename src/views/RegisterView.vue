@@ -307,7 +307,7 @@ async function submit() {
             @input="clubInvite = clubInvite.toUpperCase()"
           />
           <p class="mt-1 text-xs text-slate-400">
-            Tercer Tiempo está en beta cerrada: los clubes entran con una invitación. Si quieres una, escríbenos a {{ legalEntity.email }}.
+            Atilen está en beta cerrada: los clubes entran con una invitación. Si quieres una, escríbenos a {{ legalEntity.email }}.
           </p>
           <p v-if="fieldErrors.accessCode" class="field-error">{{ fieldErrors.accessCode[0] }}</p>
           <p v-else-if="inviteInvalid" class="field-error">La invitación no existe, ha caducado o ya se ha usado.</p>

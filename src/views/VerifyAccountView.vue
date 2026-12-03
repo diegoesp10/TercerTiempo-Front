@@ -85,7 +85,7 @@ onMounted(async () => {
         Tu nombre ya sale con la insignia de verificado.
         <InfoTip label="Qué significa la insignia">
           La ven todos junto a tu nombre (en el buscador, en las fichas y en los equipos) y, al pasar el ratón o al pulsarla,
-          dice desde cuándo estás verificado. Así saben que eres tú y que estás dentro de Tercer Tiempo.
+          dice desde cuándo estás verificado. Así saben que eres tú y que estás dentro de Atilen.
         </InfoTip>
       </p>
       <RouterLink v-if="auth.isAuthenticated" to="/" class="btn-primary w-full py-2.5">Ir al inicio</RouterLink>

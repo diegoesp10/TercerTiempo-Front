@@ -5,20 +5,20 @@ import { dataSources, legalEntity } from '@/legal/entity';
 </script>
 
 <template>
-  <LegalPage title="Política de privacidad" subtitle="Cómo trata Tercer Tiempo los datos personales, conforme al Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD).">
+  <LegalPage title="Política de privacidad" subtitle="Cómo trata Atilen los datos personales, conforme al Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD).">
     <section>
       <h2>1. Responsable del tratamiento</h2>
       <p>
         <strong>{{ legalEntity.name }}</strong>, NIF {{ legalEntity.nif }}, con domicilio en {{ legalEntity.address }}
-        (en adelante, «Tercer Tiempo»). Contacto para cualquier cuestión sobre datos personales:
+        (en adelante, «Atilen»). Contacto para cualquier cuestión sobre datos personales:
         <MailLink :email="legalEntity.email" />.
       </p>
     </section>
 
     <section>
-      <h2>2. Qué es Tercer Tiempo y a quién se refieren los datos</h2>
+      <h2>2. Qué es Atilen y a quién se refieren los datos</h2>
       <p>
-        Tercer Tiempo es una plataforma de gestión de clubes de fútbol de categoría absoluta (amateur, regional y nacional) en
+        Atilen es una plataforma de gestión de clubes de fútbol de categoría absoluta (amateur, regional y nacional) en
         la que los <strong>clubes</strong> dan de alta a sus equipos y a su cuerpo técnico y llevan su taquilla, sus pases de
         partido y la nota a los árbitros de sus partidos, el <strong>cuerpo técnico</strong> lleva la
         plantilla (actas internas de cada partido, vídeos, lesiones, entrenamientos, asistencia y convocatorias), la plataforma
@@ -167,7 +167,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         lesionaron), la información que exige el artículo 14 del
         RGPD se proporciona mediante esta política. Dado el número de personas y que no disponemos de sus datos de contacto,
         informar individualmente supondría un esfuerzo desproporcionado; los clubes y el cuerpo técnico se comprometen a
-        informar a sus jugadores de que usan Tercer Tiempo. Cualquier persona puede ejercer en todo momento los derechos del
+        informar a sus jugadores de que usan Atilen. Cualquier persona puede ejercer en todo momento los derechos del
         apartado 10, en particular el de <strong>oposición</strong>, sin necesidad de tener cuenta.
       </p>
     </section>
@@ -207,7 +207,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Cada vídeo muestra a todos los que pueden verlo cuántas <strong>personas lo han visto</strong>. Quién lo ha visto (su nombre, si lo vio con un pase, la primera y la última vez y cuántas veces) solo lo ven quien lo subió, mientras siga en el cuerpo técnico de ese equipo, y el club del equipo; nunca el correo de nadie. Cuenta a cada persona una vez, cuando lleva unos segundos reproduciéndolo (abrirlo no basta), y volver a verlo suma una vez más pasada media hora desde la última; lo que ven quien lo subió y el club no cuenta.</li>
         <li>Son públicos, como lo son en sus fuentes, los calendarios, resultados, clasificaciones y actas oficiales; también el perfil de cada técnico con su cuenta (sus equipos y su balance, sacados de las actas oficiales), las notas a los árbitros y, de cada club, técnico o jugador con la cuenta verificada, que lo está y desde qué fecha (la insignia junto a su nombre).</li>
         <li>Las estadísticas comparativas «frente a la liga» y «En la liga» de un jugador usan, de forma agregada (medias, mejor cifra, percentiles y su puesto), las actas internas de su plantilla y las de las plantillas abiertas a solicitudes, y solo las ve quien puede ver la ficha de ese jugador. Para comparar uno a uno solo salen sus compañeros de plantilla y, de otras plantillas abiertas a solicitudes, los jugadores que han hecho público su perfil (con su nombre, su equipo y sus cifras de la temporada); los demás solo cuentan en las medias. Quien no quiera salir puede dejar su perfil como privado en cualquier momento.</li>
-        <li>El personal de administración de Tercer Tiempo puede consultar los datos en modo de solo lectura para dar soporte, garantizar la seguridad y atender requerimientos legales, con verificación en dos pasos y deber de confidencialidad. No puede abrir los documentos médicos. Puede ver los vídeos de partido con ese mismo fin (lo que ve no cuenta en las visualizaciones) y borrar los archivos de vídeo que ya no pertenecen a ningún vídeo, como los que quedan de uno eliminado.</li>
+        <li>El personal de administración de Atilen puede consultar los datos en modo de solo lectura para dar soporte, garantizar la seguridad y atender requerimientos legales, con verificación en dos pasos y deber de confidencialidad. No puede abrir los documentos médicos. Puede ver los vídeos de partido con ese mismo fin (lo que ve no cuenta en las visualizaciones) y borrar los archivos de vídeo que ya no pertenecen a ningún vídeo, como los que quedan de uno eliminado.</li>
         <li>La <strong>taquilla</strong> de los partidos solo la ve la cuenta del club, que es la que la lleva; ni su cuerpo técnico ni sus jugadores. Con el <strong>enlace de la puerta</strong> que saca el club, quien lo tenga ve y lleva la taquilla de ese partido mientras el enlace vale, sin cuenta y sin ver nada más del club.</li>
         <li>La <strong>agenda del club</strong> junta, solo para la cuenta del club, los entrenamientos y partidos de todas sus plantillas con lo mismo que ya ve en cada una (convocatorias, quién viene y quién no puede jugar). No incluye la agenda propia de cada entrenador.</li>
         <li>Un jugador vinculado puede desvincularse de su ficha en cualquier momento desde su panel.</li>
@@ -217,9 +217,9 @@ import { dataSources, legalEntity } from '@/legal/entity';
     <section>
       <h2>8. Menores de edad</h2>
       <ul>
-        <li>Tercer Tiempo está dirigido a equipos de categoría absoluta y no admite cuentas de menores de edad: al darse de alta, cada usuario confirma que es mayor de edad.</li>
+        <li>Atilen está dirigido a equipos de categoría absoluta y no admite cuentas de menores de edad: al darse de alta, cada usuario confirma que es mayor de edad.</li>
         <li>Si en una plantilla figura excepcionalmente un menor, el club debe contar con la autorización de sus padres o tutores para tratar sus datos en la plataforma y, si aparece en un vídeo, para la grabación y su difusión en ella.</li>
-        <li>En las actas oficiales, la federación publica a los menores solo con su nombre de pila; Tercer Tiempo mantiene esa presentación.</li>
+        <li>En las actas oficiales, la federación publica a los menores solo con su nombre de pila; Atilen mantiene esa presentación.</li>
       </ul>
     </section>
 
@@ -250,7 +250,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         Si activas las notificaciones, cada aviso viaja cifrado por el servicio de notificaciones de tu navegador (Google,
         Mozilla, Apple o Microsoft, según el navegador), que lo entrega a tu dispositivo sin poder leer su contenido: solo ve
         la dirección de tu suscripción, el tamaño del mensaje y cuándo sale. Ese servicio lo elige el fabricante de tu
-        navegador, no Tercer Tiempo, y puede estar fuera del Espacio Económico Europeo, con las garantías del capítulo V del
+        navegador, no Atilen, y puede estar fuera del Espacio Económico Europeo, con las garantías del capítulo V del
         RGPD que aplique cada uno (como el Marco de Privacidad de Datos UE-EE. UU.).
       </p>
     </section>
@@ -316,7 +316,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
     <section>
       <h2>13. Cookies y almacenamiento local</h2>
       <p>
-        Tercer Tiempo no utiliza cookies de publicidad ni de terceros. Guarda en el almacenamiento de tu navegador lo necesario
+        Atilen no utiliza cookies de publicidad ni de terceros. Guarda en el almacenamiento de tu navegador lo necesario
         para funcionar (tu sesión, que haya una sola por navegador, tu elección sobre las cookies y la subida de un vídeo que
         se ha cortado), una cookie necesaria que renueva tu sesión sin volver a escribir la contraseña (solo la lee nuestro
         servidor, no el código de la web, y cambia en cada renovación; de cada sesión guardamos en el servidor una huella
@@ -337,12 +337,12 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <h2>14. Fuentes de terceros</h2>
       <p>
         Los datos deportivos se obtienen de las fuentes citadas en el apartado 3, a las que se atribuyen y enlazan en la
-        propia plataforma. Tercer Tiempo cuenta con los servicios de FútbolAsturiano, diario independiente digital del fútbol
+        propia plataforma. Atilen cuenta con los servicios de FútbolAsturiano, diario independiente digital del fútbol
         asturiano (futbolasturiano.es), que autoriza el uso de sus calendarios, resultados, clasificaciones, plantillas
         publicadas y escudos de los equipos. De sus crónicas de los partidos solo se lee si cuentan que un jugador se
         lesionó, para avisar a su club (apartado 3): se guarda la frase que lo cuenta, con el enlace a la crónica, nunca la
         crónica entera. De esa frase se propone el tipo de lesión y dónde fue en el cuerpo, sin guardarlo aparte: lo confirma
-        o lo corrige quien la registra. Tercer Tiempo no es un servicio oficial de la Real Federación de Fútbol del
+        o lo corrige quien la registra. Atilen no es un servicio oficial de la Real Federación de Fútbol del
         Principado de Asturias y no garantiza la exactitud de los datos que estas fuentes publican. Si detectas un error, el
         acta oficial enlazada prevalece.
       </p>

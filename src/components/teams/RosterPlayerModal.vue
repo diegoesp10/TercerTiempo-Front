@@ -250,7 +250,7 @@ const { sorted: internalSorted, sortBy: sortInternal, state: internalState } = u
       <ResponsiveTabs
         :items="[
           { key: 'official', label: 'Actas oficiales', count: detail.official.length },
-          { key: 'internal', label: 'Actas de Tercer Tiempo', count: detail.internal.length },
+          { key: 'internal', label: 'Actas de Atilen', count: detail.internal.length },
         ]"
         :model-value="tab"
         label="Partido a partido"
@@ -295,7 +295,7 @@ const { sorted: internalSorted, sortBy: sortInternal, state: internalState } = u
 
       <div v-else class="mt-3">
         <p v-if="!detail.hasSquad" class="text-sm text-slate-500">
-          El cuerpo técnico todavía no lleva este jugador en una plantilla de Tercer Tiempo, así que no hay actas internas.
+          El cuerpo técnico todavía no lleva este jugador en una plantilla de Atilen, así que no hay actas internas.
         </p>
         <p v-else-if="detail.internal.length === 0" class="text-sm text-slate-500">El cuerpo técnico aún no ha registrado ningún acta con este jugador.</p>
         <template v-else>

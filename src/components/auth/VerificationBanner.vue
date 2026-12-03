@@ -59,7 +59,7 @@ async function resend() {
         <InfoTip label="Por qué hay que verificar la cuenta" class="ml-1 align-middle">
           Darse de alta no basta: la cuenta queda verificada cuando abres el enlace del correo con el que te diste de alta.
           Desde entonces tu nombre sale con la insignia de verificado y desde cuándo lo estás, para que todos sepan que eres
-          tú y que estás dentro de Tercer Tiempo. El enlace dura 7 días; si no te llegó, mira en el correo no deseado o pide
+          tú y que estás dentro de Atilen. El enlace dura 7 días; si no te llegó, mira en el correo no deseado o pide
           otro (como mucho uno cada 2 minutos).
         </InfoTip>
       </span>

@@ -18,7 +18,7 @@ withDefaults(defineProps<{ title: string; subtitle: string; narrow?: boolean }>(
     <aside class="auth-aside text-white" :class="narrow ? 'hidden p-7 lg:block' : 'px-5 py-4 lg:col-span-2 lg:flex lg:flex-col lg:p-8 xl:p-10'">
       <div :class="narrow ? 'sticky top-24' : 'flex flex-1 flex-col'">
         <div class="hidden lg:block">
-          <p class="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">Tercer Tiempo</p>
+          <p class="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">Atilen</p>
           <h2 class="mt-3 font-bold tracking-tight text-white" :class="narrow ? 'text-2xl leading-tight' : 'text-3xl leading-[1.05]'">{{ title }}</h2>
           <p class="mt-3 text-sm leading-relaxed text-white/70">{{ subtitle }}</p>
         </div>

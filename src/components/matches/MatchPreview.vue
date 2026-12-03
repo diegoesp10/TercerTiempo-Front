@@ -346,7 +346,7 @@ const sortDirection = (i: number) => {
         </p>
       </div>
       <p v-if="h2h.played === 0" class="mt-2 text-sm text-slate-500">
-        No hay enfrentamientos anteriores guardados entre los dos equipos (ni esta temporada ni en las pasadas que hay en Tercer Tiempo).
+        No hay enfrentamientos anteriores guardados entre los dos equipos (ni esta temporada ni en las pasadas que hay en Atilen).
       </p>
       <template v-else>
         <dl class="mt-3 grid grid-cols-3 gap-2 text-center text-sm">

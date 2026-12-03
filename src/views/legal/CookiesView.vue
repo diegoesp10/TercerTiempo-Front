@@ -32,13 +32,13 @@ const state = computed(() => {
 <template>
   <LegalPage
     title="Política de cookies"
-    :subtitle="consent.policy ? `Versión ${consent.policy.version} · actualizada el ${formatDate(consent.policy.updatedAt)}` : 'Qué guarda Tercer Tiempo en tu navegador y para qué.'"
+    :subtitle="consent.policy ? `Versión ${consent.policy.version} · actualizada el ${formatDate(consent.policy.updatedAt)}` : 'Qué guarda Atilen en tu navegador y para qué.'"
   >
     <section>
       <h2>Qué guardamos y por qué</h2>
       <p>
-        Tercer Tiempo no utiliza cookies de publicidad ni de terceros. Lo que guarda está en el almacenamiento de tu navegador
-        (tecnología equivalente a las cookies) y solo lo lee Tercer Tiempo; la única cookie propiamente dicha es la necesaria
+        Atilen no utiliza cookies de publicidad ni de terceros. Lo que guarda está en el almacenamiento de tu navegador
+        (tecnología equivalente a las cookies) y solo lo lee Atilen; la única cookie propiamente dicha es la necesaria
         que renueva tu sesión, que solo lee nuestro servidor (el código de la web no puede acceder a ella), solo viaja cuando
         se renueva o se cierra la sesión y cambia en cada renovación. Las <strong>necesarias</strong> y las de
         <strong>preferencias</strong> que tú eliges están exentas de consentimiento; la <strong>analítica propia</strong> solo
@@ -47,9 +47,9 @@ const state = computed(() => {
       </p>
       <p class="mt-2">
         Para que la web se pueda instalar como una app y abrir una página propia cuando no hay conexión, el navegador deja
-        instalado un pequeño programa de Tercer Tiempo (un <em>service worker</em>) que solo guarda esa página. Si además
+        instalado un pequeño programa de Atilen (un <em>service worker</em>) que solo guarda esa página. Si además
         activas las <strong>notificaciones</strong>, tu navegador guarda la suscripción a su servicio de notificaciones
-        (Google, Mozilla, Apple o Microsoft, según el navegador) y Tercer Tiempo guarda la misma suscripción unida a tu
+        (Google, Mozilla, Apple o Microsoft, según el navegador) y Atilen guarda la misma suscripción unida a tu
         cuenta para mandarte tus avisos: es una preferencia tuya, se pide con el permiso del propio navegador y dura hasta
         que las desactivas o sales de tu cuenta.
       </p>

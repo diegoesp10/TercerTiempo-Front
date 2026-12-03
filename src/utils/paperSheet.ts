@@ -122,7 +122,7 @@ function header(doc: JsPdf, context: PaperSheetContext, page: number, crests: Cr
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(...MUTED);
-  const subtitle = ['Tercer Tiempo', context.competition, context.season].filter(Boolean).join(' · ');
+  const subtitle = ['Atilen', context.competition, context.season].filter(Boolean).join(' · ');
   doc.text(`${subtitle} · Hoja ${page} de 2`, margin, margin + 9.5);
   doc.setTextColor(...INK);
 

@@ -16,7 +16,7 @@ const themes: readonly ChoiceOption<ThemePreference>[] = [
 
 const descriptions: Record<ThemePreference, string> = {
   light: 'Fondo claro, para trabajar de día o con mucha luz.',
-  dark: 'Fondo oscuro, el tema por defecto de Tercer Tiempo.',
+  dark: 'Fondo oscuro, el tema por defecto de Atilen.',
   system: 'Sigue la preferencia de tu dispositivo y cambia con ella.',
 };
 
