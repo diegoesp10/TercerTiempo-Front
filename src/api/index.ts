@@ -1,4 +1,5 @@
 import { http, httpBlob, mediaBaseUrl, prefetch, sessionCall } from './http';
+import { reschedulesApi } from './reschedules';
 import type {
   ApprovePassRequest,
   ClubPassPricesDto,
@@ -637,6 +638,8 @@ export const api = {
     /** Previa con probabilidades y análisis del rival (solo cuerpo técnico). */
     preview: (matchId: string) => http<MatchPreviewDto>(`/api/matches/${matchId}/preview`, { cacheMs: TAB_CACHE_MS }),
   },
+  /** Cambio de horario de un partido entre los dos equipos (club y técnicos con licencia), hasta mandarlo a la federación. */
+  reschedules: reschedulesApi,
   /** Servicio de vídeo (rutas /media): subida, tickets, reproducción, descarga y borrado; la lista de vídeos de un partido la da la API. */
   videos: {
     upload: (squadId: string, matchId: string, file: File, title: string | null, part: VideoPart = 'Full') => {

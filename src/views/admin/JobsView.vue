@@ -30,6 +30,7 @@ import CookiesAdminPanel from '@/components/admin/CookiesAdminPanel.vue';
 import InjuryTypesAdminPanel from '@/components/admin/InjuryTypesAdminPanel.vue';
 import BodySitesAdminPanel from '@/components/admin/BodySitesAdminPanel.vue';
 import VideosAdminPanel from '@/components/admin/VideosAdminPanel.vue';
+import FederationContactsPanel from '@/components/admin/FederationContactsPanel.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 
 /**
@@ -44,7 +45,7 @@ const admin = useAdminSessionStore();
 const auth = useAuthStore();
 const session = computed(() => admin.session);
 
-type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'passes' | 'videos' | 'invitations' | 'moderation' | 'analytics' | 'cookies' | 'injuries';
+type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'passes' | 'videos' | 'invitations' | 'moderation' | 'analytics' | 'cookies' | 'injuries' | 'federation';
 const tabs: { value: AdminTab; label: string }[] = [
   { value: 'jobs', label: 'Trabajos y scrapeos' },
   { value: 'live', label: 'Descargas en directo' },
@@ -57,6 +58,7 @@ const tabs: { value: AdminTab; label: string }[] = [
   { value: 'analytics', label: 'Uso de la web' },
   { value: 'cookies', label: 'Cookies' },
   { value: 'injuries', label: 'Lesiones' },
+  { value: 'federation', label: 'Federación' },
 ];
 const tab = ref<AdminTab>('jobs');
 // En «Lesiones», los dos catálogos: los tipos y los sitios del cuerpo por los que preguntan.
@@ -380,6 +382,7 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
     <AnalyticsPanel v-else-if="tab === 'analytics'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <ModerationPanel v-else-if="tab === 'moderation'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <CookiesAdminPanel v-else-if="tab === 'cookies'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <FederationContactsPanel v-else-if="tab === 'federation'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <div v-else-if="tab === 'injuries'" class="space-y-4">
       <ChoiceToggle v-model="injuryCatalog" :options="injuryCatalogOptions" label="Qué catálogo" />
       <InjuryTypesAdminPanel v-if="injuryCatalog === 'types'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />

@@ -124,6 +124,8 @@ import {
   faSun,
   faMoon,
   faDesktop,
+  faHandshake,
+  faEnvelope,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -259,6 +261,8 @@ library.add(
   faSun,
   faMoon,
   faDesktop,
+  faHandshake,
+  faEnvelope,
 );
 
 export { FontAwesomeIcon as Icon };

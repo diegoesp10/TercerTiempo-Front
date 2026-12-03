@@ -8,8 +8,9 @@ previsor de resultados y las notas de los árbitros.
 
 - **Club**: vincula sus equipos y nombra a sus técnicos cada temporada con un código de acceso; lleva su licencia y su
   espacio de vídeo, la **taquilla** de sus partidos en casa (también en directo desde la puerta), los **pases** (los da,
-  los vende y cobra su saldo) y la nota al equipo arbitral de sus partidos; consulta todo lo de sus plantillas, sin
-  escribirlo, cada una o todas juntas en la agenda del club.
+  los vende y cobra su saldo), la nota al equipo arbitral de sus partidos y los **cambios de horario** con el rival
+  (hasta mandarlos a la federación); consulta todo lo de sus plantillas, sin escribirlo, cada una o todas juntas en la
+  agenda del club.
 - **Cuerpo técnico**: gestiona la plantilla de su equipo (fichas, lesiones, entrenamientos con sus ejercicios y su
   asistencia, convocatorias), genera un código personal para cada jugador y, tras cada partido, rellena el acta interna
   (minutos, goles, asistencias, tiros, pases, paradas, tarjetas…; la nota se calcula sola), la compara con el **acta
@@ -149,7 +150,7 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
 - **Peticiones**: `src/api/http.ts` comparte las lecturas en vuelo, guarda las respuestas por sesión y las revalida por
   detrás, deja que una página adelante (`prefetch`) lo que va a pedir y dice en la barra de carga (`LoadingBar`) qué se
   está cargando («Guardando el acta…»).
-- **En directo**: la convocatoria (cada 15 s), la compresión de los vídeos y su análisis se ponen al día solos:
+- **En directo**: la convocatoria y el cambio de horario (cada 15 s), la compresión de los vídeos y su análisis se ponen al día solos:
   preguntan solo por una huella o por el avance y piden lo entero cuando cambia (`useLivePoll`); con la pestaña oculta
   no preguntan. La taquilla en directo (`useBoxOffice`) pinta cada toque al momento, lo guarda en una cola del
   navegador y lo manda en lotes con su id (los reintentos no cuentan dos veces); sin cobertura, la cola espera y se manda
@@ -304,6 +305,20 @@ jugadores en forma del rival). Cuando ya se ha jugado, además:
   por debajo de 260 px, el tiempo y la velocidad. Las explicaciones de la tarjeta y del subidor van en `InfoTip` (botón
   «i» que las enseña al pasar el ratón o al pulsarlo, en `<body>` y dentro de la pantalla), no en la página.
 - **«Pases»**: quién de fuera ve el acta interna o el vídeo de este partido. **«Árbitros»**: la nota al equipo arbitral.
+- **«Cambio de horario»** (`?tab=horario`, `components/reschedules/RescheduleChannel.vue`): antes del partido (o con él
+  aplazado), para el club y el cuerpo técnico de los dos equipos (el administrador solo mira; los jugadores no la ven).
+  Sin solicitud, «Pedir un cambio de horario» abre `RescheduleProposalForm` (fecha, hora y motivo opcional). Abierta, la
+  propuesta que está sobre la mesa arriba («Te toca contestar» en ámbar) con «Aceptar», «Proponer otra» y
+  «Rechazar» o «Retirar la solicitud» (los tres con `confirmDialog`), y debajo la conversación como un chat
+  (`RescheduleConversation`: lo tuyo a la derecha, lo del rival a la izquierda y lo que pasa solo en el centro) con el
+  cuadro para escribir. Con acuerdo (al aceptar, la API lo manda sola a la federación si su ámbito tiene correo):
+  «Enviar a la federación» (si entonces no pudo salir), «Descargar el acuerdo» (PDF con jsPDF, `utils/rescheduleAgreement.ts`, con hueco para la firma y el sello de cada club), «Ya lo hemos presentado»
+  y «Anular el acuerdo». Se pone al día cada 15 s con la huella (`useLivePoll`). La fecha del partido no se toca: la
+  solicitud pasa sola a «Aplicado» cuando el calendario de la liga publica la hora acordada. La página del partido la
+  pide al abrirse para avisar en cualquier pestaña («X quiere cambiar el horario» con «Contestar») y marcar la pestaña;
+  «Partidos y actas» lleva el distintivo en cada partido y el panel del club y del técnico, la tarjeta
+  `ReschedulesDashboardCard` (`/api/reschedules/mine`). En la administración, la pestaña «Federación»
+  (`FederationContactsPanel`) pone el correo de la federación de cada ámbito.
 
 **Acta sin cerrar por el árbitro**: mientras la federación tiene publicadas las alineaciones pero el árbitro aún no ha
 cerrado el acta (sin goles, cambios ni tarjetas), la app lo marca con un reloj de arena (`SheetOpenBadge`; los textos, en

@@ -516,7 +516,8 @@ export interface PendingRefereeRatingDto {
  * rechazado su solicitud. PassReceived (a la cuenta a la que un club o un técnico manda un pase sin que lo pidiera): le
  * espera en «Mis pases», en «Por canjear»; se resuelve al canjearlo o si se lo retiran. VideoStorageLow (al club): sus
  * vídeos han pasado del 80 % o del 95 % de su espacio de vídeo, o un vídeo no ha cabido; se resuelve al bajar de ese nivel o
- * al cambiar el espacio.
+ * al cambiar el espacio. MatchReschedule (al club y al cuerpo técnico de los dos equipos): una propuesta de cambio de
+ * horario, un mensaje, el acuerdo, su envío a la federación o que el calendario lo recoja; cada aviso sustituye al anterior.
  */
 export type AlertKind =
   | 'LicenseExpiring'
@@ -531,7 +532,8 @@ export type AlertKind =
   | 'CallUpDue'
   | 'PassRequestAnswered'
   | 'PassReceived'
-  | 'VideoStorageLow';
+  | 'VideoStorageLow'
+  | 'MatchReschedule';
 
 export interface AlertDto {
   id: string;

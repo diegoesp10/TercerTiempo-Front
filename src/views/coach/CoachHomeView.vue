@@ -11,6 +11,7 @@ import { appointmentStatusLabels, appointmentStatusTone, formatDate, staffRoleLa
 import TeamName from '@/components/teams/TeamName.vue';
 import DashboardSearch from '@/components/search/DashboardSearch.vue';
 import RefereesDashboardCard from '@/components/referees/RefereesDashboardCard.vue';
+import ReschedulesDashboardCard from '@/components/reschedules/ReschedulesDashboardCard.vue';
 import OwnToolsPanel from '@/components/personal/OwnToolsPanel.vue';
 
 const auth = useAuthStore();
@@ -60,6 +61,7 @@ const pastAppointments = computed(() => appointments.value.filter((a) => a.statu
       </SquadAccessCard>
     </div>
 
+    <ReschedulesDashboardCard v-if="squads.length > 0" class="mt-6" />
     <RefereesDashboardCard v-if="squads.length > 0" class="mt-6" />
 
     <section v-if="appointments.length > 0" class="card mt-6">

@@ -1,4 +1,5 @@
 import { http } from '@/api/http';
+import type { FederationContactDto } from '@/types/reschedules';
 import type {
   AdminAuthResponse,
   AnalyticsReportDto,
@@ -140,4 +141,9 @@ export const adminApi = {
   removeForbiddenWord: (token: string, term: string) =>
     http<ForbiddenWordsDto>(`/api/admin/moderation/forbidden-words/${encodeURIComponent(term)}`, { method: 'DELETE', token }),
   checkText: (token: string, text: string) => http<CommentCheckDto>('/api/admin/moderation/check', { method: 'POST', token, body: { text } }),
+  /** Correo de la federación de cada ámbito, adonde la app manda los cambios de horario acordados de sus ligas. */
+  federationContacts: (token: string) => http<FederationContactDto[]>('/api/admin/federation-contacts', { token }),
+  /** Sin correo (vacío) se quita: los clubes de ese ámbito imprimen el acuerdo y lo presentan ellos. Devuelve la lista entera. */
+  setFederationContact: (token: string, territoryId: string, email: string | null, name: string | null) =>
+    http<FederationContactDto[]>(`/api/admin/federation-contacts/${territoryId}`, { method: 'PUT', token, body: { email, name } }),
 };

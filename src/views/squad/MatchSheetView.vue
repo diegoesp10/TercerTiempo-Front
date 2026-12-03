@@ -29,6 +29,7 @@ import { useBackFallback } from '@/composables/useBackFallback';
 import { useGroupByPosition } from '@/composables/usePositionGrouping';
 import { useSort, type SortValue } from '@/composables/useSort';
 import { useAuthStore } from '@/stores/auth';
+import type { MatchRescheduleViewDto } from '@/types/reschedules';
 import type { MatchSheetDto, MatchSheetEntryInput, MatchSheetOfficialLineDto, Position, SquadPlayerDto, SuggestionDto, SuspensionBriefDto } from '@/types/api';
 import { awaitingResultHint, formatKickoff, matchDisplayLabels, matchDisplayStatus, opponentLabel, outcomeFor, outcomeLabels, outcomeTone, passPrice, positionLabels, positionShortLabels, suggestionStatusLabels, suggestionStatusTone } from '@/utils/format';
 import { downloadPaperSheet } from '@/utils/paperSheet';
@@ -47,6 +48,7 @@ const panelLoaders = {
   pases: () => import('@/components/passes/MatchPassesPanel.vue'),
   arbitros: () => import('@/components/referees/MatchOfficialsPanel.vue'),
   previa: () => import('@/components/matches/MatchPreview.vue'),
+  horario: () => import('@/components/reschedules/RescheduleChannel.vue'),
 };
 const OfficialSheetPanel = defineAsyncComponent(panelLoaders.partido);
 const MatchCallUpPanel = defineAsyncComponent(panelLoaders.convocatoria);
@@ -55,6 +57,7 @@ const MatchVideos = defineAsyncComponent(panelLoaders.video);
 const MatchPassesPanel = defineAsyncComponent(panelLoaders.pases);
 const MatchOfficialsPanel = defineAsyncComponent(panelLoaders.arbitros);
 const MatchPreview = defineAsyncComponent(panelLoaders.previa);
+const RescheduleChannel = defineAsyncComponent(panelLoaders.horario);
 const RequestAccessModal = defineAsyncComponent(() => import('@/components/passes/RequestAccessModal.vue'));
 const PlayerNoteModal = defineAsyncComponent(() => import('@/components/sheet/PlayerNoteModal.vue'));
 const SuggestPerformanceModal = defineAsyncComponent(() => import('@/components/suggestions/SuggestPerformanceModal.vue'));
@@ -81,7 +84,7 @@ else if (initialTab === 'convocatoria') {
 }
 
 /** «partido» es el acta pública (federación); «interna», la que rellena el cuerpo técnico. */
-type Tab = 'partido' | 'convocatoria' | 'interna' | 'comparador' | 'video' | 'pases' | 'arbitros' | 'previa';
+type Tab = 'partido' | 'convocatoria' | 'interna' | 'comparador' | 'video' | 'pases' | 'arbitros' | 'previa' | 'horario';
 const tabs: { id: Tab; label: string }[] = [
   { id: 'partido', label: 'Acta del partido' },
   { id: 'convocatoria', label: 'Convocatoria' },
@@ -91,6 +94,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: 'pases', label: 'Pases' },
   { id: 'arbitros', label: 'Árbitros' },
   { id: 'previa', label: 'Previa' },
+  { id: 'horario', label: 'Cambio de horario' },
 ];
 // La previa es para el cuerpo técnico y el club del equipo (y el administrador, que solo mira); los jugadores no la ven.
 const canPrepare = computed(() =>
@@ -146,8 +150,24 @@ async function onRivalRequested() {
 const visibleTabs = computed(() =>
   tabs.filter((t) =>
     (t.id !== 'previa' || canPrepare.value) && (t.id !== 'arbitros' || canRateReferees.value) && (t.id !== 'pases' || canGivePasses.value)
-      && (t.id !== 'convocatoria' || seesCallUp.value) && (matchOver.value || !afterMatch.includes(t.id))),
+      && (t.id !== 'convocatoria' || seesCallUp.value) && (t.id !== 'horario' || seesReschedule.value)
+      && (matchOver.value || !afterMatch.includes(t.id))),
 );
+// El cambio de horario, antes del partido, para el club y el cuerpo técnico (el administrador solo mira); los jugadores no
+// lo ven. Se pide ya, sin esperar a la pestaña, para avisar en toda la página si le toca contestar a este equipo.
+const seesReschedule = computed(() => canPrepare.value && !matchOver.value);
+const rescheduleView = ref<MatchRescheduleViewDto | null>(null);
+watch(seesReschedule, (sees) => {
+  if (sees && !rescheduleView.value) api.reschedules.get(props.matchId, true).then((v) => { rescheduleView.value ??= v; }).catch(() => undefined);
+}, { immediate: true });
+const rescheduleAwaiting = computed(() => (rescheduleView.value?.active?.awaitingMe ? rescheduleView.value.active : null));
+function rescheduleTab(item: TabItem): TabItem {
+  const active = rescheduleView.value?.active;
+  if (!active) return item;
+  if (active.awaitingMe) return { ...item, icon: 'triangle-exclamation', title: 'Tienes una propuesta de cambio de horario por contestar' };
+  if (active.status === 'Agreed' && !active.federationSentAt && rescheduleView.value?.myTeamId) return { ...item, icon: 'paper-plane', title: 'Hay un acuerdo de horario pendiente de presentar en la federación' };
+  return { ...item, icon: 'clock-rotate-left', title: 'Hay un cambio de horario en marcha' };
+}
 // La convocatoria del próximo partido sin enviar: quien la prepara lo ve en toda la página, no solo en su pestaña. La
 // pestaña lo cuenta cuando se envía (sin volver a pedir la página).
 const callUpSent = ref(false);
@@ -157,6 +177,7 @@ const callUpDue = computed(() => !!data.value?.callUpDue && !callUpSent.value);
 const tabItems = computed<TabItem[]>(() =>
   visibleTabs.value.map((t) => {
     if (t.id === 'partido' && data.value?.match.officialSheetProvisional) return { key: t.id, label: t.label, icon: 'hourglass-half', title: sheetOpenHint };
+    if (t.id === 'horario') return rescheduleTab({ key: t.id, label: t.label });
     if (t.id !== 'convocatoria' || !data.value) return { key: t.id, label: t.label };
     if (callUpClosed(data.value.match)) return { key: t.id, label: t.label, icon: 'lock', title: 'El partido ya ha empezado: la convocatoria se ve, pero ya no se cambia ni se firma' };
     if (callUpDue.value) return { key: t.id, label: t.label, icon: 'triangle-exclamation', title: 'Es el próximo partido y la convocatoria todavía no está enviada' };
@@ -679,6 +700,17 @@ const suggestMounted = useLazyMount(suggesting);
       </div>
     </Alert>
 
+    <!-- El otro equipo propone otra fecha y hora: el aviso, en cualquier pestaña menos la suya -->
+    <Alert v-if="rescheduleAwaiting?.currentProposal?.kickoffAt && tab !== 'horario'" kind="warning" class="mt-4">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p class="flex min-w-0 items-start gap-2">
+          <Icon icon="clock-rotate-left" class="mt-1 h-3.5 w-3.5 shrink-0" />
+          <span><strong>{{ rescheduleAwaiting.requestedByTeamId === rescheduleView?.myTeamId ? rescheduleAwaiting.respondingTeamName : rescheduleAwaiting.requestedByTeamName }} quiere cambiar el horario:</strong> propone jugarlo el {{ formatKickoff(rescheduleAwaiting.currentProposal.kickoffAt) }}.</span>
+        </p>
+        <button type="button" class="btn-primary btn-sm py-1.5" @click="selectTab('horario')"><Icon icon="comment-dots" class="mr-1.5 h-3 w-3" />Contestar</button>
+      </div>
+    </Alert>
+
     <ResponsiveTabs
       :items="tabItems"
       :model-value="tab"
@@ -725,6 +757,11 @@ const suggestMounted = useLazyMount(suggesting);
 
     <div v-else-if="tab === 'previa'" class="mt-6">
       <MatchPreview :match-id="matchId" :my-team-id="teamId" :squad-id="squadId" />
+    </div>
+
+    <!-- Montado solo con la pestaña abierta: su refresco en directo para al cambiar de pestaña -->
+    <div v-else-if="tab === 'horario'" class="mt-6">
+      <RescheduleChannel :match-id="matchId" @changed="(v) => (rescheduleView = v)" />
     </div>
 
     <section v-else class="mt-6">

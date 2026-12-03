@@ -86,6 +86,19 @@ const nextCallUpLabel = computed(() => {
 });
 const laterBadges = computed(() => new Map(laterMatches.value.map((m) => [m.match.id, dueBadge(m.match.id) ?? callUpBadge(m.match.id)])));
 
+// Cambios de horario de este equipo (solo el club y el cuerpo técnico): el abierto de cada partido, en ámbar si le toca
+// contestar, y el partido lleva directamente a su pestaña.
+const reschedules = useAsync(() => (canReview.value ? api.reschedules.mine(true) : Promise.resolve(null)), { redirectOnError: false });
+function rescheduleBadge(matchId: string): CallUpBadge | null {
+  const r = reschedules.data.value?.items.find((i) => i.match.id === matchId && i.myTeamId === teamId.value && (i.status === 'Negotiating' || i.status === 'Agreed'));
+  if (!r) return null;
+  if (r.awaitingMe) return { tone: 'amber', label: 'Cambio de horario · te toca contestar', icon: 'clock-rotate-left' };
+  if (r.status === 'Agreed') return { tone: 'green', label: r.federationSentAt ? 'Horario acordado' : 'Horario acordado · sin presentar', icon: 'handshake' };
+  return { tone: 'blue', label: 'Cambio de horario en marcha', icon: 'clock-rotate-left' };
+}
+const nextReschedule = computed(() => (nextMatch.value ? rescheduleBadge(nextMatch.value.id) : null));
+const laterTab = (matchId: string) => (rescheduleBadge(matchId)?.tone === 'amber' ? 'horario' : 'previa');
+
 // El jugador va a su convocatoria (allí la firma) en cuanto se la envían.
 const myNextCallUp = computed(() => {
   const callUp = nextMatch.value ? callUpOf(nextMatch.value.id) : null;
@@ -122,8 +135,11 @@ function downloadPaper(withNextMatch: boolean) {
   <template v-else-if="data">
     <!-- Al club y al cuerpo técnico, la previa y la convocatoria van en botones; a los demás el rival lleva al partido. -->
     <NextMatchCard v-if="nextMatch" class="mb-6" :match="nextMatch" :team-id="teamId" :to="canReview ? null : undefined">
-      <template v-if="nextBadge" #badges>
-        <Badge :tone="nextBadge.tone"><Icon v-if="nextBadge.icon" :icon="nextBadge.icon" class="mr-1 h-2.5 w-2.5" />{{ nextBadge.label }}</Badge>
+      <template v-if="nextBadge || nextReschedule" #badges>
+        <Badge v-if="nextBadge" :tone="nextBadge.tone"><Icon v-if="nextBadge.icon" :icon="nextBadge.icon" class="mr-1 h-2.5 w-2.5" />{{ nextBadge.label }}</Badge>
+        <RouterLink v-if="nextReschedule" :to="{ name: 'sheet', params: { squadId, matchId: nextMatch.id }, query: { tab: 'horario' } }" class="rounded-full">
+          <Badge :tone="nextReschedule.tone"><Icon v-if="nextReschedule.icon" :icon="nextReschedule.icon" class="mr-1 h-2.5 w-2.5" />{{ nextReschedule.label }}</Badge>
+        </RouterLink>
       </template>
       <template v-if="canReview" #actions>
         <RouterLink :to="{ name: 'sheet', params: { squadId, matchId: nextMatch.id }, query: { tab: 'previa' } }" class="btn-secondary">
@@ -193,11 +209,14 @@ function downloadPaper(withNextMatch: boolean) {
           :key="item.match.id"
           :match="item.match"
           :team-id="teamId"
-          :to="canReview ? { name: 'sheet', params: { squadId, matchId: item.match.id }, query: { tab: 'previa' } } : undefined"
+          :to="canReview ? { name: 'sheet', params: { squadId, matchId: item.match.id }, query: { tab: laterTab(item.match.id) } } : undefined"
         >
           <template v-if="canReview || laterBadges.get(item.match.id)" #badge>
             <Badge v-if="laterBadges.get(item.match.id)" :tone="laterBadges.get(item.match.id)!.tone">
               <Icon v-if="laterBadges.get(item.match.id)!.icon" :icon="laterBadges.get(item.match.id)!.icon!" class="mr-1 h-2.5 w-2.5" />{{ laterBadges.get(item.match.id)!.label }}
+            </Badge>
+            <Badge v-if="rescheduleBadge(item.match.id)" :tone="rescheduleBadge(item.match.id)!.tone">
+              <Icon :icon="rescheduleBadge(item.match.id)!.icon!" class="mr-1 h-2.5 w-2.5" />{{ rescheduleBadge(item.match.id)!.label }}
             </Badge>
             <span v-if="canReview" class="inline-flex items-center gap-1 text-xs font-medium text-brand-500"><Icon icon="chart-line" class="h-3 w-3" />Previa</span>
           </template>

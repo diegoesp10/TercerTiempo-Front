@@ -84,6 +84,17 @@ import { dataSources, legalEntity } from '@/legal/entity';
           esa publicación puede tardar en leerse o no leerse, y prevalecen siempre las resoluciones del comité de competición, que el
           club debe comprobar antes de alinear a un jugador: Tercer Tiempo no responde de una alineación indebida.
         </li>
+        <li>
+          <strong>Cambios de horario</strong>: antes de un partido (o con él aplazado), la cuenta del club o un técnico con licencia
+          de cualquiera de los dos equipos puede proponer otra fecha y hora; el otro equipo la acepta, propone otra o la rechaza, y
+          entre medias se escriben. Los mensajes deben limitarse al partido y se moderan como los comentarios. Cuando uno acepta
+          la propuesta del otro, los dos clubes quedan de acuerdo y Tercer Tiempo manda el acuerdo, en su nombre, al correo de la
+          federación que tenga configurado su ámbito (con copia y respuesta a los dos clubes, sin los mensajes); si no lo tiene,
+          los clubes lo descargan y lo presentan ellos. Es un trámite que facilita la plataforma: el cambio solo vale cuando lo
+          aprueba la federación, que lo publica en el calendario de la competición, y la fecha del partido en Tercer Tiempo es
+          siempre la de ese calendario. Tercer Tiempo no responde de que la federación lo admita, lo tramite a tiempo o reciba el
+          correo; cada club debe confirmarlo con ella.
+        </li>
       </ul>
     </section>
 

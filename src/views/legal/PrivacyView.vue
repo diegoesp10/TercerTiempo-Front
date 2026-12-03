@@ -75,6 +75,12 @@ import { dataSources, legalEntity } from '@/legal/entity';
             <td data-label="Base jurídica">Ejecución del contrato con el club e interés legítimo en cumplir las normas de la competición (art. 6.1.b y f).</td>
           </tr>
           <tr>
+            <td data-label="Datos"><strong>Cambios de horario</strong>: por partido, cada propuesta de fecha y hora, los mensajes entre los dos clubes, las decisiones (aceptar, rechazar, retirar o anular) y quién hizo cada cosa (el club o el técnico, con su nombre y su función); con acuerdo, cuándo y a qué dirección de la federación se mandó o que un club lo presentó él.</td>
+            <td data-label="Origen">La cuenta del club y los técnicos con licencia de los dos equipos del partido; que el calendario de la liga lo recoja, de la fuente pública indicada abajo.</td>
+            <td data-label="Finalidad">Que los dos equipos acuerden otra fecha y hora para un partido y que, con acuerdo, se pida a la federación que lo cambie en el calendario. A la federación se le manda el partido, las dos fechas, quién lo propuso y quién lo aceptó (nombre y función o club, con la fecha) y los correos de las cuentas de los dos clubes para que pueda responderles; los mensajes entre los clubes nunca se le mandan.</td>
+            <td data-label="Base jurídica">Ejecución del contrato con los clubes y su cuerpo técnico (art. 6.1.b) e interés legítimo de los dos clubes en tramitar el cambio ante la federación que organiza la competición (art. 6.1.f).</td>
+          </tr>
+          <tr>
             <td data-label="Datos"><strong>Datos deportivos de fuentes públicas</strong>: calendarios, resultados, clasificaciones, plantillas publicadas (nombre y posición), actas oficiales (alineaciones con el dorsal de cada partido, minutos, goles, tarjetas, árbitros y cuerpo técnico, también con las tarjetas que le enseña el árbitro), el árbitro designado para cada uno de los próximos partidos (de la página de la jornada de la federación) y sanciones del comité de competición a jugadores y al cuerpo técnico (nombre, equipo, motivo y partidos de suspensión o días de inhabilitación).</td>
             <td data-label="Origen">
               <span v-for="(source, index) in dataSources" :key="source.name">
@@ -227,6 +233,13 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li><strong>Envío de correos</strong>: {{ legalEntity.mailer }}, que recibe tu correo electrónico y cada mensaje que te mandamos sobre tu cuenta solo para entregarlo.</li>
       </ul>
       <p>
+        Cuando los dos clubes de un partido acuerdan un cambio de horario, la plataforma manda el acuerdo, en su nombre, a la
+        federación que organiza la competición (al correo que tenga configurado su ámbito), que lo trata como responsable
+        propio para gestionar el calendario. Lleva el partido, la fecha que tenía y la acordada, quién lo propuso y quién lo
+        aceptó y los correos de las cuentas de los dos clubes, a los que van sus respuestas y una copia del envío. Los mensajes
+        que se han escrito los clubes no se mandan.
+      </p>
+      <p>
         El análisis de los vídeos se hace en nuestros propios equipos o en los del proveedor de alojamiento, sin enviar las
         imágenes a otros terceros. Podemos comunicar datos a autoridades públicas cuando una norma lo exija. Salvo lo que se
         explica a continuación sobre las notificaciones, no realizamos transferencias internacionales fuera del Espacio
@@ -270,6 +283,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li>Notas a los árbitros: mientras la temporada esté disponible en la plataforma.</li>
         <li>Seguimientos con sus notas, biblioteca de ejercicios y sesiones planificadas propias: mientras exista la cuenta, también con la licencia individual caducada (para cuando la renueve o entre en un club); quien los crea los cambia o los borra cuando quiera, y se borran con la cuenta. Si su club retira de la plantilla publicada a un jugador seguido, deja de mostrarse y solo queda la nota de quien le sigue, hasta que la borre o deje de seguirle.</li>
         <li>Taquilla de los partidos: mientras exista la cuenta del club (también con la licencia caducada, para cuando la renueve), que la corrige o la borra cuando quiera; un partido añadido por el club, igual, y al borrarlo se borra con su taquilla. Las entradas apuntadas en directo, cada una con su hora y su móvil, se quedan hasta que el club corrige las cifras a mano (entonces se suman a ellas y se borran) o borra la taquilla. El enlace de la puerta deja de valer al acabar el día siguiente al del partido, o antes si el club lo quita. Lo que el navegador guarda mientras no hay cobertura se borra en cuanto llega al servidor.</li>
+        <li>Cambios de horario: con su conversación, mientras exista el partido en la plataforma; los avisos que generan, como el resto de avisos de la campanita. La copia que recibe la federación la conserva ella según su propia política.</li>
         <li>Datos de compras, y los movimientos del saldo de cada club con sus cobros: los exigidos por la normativa fiscal y contable (en general, 4 a 6 años).</li>
         <li>Datos deportivos de fuentes públicas: mientras se mantengan publicados y la temporada esté disponible en la plataforma.</li>
         <li>Notificaciones: la suscripción de cada dispositivo, hasta que las desactives, lo quites en tus ajustes o salgas de tu cuenta en ese navegador (también se borra cuando su servicio dice que ya no existe o tras cinco envíos fallidos seguidos); los tipos silenciados, mientras exista la cuenta. Las notificaciones en sí no se guardan: son los avisos de la campanita.</li>
