@@ -78,7 +78,7 @@ const explore = [
       <div class="lg:col-span-7">
         <p class="eyebrow">Club, plantilla y partidos</p>
         <h1 class="mt-3 break-words text-4xl font-extrabold leading-[0.95] text-slate-900 sm:text-6xl lg:text-7xl">
-          Todo tu club,<br />del vestuario a la taquilla.
+          Todo tu club,<br />del vestuario <span class="whitespace-nowrap">a la taquilla.</span>
         </h1>
         <p class="mt-6 max-w-xl text-lg text-slate-600">
           Técnicos y plantillas, entrenamientos y convocatorias, el acta de cada partido con su vídeo y la nota de cada
