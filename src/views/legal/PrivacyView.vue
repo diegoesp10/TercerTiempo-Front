@@ -18,8 +18,9 @@ import { dataSources, legalEntity } from '@/legal/entity';
     <section>
       <h2>2. Qué es Tercer Tiempo y a quién se refieren los datos</h2>
       <p>
-        Tercer Tiempo es una plataforma para equipos de categoría absoluta (amateur, regional y nacional) en la que los
-        <strong>clubes</strong> dan de alta a sus equipos y a su cuerpo técnico, el <strong>cuerpo técnico</strong> lleva la
+        Tercer Tiempo es una plataforma de gestión de clubes de fútbol de categoría absoluta (amateur, regional y nacional) en
+        la que los <strong>clubes</strong> dan de alta a sus equipos y a su cuerpo técnico y llevan su taquilla, sus pases de
+        partido y la nota a los árbitros de sus partidos, el <strong>cuerpo técnico</strong> lleva la
         plantilla (actas internas de cada partido, vídeos, lesiones, entrenamientos, asistencia y convocatorias), la plataforma
         compara el acta interna con la oficial de la federación y calcula estadísticas, y cada <strong>jugador</strong> consulta
         sus números, sus entrenamientos y sus convocatorias. Los jugadores y el cuerpo técnico también pueden darse de alta

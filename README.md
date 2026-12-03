@@ -1,17 +1,28 @@
 # Tercer Tiempo · Frontend
 
-SPA de **Tercer Tiempo**, plataforma de seguimiento del rendimiento de cada jugador, partido a partido, para equipos de
-categoría absoluta (amateur, regional y nacional). El **club** nombra a los técnicos de sus equipos cada temporada y les
-entrega un código de acceso; lleva su licencia, los pases y la taquilla, y consulta las plantillas (cada una o todas juntas en la
-agenda del club), que lleva su cuerpo técnico. El **cuerpo técnico** gestiona la plantilla de su equipo (fichas, lesiones, agenda de entrenamientos y
-convocatorias), genera un código personal para cada jugador y, tras cada partido, rellena el acta interna (minutos,
-goles, asistencias, tiros, pases, paradas, tarjetas…; la nota se calcula sola), la compara con el **acta oficial de la
-federación** (asturfutbol.es) y puede subir el **vídeo del partido** y pedir su análisis automático, que propone datos
-para el acta. Cada **jugador** se vincula a su ficha, ve en su panel cuánto aporta a nivel individual, a su equipo y
-frente al resto de la liga, tiene la agenda de su equipo y firma sus convocatorias. Jugadores y técnicos también pueden darse de alta **sin club**,
-con una licencia individual; con club o sin él, tienen sus herramientas propias: el seguimiento de equipos y jugadores
-y, el técnico, su agenda y su biblioteca de ejercicios. Lo interno de cada plantilla es privado: alguien de
-fuera solo ve el acta interna o el vídeo de un partido con un **pase** que le da el club.
+SPA de **Tercer Tiempo**, la plataforma con la que un club de fútbol de categoría absoluta (amateur, regional y
+nacional) se gestiona entero, del vestuario a la taquilla: sus técnicos y sus plantillas, los entrenamientos y las
+convocatorias, el acta de cada partido con su vídeo y la nota de cada jugador, la taquilla, los pases entre clubes y la
+nota a los árbitros. Sin cuenta, cualquiera consulta las ligas (calendario, clasificación y actas oficiales), el
+previsor de resultados y las notas de los árbitros.
+
+- **Club**: vincula sus equipos y nombra a sus técnicos cada temporada con un código de acceso; lleva su licencia y su
+  espacio de vídeo, la **taquilla** de sus partidos en casa (también en directo desde la puerta), los **pases** (los da,
+  los vende y cobra su saldo) y la nota al equipo arbitral de sus partidos; consulta todo lo de sus plantillas, sin
+  escribirlo, cada una o todas juntas en la agenda del club.
+- **Cuerpo técnico**: gestiona la plantilla de su equipo (fichas, lesiones, entrenamientos con sus ejercicios y su
+  asistencia, convocatorias), genera un código personal para cada jugador y, tras cada partido, rellena el acta interna
+  (minutos, goles, asistencias, tiros, pases, paradas, tarjetas…; la nota se calcula sola), la compara con el **acta
+  oficial de la federación** (asturfutbol.es) y puede subir el **vídeo del partido** y pedir su análisis automático, que
+  propone datos para el acta.
+- **Jugador**: se vincula a su ficha, ve en su panel cuánto aporta a nivel individual, a su equipo y frente al resto de
+  la liga, tiene la agenda de su equipo y firma sus convocatorias.
+- **Sin club**: jugadores y técnicos también pueden darse de alta con una licencia individual. Con club o sin él, tienen
+  sus herramientas propias: el seguimiento de equipos y jugadores y, el técnico, su agenda y su biblioteca de ejercicios.
+
+Lo interno de cada plantilla es privado: alguien de fuera solo ve el acta interna o el vídeo de un partido con un
+**pase**, que el club o su cuerpo técnico le manda directamente a su cuenta (sea otro club, un técnico o un jugador) o le
+da cuando lo pide desde la app, si la plantilla lo permite.
 
 La API vive en su propio repositorio: [TercerTiempo-Back](https://github.com/diegoesp10/TercerTiempo-Back).
 

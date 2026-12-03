@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Tercer Tiempo",
   "short_name": "Tercer Tiempo",
-  "description": "El acta de cada partido convertida en el rendimiento de cada jugador, jornada a jornada.",
+  "description": "La gestión de tu club de fútbol, del vestuario a la taquilla: técnicos, plantillas, entrenamientos, convocatorias, actas, vídeos, entradas y el rendimiento de cada jugador.",
   "lang": "es",
   "dir": "ltr",
   "start_url": "/",

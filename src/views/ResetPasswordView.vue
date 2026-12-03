@@ -97,7 +97,7 @@ function finish() {
 </script>
 
 <template>
-  <AuthPanel title="El rendimiento de tu equipo, partido a partido" subtitle="Para clubes, cuerpos técnicos y jugadores.">
+  <AuthPanel title="Todo tu club, del vestuario a la taquilla" subtitle="Para clubes, cuerpos técnicos y jugadores.">
     <h1 class="text-3xl font-bold text-slate-900">Contraseña nueva</h1>
 
     <p v-if="state === 'checking'" class="mt-6 flex items-center gap-2 text-sm text-slate-500" role="status">

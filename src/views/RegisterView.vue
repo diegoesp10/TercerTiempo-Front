@@ -182,7 +182,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthPanel narrow title="Tu equipo, con datos de verdad" subtitle="Para clubes, cuerpos técnicos y jugadores.">
+  <AuthPanel narrow title="Todo tu club, en un solo sitio" subtitle="Para clubes, cuerpos técnicos y jugadores.">
     <div>
       <!-- En el móvil «Qué incluye» va debajo: al lado partiría el título. -->
       <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">

@@ -41,7 +41,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthPanel title="El rendimiento de tu equipo, partido a partido" subtitle="Para clubes, cuerpos técnicos y jugadores.">
+  <AuthPanel title="Todo tu club, del vestuario a la taquilla" subtitle="Para clubes, cuerpos técnicos y jugadores.">
     <h1 class="text-3xl font-bold text-slate-900">Entrar</h1>
     <p class="mt-1 text-sm text-slate-500">Con la cuenta de tu club, de tu cuerpo técnico o de jugador.</p>
 

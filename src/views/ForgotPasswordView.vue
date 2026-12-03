@@ -41,7 +41,7 @@ function writeAgain() {
 </script>
 
 <template>
-  <AuthPanel title="El rendimiento de tu equipo, partido a partido" subtitle="Para clubes, cuerpos técnicos y jugadores.">
+  <AuthPanel title="Todo tu club, del vestuario a la taquilla" subtitle="Para clubes, cuerpos técnicos y jugadores.">
     <h1 class="text-3xl font-bold text-slate-900">Recuperar la contraseña</h1>
 
     <template v-if="sentTo">
