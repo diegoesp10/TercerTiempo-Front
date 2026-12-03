@@ -25,7 +25,7 @@ Lo interno de cada plantilla es privado: alguien de fuera solo ve el acta intern
 **pase**, que el club o su cuerpo técnico le manda directamente a su cuenta (sea otro club, un técnico o un jugador) o le
 da cuando lo pide desde la app, si la plantilla lo permite.
 
-La API vive en su propio repositorio: [TercerTiempo-Back](https://github.com/diegoesp10/TercerTiempo-Back).
+La API vive en su propio repositorio: [Atilen-Back](https://github.com/diegoesp10/Atilen-Back).
 
 ## Stack
 
@@ -475,7 +475,7 @@ administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 ## Docker
 
 La web se sirve con Nginx en un contenedor (`atilen-web`) que reenvía `/api` a la API y `/media` al servicio de
-vídeo ([TercerTiempo-Back](https://github.com/diegoesp10/TercerTiempo-Back), contenedores `api` y `videos`) por la red
+vídeo ([Atilen-Back](https://github.com/diegoesp10/Atilen-Back), contenedores `api` y `videos`) por la red
 `atilen-net`: web, API y servicio de vídeo comparten origen, así que la imagen se construye con `VITE_API_URL` y
 `VITE_MEDIA_URL` vacíos (con Node 24 y `pnpm install --frozen-lockfile`; los `.env` no entran en la imagen). Con Docker
 Desktop en modo Linux:

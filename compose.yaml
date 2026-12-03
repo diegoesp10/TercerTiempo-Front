@@ -1,6 +1,6 @@
 name: atilen-front
 
-# Build de Vue servido por Nginx. /api se reenvía al contenedor de la API (repositorio TercerTiempo-Back), que está en
+# Build de Vue servido por Nginx. /api se reenvía al contenedor de la API (repositorio Atilen-Back), que está en
 # la red compartida atilen-net como "api". El entorno (desarrollo o publicación) lo pone la API: esta imagen es
 # la misma en los dos. Start-Docker.ps1 arranca antes la API si hace falta.
 services:
