@@ -140,7 +140,7 @@ async function download() {
         <p class="min-w-0 flex-1 text-sm text-slate-700">{{ summary }}</p>
         <InfoTip label="Qué lleva el archivo">
           Un archivo para Excel o cualquier hoja de cálculo: una línea por cada tipo de entrada de cada partido (fecha,
-          jornada, rival, resultado, asistentes, sin entrada, precio, vendidas e importe, con las notas) y una última con
+          jornada o tipo de partido, rival, resultado, asistentes, sin entrada, precio, vendidas e importe, con las notas) y una última con
           los totales. Solo salen los partidos en casa con la taquilla apuntada<template v-if="teamName"> del equipo que
           tienes elegido</template>.
         </InfoTip>
@@ -173,7 +173,8 @@ async function download() {
         </div>
         <ul class="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line">
           <li v-for="m in list" :key="m.matchId">
-            <label class="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-surface-2">
+            <!-- Estrecha, las cifras van debajo del partido; con sitio, a la derecha. -->
+            <label class="@container flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-surface-2">
               <input
                 type="checkbox"
                 class="mt-0.5 h-4 w-4 shrink-0 accent-brand-500"
@@ -181,15 +182,16 @@ async function download() {
                 :disabled="busy"
                 @change="toggle(m.matchId, ($event.target as HTMLInputElement).checked)"
               />
-              <span class="min-w-0 flex-1">
-                <span class="block break-words text-sm font-medium text-slate-900">
-                  {{ fixture(m) }}<span v-if="result(m)" class="ml-1.5 font-figures tabular-nums text-slate-600">{{ result(m) }}</span>
+              <span class="min-w-0 flex-1 @xs:flex @xs:items-start @xs:gap-3">
+                <span class="block min-w-0 @xs:flex-1">
+                  <span class="block break-words text-sm font-medium text-slate-900">
+                    {{ fixture(m) }}<span v-if="result(m)" class="ml-1.5 whitespace-nowrap font-figures tabular-nums text-slate-600">{{ result(m) }}</span>
+                  </span>
+                  <span class="block text-xs text-slate-500">{{ details(m) }}</span>
                 </span>
-                <span class="block text-xs text-slate-500">{{ details(m) }}</span>
-              </span>
-              <span class="shrink-0 text-right text-xs tabular-nums text-slate-600">
-                <span class="block">{{ people(m) }}</span>
-                <span class="block">{{ money(m.revenueCents) }}</span>
+                <span class="mt-0.5 block text-xs tabular-nums text-slate-600 @xs:mt-0 @xs:shrink-0 @xs:text-right">
+                  <span class="whitespace-nowrap @xs:block">{{ people(m) }}</span><span class="@xs:hidden"> · </span><span class="whitespace-nowrap @xs:block">{{ money(m.revenueCents) }}</span>
+                </span>
               </span>
             </label>
           </li>
