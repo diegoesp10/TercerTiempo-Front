@@ -630,14 +630,6 @@ Convenciones:
 - Cada función nueva tiene su línea en «Qué incluye» (`components/auth/AppFeaturesInfo.vue`) y su sitio en las
   condiciones, la privacidad o la política de cookies, subiendo `legalVersion` (`src/legal/entity.ts`).
 
-## Cambio de nombre a Atilen
-
-Desde el 03-12-2026 la app se llama **Atilen**: el título, el manifiesto, la página sin conexión, los textos legales,
-la cabecera y el resto de pantallas, el contenedor `atilen-web` y la red `atilen-net` (la del backend; en un equipo que ya
-tenía Tercer Tiempo, lo viejo lo pasa `scripts\Rename-ToAtilen.ps1` del backend). Las claves que la web guarda en el
-navegador siguen empezando por `tt.`: cambiarlas cerraría la sesión de todo el mundo y volvería a pedir el permiso de
-cookies.
-
 ## Siguientes pasos sugeridos
 
 - Pasarela de pago real: la página de pago ya admite la vuelta de Stripe Checkout, pero la API usa la simulada en todos
