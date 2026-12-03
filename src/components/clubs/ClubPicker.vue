@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import type { ClubCatalogDto } from '@/types/api';
 import TeamName from '@/components/teams/TeamName.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { trackSearch } from '@/utils/analytics';
 
 /**
@@ -150,7 +151,10 @@ function onBlur() {
         @mousemove="highlighted = index"
       >
         <div class="flex items-center justify-between gap-3">
-          <TeamName :name="club.name" :crest-url="club.crestUrl" :team-id="club.teams[0]?.id" class="font-medium" size="sm" />
+          <span class="flex min-w-0 items-center gap-1.5">
+            <TeamName :name="club.name" :crest-url="club.crestUrl" :team-id="club.teams[0]?.id" class="font-medium" size="sm" />
+            <VerifiedBadge v-if="club.verifiedAt" :since="club.verifiedAt" :name="club.name" in-link />
+          </span>
           <span v-if="club.registered" class="shrink-0 text-xs">Ya tiene cuenta</span>
         </div>
         <p class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">

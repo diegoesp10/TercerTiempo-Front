@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import SearchResultItem from '@/components/search/SearchResultItem.vue';
-import { closeLayer, openLayer } from '@/composables/useModalStack';
+import { closeLayer, layerZIndex, openLayer } from '@/composables/useModalStack';
 import { useSearchStore } from '@/stores/search';
 import type { SearchItemDto, SearchResultsDto, SearchType } from '@/types/api';
 
@@ -91,20 +91,23 @@ watch(
 watch(() => route.fullPath, () => store.hide());
 
 // El buscador también es una capa: mientras está abierto, Escape no cierra el modal de debajo y la página no hace scroll.
-let layer: number | null = null;
+// Su altura sale de la pila, como la de los modales, para que lo que se abre encima (la tarjeta de club verificado, la
+// ayuda «i») quede por encima de él.
+const layer = ref<number | null>(null);
+const zIndex = computed(() => layerZIndex(layer.value));
 watch(
   () => store.open,
   (open) => {
-    if (open && layer === null) layer = openLayer();
+    if (open && layer.value === null) layer.value = openLayer();
     else if (!open) {
-      closeLayer(layer);
-      layer = null;
+      closeLayer(layer.value);
+      layer.value = null;
     }
   },
 );
 onBeforeUnmount(() => {
-  closeLayer(layer);
-  layer = null;
+  closeLayer(layer.value);
+  layer.value = null;
 });
 
 function go(item: SearchItemDto) {
@@ -153,7 +156,8 @@ const indexOf = (item: SearchItemDto) => flat.value.indexOf(item);
     <Transition name="modal">
       <div
         v-if="store.open"
-        class="fixed inset-0 z-[60] flex items-start justify-center bg-scrim/70 backdrop-blur-sm sm:px-4 sm:pt-[8vh]"
+        class="fixed inset-0 flex items-start justify-center bg-scrim/70 backdrop-blur-sm sm:px-4 sm:pt-[8vh]"
+        :style="{ zIndex }"
         @click.self="store.hide()"
       >
         <div

@@ -18,6 +18,7 @@ import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
 import RosterStatsSummary from '@/components/teams/RosterStatsSummary.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import TeamStaffCard from '@/components/teams/TeamStaffCard.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useBackFallback } from '@/composables/useBackFallback';
 import { useSort, type SortValue } from '@/composables/useSort';
@@ -153,6 +154,9 @@ async function linkToClub() {
 
   <template v-else-if="data">
     <PageHeader :title="data.name" :subtitle="`${levelLabel(data.season.level, data.season.region)} · ${data.season.competitionName} · ${data.season.label}`">
+      <template v-if="data.clubVerifiedAt" #title-badge>
+        <VerifiedBadge :since="data.clubVerifiedAt" :name="profile?.officialName" size="xl" />
+      </template>
       <template #actions>
         <TeamCrest :src="data.crestUrl" :name="data.name" :short-name="data.shortName" size="lg" />
         <RouterLink v-if="data.squad?.canView" :to="{ name: 'squad', params: { squadId: data.squad.squadId } }" class="btn-primary">

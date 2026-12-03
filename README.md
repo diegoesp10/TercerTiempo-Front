@@ -84,7 +84,11 @@ rejilla); `SearchCombobox`, el buscador que no toca la lista de debajo. Las tabl
 `SortHeader` (si `FitBox` las pasa a fichas, con el «Ordenar por» de `SortPicker`) y las listas de jugadores se pueden agrupar por posición (`GroupByPositionToggle`). Iconos de **Font
 Awesome** (`src/icons.ts`). Los escudos (`TeamCrest`) van en un círculo claro en listas y fichas; dentro de los eventos
 de los calendarios, con `bare`, enteros y sin círculo, sobre el color del evento (la API ya los sirve sin el fondo
-blanco pintado).
+blanco pintado). Los clubes verificados llevan junto a su nombre `VerifiedBadge` (`components/clubs`): un sello azul
+propio con su tic que, al pasar el ratón o al pulsarlo, abre una tarjeta con «Club verificado» y desde cuándo lo está
+(`verifiedAt` / `clubVerifiedAt` de la API). Sale en el buscador (clubes y equipos), en Equipos, en el título de la
+ficha de cada equipo y del panel del club (hueco `title-badge` de `PageHeader`, pegado a la última palabra) y en el
+desplegable del alta; dentro de un enlace (`in-link`) no es un botón y pulsarlo abre la tarjeta sin seguir el enlace.
 
 Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
 la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en escritorio, se mueve con el viento con
@@ -420,7 +424,8 @@ aviso (`PassReceived`) que lleva a «Por canjear».
 **Administración**: `/jobs` (también `/cargatrabajo`), sin enlace en el menú. Entra con el usuario del administrador
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
 vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
-pases, Vídeos, Invitaciones de clubes, Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Junto
+pases, Vídeos, Clubes e invitaciones (las invitaciones de la beta y «Clubes verificados», `ClubVerificationsPanel`,
+para verificar un club o quitarle la verificación), Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Junto
 a «Actualizar» y «Salir», «Ajustes» lleva a `/ajustes`, donde el administrador elige el tema.
 «Vídeos» (`VideosAdminPanel`, 02-12-2026) habla con el servicio de vídeo (`/media/admin/videos`): dónde se guardan
 (siempre Cloudflare R2: el bucket y la carpeta del entorno), totales (vídeos, lo que ocupan y las subidas a medias), la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
@@ -573,7 +578,7 @@ src/
 │   │                 entre tu biblioteca y la plantilla)
 │   ├── admin/        paneles de /jobs y AdminMfaStep (segundo factor)
 │   ├── search/       SearchPalette, SearchTrigger, DashboardSearch
-│   └── alerts/ (AlertBell), charts/, clubs/ (ClubPicker, ClubCrestEditor), home/ (escaparates de la portada),
+│   └── alerts/ (AlertBell), charts/, clubs/ (ClubPicker, ClubCrestEditor, VerifiedBadge), home/ (escaparates de la portada),
 │       legal/, privacy/ (CookieBanner), settings/ (PushSettingsCard: las notificaciones) y suggestions/
 │       (sugerencias de los jugadores al acta)
 └── views/        HomeView (portada o panel de cada cuenta), LoginView, RegisterView, ForgotPasswordView

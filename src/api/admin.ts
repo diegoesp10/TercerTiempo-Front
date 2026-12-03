@@ -16,6 +16,7 @@ import type {
   SaveInjuryTypeRequest,
   AdminBodySiteDto,
   SaveBodySiteRequest,
+  AdminClubDto,
   ClubInvitationDto,
   FootballSyncSettingsDto,
   InvitationClubDto,
@@ -131,6 +132,9 @@ export const adminApi = {
   createInvitation: (token: string, note: string | null, expiresInDays: number | null, teamId: string) =>
     http<ClubInvitationDto>('/api/admin/club-invitations', { method: 'POST', token, body: { note, expiresInDays, teamId } }),
   revokeInvitation: (token: string, id: string) => http<ClubInvitationDto>(`/api/admin/club-invitations/${id}/revoke`, { method: 'POST', token }),
+  clubs: (token: string) => http<AdminClubDto[]>('/api/admin/clubs', { token, silent: true }),
+  setClubVerification: (token: string, id: string, verified: boolean) =>
+    http<AdminClubDto>(`/api/admin/clubs/${id}/verification`, { method: 'PUT', token, body: { verified } }),
   refereeComments: (token: string, filter: CommentFilter, search: string) =>
     http<RefereeCommentsDto>(`/api/admin/moderation/referee-comments?filter=${filter}${search ? `&search=${encodeURIComponent(search)}` : ''}`, { token }),
   setCommentHidden: (token: string, ratingId: string, hidden: boolean) =>

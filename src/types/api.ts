@@ -935,6 +935,8 @@ export interface ClubDto {
   appointments: AppointmentDto[];
   /** Filiales del mismo club que aún no están vinculados (solo en GET /api/clubs/me y al vincular o quitar). */
   availableFilials: ClubFilialDto[];
+  /** Desde cuándo está verificado en Tercer Tiempo (insignia junto a su nombre); null si no lo está. */
+  verifiedAt?: string | null;
 }
 
 export interface ClubFilialDto {
@@ -950,6 +952,8 @@ export interface ClubCatalogDto {
   registered: boolean;
   teams: ClubCatalogTeamDto[];
   crestUrl?: string | null;
+  /** Desde cuándo está verificado el club; null si no tiene cuenta o no está verificado. */
+  verifiedAt?: string | null;
 }
 
 export interface ClubCatalogTeamDto {
@@ -1598,6 +1602,8 @@ export interface TeamSummaryDto {
   position: number | null;
   played: number | null;
   points: number | null;
+  /** Desde cuándo está verificado el club del equipo en Tercer Tiempo; null si no lo está. */
+  clubVerifiedAt?: string | null;
 }
 
 /** Jugador de la plantilla según el proveedor externo. */
@@ -1730,6 +1736,8 @@ export interface TeamDetailDto {
   staff?: TeamStaffDto | null;
   /** Página del equipo en futbolasturiano.es, que facilita calendario, resultados y plantilla. */
   sourceUrl?: string | null;
+  /** Desde cuándo está verificado el club del equipo en Tercer Tiempo; null si no lo está. */
+  clubVerifiedAt?: string | null;
 }
 
 export interface TeamStaffDto {
@@ -3741,6 +3749,19 @@ export interface InvitationClubDto {
   invitation: ClubInvitationDto | null;
 }
 
+/** Club con cuenta, para que el administrador lo verifique o le quite la verificación. */
+export interface AdminClubDto {
+  id: string;
+  name: string;
+  /** Primer equipo del club (enlace a su ficha); null si no tiene ninguno vinculado. */
+  teamId: string | null;
+  crestUrl: string | null;
+  teamNames: string[];
+  registeredAt: string;
+  /** Desde cuándo está verificado; null si no lo está. */
+  verifiedAt: string | null;
+}
+
 /** Para qué club es una invitación de la beta (en el alta va fijado). */
 export interface ClubInvitationLookupDto {
   code: string;
@@ -4019,6 +4040,8 @@ export interface SearchItemDto {
   date: string | null;
   badges: string[];
   score: number;
+  /** Clubes y equipos: desde cuándo está verificado el club en Tercer Tiempo (null si no lo está). */
+  verifiedAt?: string | null;
 }
 
 export interface SearchGroupDto {

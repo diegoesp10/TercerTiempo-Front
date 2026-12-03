@@ -12,6 +12,7 @@ import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import SquadAccessCard from '@/components/squads/SquadAccessCard.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useSort } from '@/composables/useSort';
 import { useAuthStore } from '@/stores/auth';
@@ -169,6 +170,9 @@ const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, Ap
 
 <template>
   <PageHeader :title="club?.name ?? auth.displayName" subtitle="Gestión del club: taquilla, pases, equipos, licencias y nombramientos de sus técnicos. Las plantillas las lleva su cuerpo técnico; tú las consultas.">
+    <template v-if="club?.verifiedAt" #title-badge>
+      <VerifiedBadge :since="club.verifiedAt" :name="club.name" size="xl" />
+    </template>
     <template #actions>
       <DashboardSearch />
       <RouterLink to="/ajustes" title="Cambiar el escudo en Ajustes" class="inline-flex size-14 shrink-0 items-center justify-center rounded-full leading-none ring-offset-2 ring-offset-canvas transition-shadow hover:ring-2 hover:ring-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">

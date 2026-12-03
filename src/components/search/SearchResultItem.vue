@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import Badge from '@/components/ui/Badge.vue';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import type { SearchItemDto } from '@/types/api';
 import { formatKickoff } from '@/utils/format';
 import { highlightParts } from '@/utils/highlight';
@@ -21,6 +22,8 @@ const typeIcon: Record<SearchItemDto['type'], string> = {
   squad: 'users',
   referee: 'flag',
 };
+/** Clubes y equipos de un club verificado llevan su insignia junto al nombre. */
+const verifiedAt = computed(() => (props.item.type === 'club' || props.item.type === 'team' ? props.item.verifiedAt ?? null : null));
 const badgeTone = (badge: string) => (badge.startsWith('Tu') || badge.startsWith('De tu') || badge === 'Partido tuyo' ? 'blue' : 'slate');
 </script>
 
@@ -49,7 +52,7 @@ const badgeTone = (badge: string) => (badge.startsWith('Tu') || badge.startsWith
     <!-- Texto -->
     <div class="min-w-0 flex-1">
       <p class="break-words font-semibold text-slate-900" :class="compact ? 'text-sm' : ''">
-        <template v-for="(part, i) in title" :key="i"><mark v-if="part.match" class="rounded-sm bg-accent-400/25 px-0.5 text-inherit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+        <template v-for="(part, i) in title" :key="i"><mark v-if="part.match" class="rounded-sm bg-accent-400/25 px-0.5 text-inherit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template><template v-if="verifiedAt">&nbsp;<VerifiedBadge :since="verifiedAt" :name="item.type === 'club' ? item.title : null" in-link :size="compact ? 'xs' : 'sm'" /></template>
       </p>
       <p v-if="item.subtitle || item.date" class="break-words text-xs text-slate-500">
         {{ item.subtitle }}<template v-if="item.date"> · {{ formatKickoff(item.date) }}</template>

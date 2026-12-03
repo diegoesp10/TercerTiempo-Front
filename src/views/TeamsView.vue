@@ -8,6 +8,7 @@ import SearchSelect from '@/components/ui/SearchSelect.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
 import MyClubBadge from '@/components/teams/MyClubBadge.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useMyClub } from '@/composables/useMyClub';
 import { useAuthStore } from '@/stores/auth';
@@ -126,7 +127,8 @@ const subtitle = 'Elige el ámbito y la liga para ver equipos, calendarios y pla
       >
         <TeamCrest :src="team.crestUrl" :name="team.name" :short-name="team.shortName" size="lg" />
         <div class="min-w-0 flex-1">
-          <p class="break-words font-medium text-slate-900">{{ team.name }}</p>
+          <!-- El espacio duro deja la insignia pegada a la última palabra si el nombre parte línea. -->
+          <p class="break-words font-medium text-slate-900">{{ team.name }}<template v-if="team.clubVerifiedAt">&nbsp;<VerifiedBadge :since="team.clubVerifiedAt" in-link /></template></p>
           <p class="text-xs text-slate-500">
             <template v-if="team.position">{{ team.position }}º · {{ team.points }} pts · {{ team.played }} PJ</template>
             <template v-else>Sin clasificación</template>

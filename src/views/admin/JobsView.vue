@@ -31,6 +31,7 @@ import InjuryTypesAdminPanel from '@/components/admin/InjuryTypesAdminPanel.vue'
 import BodySitesAdminPanel from '@/components/admin/BodySitesAdminPanel.vue';
 import VideosAdminPanel from '@/components/admin/VideosAdminPanel.vue';
 import FederationContactsPanel from '@/components/admin/FederationContactsPanel.vue';
+import ClubVerificationsPanel from '@/components/admin/ClubVerificationsPanel.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 
 /**
@@ -53,7 +54,7 @@ const tabs: { value: AdminTab; label: string }[] = [
   { value: 'licenses', label: 'Licencias y cobros' },
   { value: 'passes', label: 'Histórico de pases' },
   { value: 'videos', label: 'Vídeos' },
-  { value: 'invitations', label: 'Invitaciones de clubes' },
+  { value: 'invitations', label: 'Clubes e invitaciones' },
   { value: 'moderation', label: 'Moderación' },
   { value: 'analytics', label: 'Uso de la web' },
   { value: 'cookies', label: 'Cookies' },
@@ -378,7 +379,10 @@ const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } 
       <LiveDownloadsPanel :token="session.token" :focus="focus" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     </div>
     <PresencePanel v-else-if="tab === 'presence'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
-    <ClubInvitationsPanel v-else-if="tab === 'invitations'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <div v-else-if="tab === 'invitations'" class="space-y-6">
+      <ClubInvitationsPanel :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+      <ClubVerificationsPanel :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    </div>
     <AnalyticsPanel v-else-if="tab === 'analytics'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <ModerationPanel v-else-if="tab === 'moderation'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <CookiesAdminPanel v-else-if="tab === 'cookies'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
