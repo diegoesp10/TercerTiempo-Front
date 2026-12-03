@@ -2,15 +2,17 @@
 import { computed } from 'vue';
 import type { ClubStorageDto } from '@/types/api';
 import { formatStorage } from '@/utils/format';
+import { storageLevel } from './plans';
 
 /**
  * Barra del espacio de vídeo del club: lo que ocupan los vídeos de todos sus equipos (con lo que reservan las subidas en
- * curso) contra lo que incluye la licencia más las ampliaciones. Ámbar a partir del 85 %, rojo cuando ya no cabe nada.
+ * curso) contra lo que incluye la licencia más las ampliaciones. Ámbar a partir del 80 % (cuando la API avisa al club en la
+ * campanita), rojo cuando ya no cabe nada.
  */
 const props = withDefaults(defineProps<{ storage: ClubStorageDto; size?: 'sm' | 'md' }>(), { size: 'md' });
 
 const percent = computed(() => (props.storage.limitBytes > 0 ? Math.min(100, (props.storage.usedBytes / props.storage.limitBytes) * 100) : 100));
-const level = computed(() => (props.storage.full || percent.value >= 100 ? 'full' : percent.value >= 85 ? 'high' : 'ok'));
+const level = computed(() => (props.storage.full || percent.value >= 100 ? 'full' : storageLevel(props.storage) > 0 ? 'high' : 'ok'));
 const width = computed(() => `${props.storage.usedBytes > 0 ? Math.max(percent.value, 2) : 0}%`);
 </script>
 

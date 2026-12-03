@@ -16,6 +16,7 @@ import StatCard from '@/components/ui/StatCard.vue';
 import TeamName from '@/components/teams/TeamName.vue';
 import StorageMeter from '@/components/licensing/StorageMeter.vue';
 import StoragePacksEditor from '@/components/licensing/StoragePacksEditor.vue';
+import { storageLevel } from '@/components/licensing/plans';
 import { useSort } from '@/composables/useSort';
 import { useAuthStore } from '@/stores/auth';
 import type {
@@ -65,6 +66,9 @@ const uploads = computed(() => report.value?.uploads ?? []);
 const uploadingBytes = computed(() => uploads.value.reduce((sum, u) => sum + u.sizeBytes, 0));
 const savedBytes = computed(() => videos.value.reduce((sum, v) => sum + (v.originalSizeBytes ? Math.max(0, v.originalSizeBytes - v.sizeBytes) : 0), 0));
 const teamsWithVideos = computed(() => (report.value?.teams ?? []).filter((t) => t.videos > 0).length);
+// Al pasar del 80 % y del 95 % la API avisa al club en la campanita; aquí se ve lo mismo mientras dure.
+const level = computed(() => (summary.value ? storageLevel(summary.value) : 0));
+const usedPercent = computed(() => (summary.value && summary.value.limitBytes > 0 ? Math.floor((summary.value.usedBytes * 100) / summary.value.limitBytes) : 0));
 
 function onStorageChanged(updated: ClubLicenseDto, message: string) {
   license.value = updated;
@@ -216,6 +220,11 @@ const percentOf = (part: number, total: number) => (total > 0 ? Math.min(100, Ma
           <Alert v-if="summary.full" kind="warning" class="mt-4">
             <strong>No caben más vídeos.</strong> Hasta liberar espacio o ampliarlo, ningún equipo del club puede subir vídeos. El cuerpo técnico de
             cada equipo puede borrar desde el partido los que ya no necesitéis.
+          </Alert>
+          <Alert v-else-if="level > 0" kind="warning" class="mt-4">
+            <strong>{{ level >= 95 ? 'El espacio de vídeo está casi lleno.' : 'Queda poco espacio de vídeo.' }}</strong>
+            Ocupáis el {{ usedPercent }} % y quedan {{ formatStorage(summary.freeBytes) }} libres. Amplíalo aquí abajo o pide a los cuerpos
+            técnicos que borren desde el partido los vídeos que ya no necesitéis, para que se puedan seguir subiendo partidos.
           </Alert>
         </section>
 

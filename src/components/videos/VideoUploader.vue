@@ -6,6 +6,7 @@ import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import SearchSelect, { type SelectOption } from '@/components/ui/SearchSelect.vue';
 import InfoTip from '@/components/ui/InfoTip.vue';
+import { storageLevel } from '@/components/licensing/plans';
 import VideoFileCheck from '@/components/videos/VideoFileCheck.vue';
 import { contentTypeFor, verdictOf, videoChecks } from '@/components/videos/videoChecks';
 import { confirmDialog } from '@/composables/useConfirm';
@@ -49,7 +50,10 @@ const space = ref<ClubStorageDto | null>(null);
 async function loadSpace() {
   try { space.value = await api.videos.squadSpace(props.squadId); } catch { space.value = null; }
 }
-const spaceTone = computed(() => (!space.value ? '' : space.value.full ? 'text-danger' : space.value.freeBytes < 6e9 ? 'text-warning' : 'text-slate-500'));
+// Ámbar desde el 80 % (cuando se avisa al club) o con menos de lo que suele ocupar un partido.
+const spaceTone = computed(() =>
+  !space.value ? '' : space.value.full ? 'text-danger' : storageLevel(space.value) > 0 || space.value.freeBytes < 6e9 ? 'text-warning' : 'text-slate-500',
+);
 
 // Subida a medias de este partido (se cerró la pestaña o se cortó): se continúa eligiendo el mismo archivo.
 const pending = shallowRef<VideoUploadDto | null>(null);

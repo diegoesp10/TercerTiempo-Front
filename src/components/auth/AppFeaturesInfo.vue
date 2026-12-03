@@ -45,7 +45,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Lo de cada partido apuntado: cuánta gente vino, cada tipo de entrada con su precio y las vendidas, lo recaudado en la temporada y un archivo para tu hoja de cálculo; si cobraste en papel, lo metes después a mano.',
       'Tus equipos y su cuerpo técnico, temporada a temporada.',
       'La licencia del club.',
-      'El espacio de vídeo de todo el club, que va con la licencia (50 GB incluidos, también en la prueba): lo ocupado y lo libre, lo que ocupa cada equipo y cada partido, las subidas en curso y una comprobación con el almacén; si se queda corto, lo amplías por bloques desde la licencia y se paga con ella.',
+      'El espacio de vídeo de todo el club, que va con la licencia (50 GB incluidos, también en la prueba): lo ocupado y lo libre, lo que ocupa cada equipo y cada partido, las subidas en curso y una comprobación con el almacén; te avisamos en la campanita cuando pasa del 80 % y del 95 % o un vídeo no cabe, lo amplías por bloques desde la licencia (se paga con ella) y nunca baja de lo que ocupan tus vídeos.',
       'Los pases de partido: abres el acta interna y el vídeo a quien tú decidas, gratis o, con la cuenta de cobro del club activa, con precio.',
       'Mandar un pase directamente a una cuenta de la app (un club, un técnico o un jugador), buscándola por su nombre: le llega un aviso, lo tiene en «Mis pases» y solo puede canjearlo ella.',
       'Todos los pases de tus equipos en una lista (los del club y los de tu cuerpo técnico): quién dio cada uno, si lo han canjeado, quién y cuándo; y generar uno eligiendo la plantilla y el partido, sin entrar en el acta.',

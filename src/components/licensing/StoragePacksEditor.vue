@@ -103,7 +103,9 @@ async function save() {
         <Icon icon="calendar-check" class="mr-1 h-3 w-3" />Pagas {{ storagePacksLabel(storage.packs) }} hasta la renovación; desde entonces, {{ storage.nextPacks }}.
       </p>
       <p v-if="min > 0" class="mt-2 text-xs text-slate-500">
-        Los vídeos del club ocupan {{ formatStorage(storage.usedBytes) }}: para bajar de {{ storagePacksLabel(min) }} hay que borrar alguno antes.
+        <Icon icon="lock" class="mr-1 h-3 w-3" />Los vídeos del club ocupan {{ formatStorage(storage.usedBytes) }}: necesitáis al menos
+        {{ gb(min) }} ({{ storagePacksLabel(min) }}) y no se puede bajar de ahí. Para reducirlo más, el cuerpo técnico de cada equipo tiene
+        que borrar antes desde el partido los vídeos que ya no necesitéis.
       </p>
     </template>
     <p v-else-if="license.status === 'Expired'" class="text-sm text-slate-500">

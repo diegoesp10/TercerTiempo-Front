@@ -48,6 +48,16 @@ export const subscriptionLabel = (staffSeats: number, storagePacks = 0) => {
 export const storageGb = (catalog: Pick<LicensingCatalogDto, 'includedStorageGb' | 'storagePackGb'>, storagePacks: number) =>
   catalog.includedStorageGb + storagePacks * catalog.storagePackGb;
 
+/**
+ * Nivel de aviso del espacio de vídeo, el mismo que usa la API para avisar al club en la campanita: 95 o 80 si los vídeos
+ * han pasado de ese porcentaje del espacio, 0 si no.
+ */
+export const storageLevel = (storage: Pick<ClubStorageDto, 'usedBytes' | 'limitBytes'>): 0 | 80 | 95 => {
+  if (storage.limitBytes <= 0) return storage.usedBytes > 0 ? 95 : 0;
+  const percent = (storage.usedBytes * 100) / storage.limitBytes;
+  return percent >= 95 ? 95 : percent >= 80 ? 80 : 0;
+};
+
 /** Ampliaciones que hacen falta para que quepan los vídeos que ya hay: no se puede bajar de ahí sin borrar alguno. */
 export const storagePacksNeeded = (storage: ClubStorageDto) =>
   Math.max(0, Math.ceil((storage.usedBytes - storage.includedGb * 1e9) / (storage.packGb * 1e9)));
