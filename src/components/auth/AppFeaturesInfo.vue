@@ -44,6 +44,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Los partidos que no trae la liga también tienen taquilla: añades un amistoso, uno de copa o un torneo (contra quién o cómo se llama, el día y la hora) y lo cambias o lo borras cuando quieras.',
       'Un enlace o un QR para quien cobra en la puerta, sin cuenta: solo ve la taquilla de ese partido, pueden usarlo dos puertas a la vez y se suma todo; vale hasta el día siguiente y lo quitas cuando quieras.',
       'Lo de cada partido apuntado: cuánta gente vino, cada tipo de entrada con su precio y las vendidas, lo recaudado en la temporada y un archivo para tu hoja de cálculo; si cobraste en papel, lo metes después a mano.',
+      'La taquilla en un archivo para tu hoja de cálculo cuando quieras: un partido, los que marques o toda la temporada, con cada tipo de entrada y los totales.',
       'Tus equipos y su cuerpo técnico, temporada a temporada.',
       'La licencia del club.',
       'El espacio de vídeo de todo el club, que va con la licencia (50 GB incluidos, también en la prueba): lo ocupado y lo libre, lo que ocupa cada equipo y cada partido, las subidas en curso y una comprobación con el almacén; te avisamos en la campanita cuando pasa del 80 % y del 95 % o un vídeo no cabe, lo amplías por bloques desde la licencia (se paga con ella) y nunca baja de lo que ocupan tus vídeos.',

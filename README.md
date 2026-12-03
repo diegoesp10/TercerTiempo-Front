@@ -222,7 +222,8 @@ día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva
 (`/club/taquilla/:matchId`): un botón grande por tipo de entrada y otro «Sin entrada» (cada toque, una persona),
 «Deshacer» siempre abajo, personas y recaudado a la vista y «Cerrar la taquilla». «Enlace para la puerta» saca un
 enlace con QR (`/taquilla/:token`) para quien cobra sin cuenta: la misma pantalla, solo de ese partido. Cerrada, se
-corrige a mano (por ejemplo, con lo contado en papel) y se exporta a CSV. «Añadir partido» (siempre en la cabecera, y en
+corrige a mano (por ejemplo, con lo contado en papel). «Exportar» abre `ExportAttendanceModal` para elegir un partido,
+varios (con casillas) o toda la temporada, y baja el CSV con el nombre que pone la API. «Añadir partido» (siempre en la cabecera, y en
 el aviso si no hay ninguno) abre `OwnMatchModal`: un partido propio que no trae la liga (Amistoso, Copa, Torneo u Otro
 con `ChoiceToggle`, equipo si hay varios, rival o nombre, día, hora y campo), que sale en el calendario y en la tabla
 con su tipo y lleva su taquilla igual; «Editar el partido» lo cambia o lo borra con su taquilla, nunca con ella abierta

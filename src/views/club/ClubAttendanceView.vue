@@ -13,6 +13,7 @@ import Spinner from '@/components/ui/Spinner.vue';
 import StatCard from '@/components/ui/StatCard.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import DoorLinkModal from '@/components/attendance/DoorLinkModal.vue';
+import ExportAttendanceModal from '@/components/attendance/ExportAttendanceModal.vue';
 import HomeMatchCalendar from '@/components/attendance/HomeMatchCalendar.vue';
 import OwnMatchModal from '@/components/attendance/OwnMatchModal.vue';
 import TicketTypesModal from '@/components/attendance/TicketTypesModal.vue';
@@ -416,27 +417,8 @@ async function ownRemoved(name: string) {
   notice.value = `${name}: partido borrado, con su taquilla.`;
 }
 
-// --- Exportar: el CSV lo arma la API, para abrirlo en Excel o en una hoja de cálculo ---
-const exporting = ref(false);
-const exportError = ref<string | null>(null);
-async function exportCsv() {
-  exporting.value = true;
-  exportError.value = null;
-  try {
-    const blob = await api.attendance.export(teamId.value || null);
-    const season = (attendance.value?.seasonLabel ?? 'temporada').replace(/\//g, '-');
-    const url = URL.createObjectURL(new Blob([blob], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Taquilla ${selectedTeam.value?.teamName ?? 'del club'} ${season}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch (e) {
-    exportError.value = errorMessage(e);
-  } finally {
-    exporting.value = false;
-  }
-}
+// --- Exportar: se elige un partido, varios o toda la temporada; el archivo lo arma la API, para una hoja de cálculo ---
+const exportOpen = ref(false);
 </script>
 
 <template>
@@ -449,8 +431,8 @@ async function exportCsv() {
         <button type="button" class="btn-secondary" title="Un amistoso, uno de copa, un torneo... que no trae la liga, para llevar su taquilla" @click="openOwn(null)">
           <Icon icon="plus" class="mr-1.5 h-3.5 w-3.5" />Añadir partido
         </button>
-        <button type="button" class="btn-secondary" v-busy="exporting" :disabled="exporting || recorded.length === 0" :title="recorded.length === 0 ? 'Todavía no hay taquilla apuntada' : 'Descarga la taquilla de la temporada para abrirla en una hoja de cálculo'" @click="exportCsv">
-          <Icon icon="download" class="mr-1.5 h-3.5 w-3.5" />Exportar (CSV)
+        <button type="button" class="btn-secondary" :disabled="recorded.length === 0" :title="recorded.length === 0 ? 'Todavía no hay taquilla apuntada' : 'Descarga la taquilla de un partido, de varios o de toda la temporada para abrirla en una hoja de cálculo'" @click="exportOpen = true">
+          <Icon icon="download" class="mr-1.5 h-3.5 w-3.5" />Exportar
         </button>
       </template>
     </PageHeader>
@@ -463,7 +445,6 @@ async function exportCsv() {
         <RouterLink :to="{ name: 'licenses' }" class="mt-2 block font-medium underline">Renovar la licencia del club</RouterLink>
       </Alert>
       <Alert v-else-if="error" kind="error" class="mb-4">{{ error }}</Alert>
-      <Alert v-if="exportError" kind="error" class="mb-4">{{ exportError }}</Alert>
       <Alert v-if="actionError" kind="error" class="mb-4">{{ actionError }}</Alert>
       <Alert v-if="notice" kind="success" class="mb-4">{{ notice }}</Alert>
       <Spinner v-if="loading && !attendance" />
@@ -651,6 +632,18 @@ async function exportCsv() {
     />
 
     <OwnMatchModal :open="ownOpen" :match="ownMatch" :teams="teams" :team-id="teamId" @close="ownOpen = false" @saved="ownSaved" @removed="ownRemoved" />
+
+    <ExportAttendanceModal
+      :open="exportOpen"
+      :matches="recorded"
+      :team-id="teamId || null"
+      :team-name="selectedTeam?.teamName ?? null"
+      :season-label="attendance?.seasonLabel ?? null"
+      :preferred-id="selected?.matchId ?? null"
+      :currency="currency"
+      :show-team="teams.length > 1 && !teamId"
+      @close="exportOpen = false"
+    />
 
     <DoorLinkModal
       :open="doorMatch !== null && door !== null"
