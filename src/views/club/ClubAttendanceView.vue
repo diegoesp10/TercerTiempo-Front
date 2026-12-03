@@ -14,7 +14,9 @@ import StatCard from '@/components/ui/StatCard.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import DoorLinkModal from '@/components/attendance/DoorLinkModal.vue';
 import HomeMatchCalendar from '@/components/attendance/HomeMatchCalendar.vue';
+import OwnMatchModal from '@/components/attendance/OwnMatchModal.vue';
 import TicketTypesModal from '@/components/attendance/TicketTypesModal.vue';
+import { fixtureName, hasNoRival, ownCaption, ownKindLabel } from '@/components/attendance/ownMatch';
 import { centsToEuros, eurosToCents } from '@/components/passes/passes';
 import { boxOfficeDevice } from '@/composables/useBoxOffice';
 import { confirmDialog } from '@/composables/useConfirm';
@@ -57,7 +59,7 @@ const teams = computed(() => attendance.value?.teams ?? []);
 const selectedTeam = computed(() => teams.value.find((t) => t.teamId === teamId.value) ?? null);
 const homeMatches = computed(() => (attendance.value?.matches ?? []).filter((m) => !teamId.value || m.teamId === teamId.value));
 
-const fixture = (m: MatchAttendanceDto) => `${m.match.homeTeam.name} - ${m.match.awayTeam.name}`;
+const fixture = (m: MatchAttendanceDto) => fixtureName(m.match, m.own);
 const result = (m: MatchAttendanceDto) =>
   m.match.homeGoals !== null && m.match.awayGoals !== null ? `${m.match.homeGoals} - ${m.match.awayGoals}` : null;
 const offField = (m: MatchAttendanceDto) => m.match.status === 'Cancelled' || m.match.status === 'Postponed';
@@ -390,6 +392,30 @@ async function remove() {
   }
 }
 
+// --- Partidos propios (amistosos, copa, torneos...): los que no trae la liga se añaden, cambian y borran aquí ---
+const ownOpen = ref(false);
+const ownMatch = ref<MatchAttendanceDto | null>(null);
+function openOwn(m: MatchAttendanceDto | null) {
+  ownMatch.value = m;
+  ownOpen.value = true;
+  notice.value = null;
+  actionError.value = null;
+}
+async function ownSaved(row: MatchAttendanceDto) {
+  const added = ownMatch.value === null;
+  ownOpen.value = false;
+  if (teamId.value && teamId.value !== row.teamId) teamId.value = '';
+  await run();
+  const listed = homeMatches.value.find((m) => m.matchId === row.matchId);
+  if (listed) select(listed, true);
+  notice.value = `${fixture(row)}: ${added ? 'partido añadido a la taquilla' : 'cambios guardados'}.${listed ? '' : ' Es de otra temporada: elígela para verlo aquí.'}`;
+}
+async function ownRemoved(name: string) {
+  ownOpen.value = false;
+  await run();
+  notice.value = `${name}: partido borrado, con su taquilla.`;
+}
+
 // --- Exportar: el CSV lo arma la API, para abrirlo en Excel o en una hoja de cálculo ---
 const exporting = ref(false);
 const exportError = ref<string | null>(null);
@@ -417,9 +443,12 @@ async function exportCsv() {
   <div>
     <PageHeader
       title="Taquilla"
-      subtitle="La de los partidos en casa de vuestros equipos: el día del partido se abre y se apunta desde el móvil a cada persona que entra, o se apunta a mano después. Solo la ve la cuenta del club."
+      subtitle="La de los partidos en casa de vuestros equipos, los de la liga y los que añadáis (amistosos, copa, torneos...): el día del partido se abre y se apunta desde el móvil a cada persona que entra, o se apunta a mano después. Solo la ve la cuenta del club."
     >
       <template v-if="auth.isClub && attendance" #actions>
+        <button type="button" class="btn-secondary" title="Un amistoso, uno de copa, un torneo... que no trae la liga, para llevar su taquilla" @click="openOwn(null)">
+          <Icon icon="plus" class="mr-1.5 h-3.5 w-3.5" />Añadir partido
+        </button>
         <button type="button" class="btn-secondary" v-busy="exporting" :disabled="exporting || recorded.length === 0" :title="recorded.length === 0 ? 'Todavía no hay taquilla apuntada' : 'Descarga la taquilla de la temporada para abrirla en una hoja de cálculo'" @click="exportCsv">
           <Icon icon="download" class="mr-1.5 h-3.5 w-3.5" />Exportar (CSV)
         </button>
@@ -448,10 +477,13 @@ async function exportCsv() {
           </select>
         </label>
 
-        <p v-if="homeMatches.length === 0" class="card mb-4 text-sm text-slate-600">
-          No hay partidos en casa de vuestros equipos en esta temporada todavía: en cuanto la liga publique el calendario,
-          aparecerán aquí.
-        </p>
+        <div v-if="homeMatches.length === 0" class="card mb-4 text-sm text-slate-600">
+          <p>
+            No hay partidos en casa de vuestros equipos en esta temporada todavía: en cuanto la liga publique el calendario,
+            aparecerán aquí. Un amistoso, uno de copa o un torneo se añade a mano y su taquilla va igual.
+          </p>
+          <button type="button" class="btn-primary btn-sm mt-3" @click="openOwn(null)"><Icon icon="plus" class="mr-1.5 h-3 w-3" />Añadir partido</button>
+        </div>
 
         <div v-else class="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <!-- El partido elegido -->
@@ -459,7 +491,7 @@ async function exportCsv() {
             <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
               <div class="flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
                 <TeamCrest :src="selected.match.homeTeam.crestUrl" :name="selected.match.homeTeam.name" :short-name="selected.match.homeTeam.shortName" size="md" />
-                <TeamCrest :src="selected.match.awayTeam.crestUrl" :name="selected.match.awayTeam.name" :short-name="selected.match.awayTeam.shortName" size="md" />
+                <TeamCrest v-if="!hasNoRival(selected.own)" :src="selected.match.awayTeam.crestUrl" :name="selected.match.awayTeam.name" :short-name="selected.match.awayTeam.shortName" size="md" />
               </div>
               <div class="min-w-0 flex-1 basis-48">
                 <p class="text-xs font-semibold uppercase tracking-wide" :class="selected.isToday ? 'text-action' : 'text-slate-500'">
@@ -469,7 +501,8 @@ async function exportCsv() {
                   {{ fixture(selected) }}<span v-if="result(selected)" class="ml-2 font-figures tabular-nums text-slate-600">{{ result(selected) }}</span>
                 </h2>
                 <p class="text-xs text-slate-500">
-                  <template v-if="selected.match.matchday > 0">Jornada {{ selected.match.matchday }}</template><template v-if="teams.length > 1"> · {{ selected.teamName }}</template>
+                  <template v-if="selected.own">{{ ownCaption(selected.own) }}<template v-if="selected.match.venue"> · {{ selected.match.venue }}</template></template>
+                  <template v-else-if="selected.match.matchday > 0">Jornada {{ selected.match.matchday }}</template><template v-if="teams.length > 1"> · {{ selected.teamName }}</template>
                 </p>
               </div>
               <Badge v-if="heroState === 'open'" tone="green"><span class="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-success" aria-hidden="true" />Abierta</Badge>
@@ -516,6 +549,9 @@ async function exportCsv() {
               </button>
               <button v-if="selected.canRecord" type="button" :class="heroState === 'pending' ? 'btn-primary' : 'btn-ghost'" @click="openCorrection(selected)">
                 <Icon icon="pen" class="h-3.5 w-3.5" />{{ selected.recorded ? 'Corregir a mano' : 'Apuntar a mano' }}
+              </button>
+              <button v-if="selected.own" type="button" class="btn-ghost" :title="selected.isOpen ? 'Con la taquilla abierta no se puede cambiar el partido' : undefined" @click="openOwn(selected)">
+                <Icon icon="calendar-day" class="h-3.5 w-3.5" />Editar el partido
               </button>
             </div>
           </section>
@@ -568,6 +604,7 @@ async function exportCsv() {
                     </button>
                     <p class="text-xs text-slate-500">
                       {{ formatKickoff(m.match.kickoffAt) }}<template v-if="teams.length > 1"> · {{ m.teamName }}</template>
+                      <Badge v-if="m.own" tone="slate" class="ml-1">{{ ownKindLabel(m.own.kind) }}</Badge>
                       <Badge v-if="m.isOpen" tone="green" class="ml-1">Abierta</Badge>
                       <Badge v-else-if="m.isToday && !m.recorded" tone="blue" class="ml-1">Hoy</Badge>
                       <Badge v-else-if="!m.recorded && !offField(m)" tone="amber" class="ml-1">Sin apuntar</Badge>
@@ -612,6 +649,8 @@ async function exportCsv() {
       @close="ticketsMode = null"
       @confirm="confirmTickets"
     />
+
+    <OwnMatchModal :open="ownOpen" :match="ownMatch" :teams="teams" :team-id="teamId" @close="ownOpen = false" @saved="ownSaved" @removed="ownRemoved" />
 
     <DoorLinkModal
       :open="doorMatch !== null && door !== null"

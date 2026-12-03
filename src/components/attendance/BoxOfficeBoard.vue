@@ -6,6 +6,7 @@ import Spinner from '@/components/ui/Spinner.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import DoorLinkModal from '@/components/attendance/DoorLinkModal.vue';
 import TicketTypesModal from '@/components/attendance/TicketTypesModal.vue';
+import { fixtureName, hasNoRival, ownKindLabel } from '@/components/attendance/ownMatch';
 import { confirmDialog } from '@/composables/useConfirm';
 import { useBoxOffice } from '@/composables/useBoxOffice';
 import type { BoxOfficeTarget, TicketTypeInput } from '@/types/attendance';
@@ -26,7 +27,8 @@ const people = (n: number) => `${number(n)} ${n === 1 ? 'persona' : 'personas'}`
 
 const status = computed(() => box.value?.status ?? 'NotOpened');
 const match = computed(() => box.value?.match ?? null);
-const fixture = computed(() => (match.value ? `${match.value.homeTeam.name} - ${match.value.awayTeam.name}` : ''));
+const fixture = computed(() => (match.value ? fixtureName(match.value, box.value?.own) : ''));
+const noRival = computed(() => hasNoRival(box.value?.own));
 const notPlayable = computed(() => match.value?.status === 'Postponed' || match.value?.status === 'Cancelled');
 
 // Un «+1» que sube y se desvanece en el botón tocado.
@@ -111,11 +113,11 @@ function dismissNotice() {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div class="flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
             <TeamCrest :src="box.match.homeTeam.crestUrl" :name="box.match.homeTeam.name" :short-name="box.match.homeTeam.shortName" size="sm" />
-            <TeamCrest :src="box.match.awayTeam.crestUrl" :name="box.match.awayTeam.name" :short-name="box.match.awayTeam.shortName" size="sm" />
+            <TeamCrest v-if="!noRival" :src="box.match.awayTeam.crestUrl" :name="box.match.awayTeam.name" :short-name="box.match.awayTeam.shortName" size="sm" />
           </div>
           <div class="min-w-0 flex-1 basis-40">
             <p class="break-words font-semibold text-slate-900">{{ fixture }}</p>
-            <p class="text-xs text-slate-500">{{ formatDayHeading(box.match.kickoffAt) }} · {{ formatTime(box.match.kickoffAt) }} · {{ box.teamName }}</p>
+            <p class="text-xs text-slate-500">{{ formatDayHeading(box.match.kickoffAt) }} · {{ formatTime(box.match.kickoffAt) }} · {{ box.teamName }}<template v-if="box.own"> · {{ ownKindLabel(box.own.kind) }}</template></p>
           </div>
           <Badge v-if="status === 'Closed'" tone="slate"><Icon icon="lock" class="mr-1 h-2.5 w-2.5" />Cerrada</Badge>
           <Badge v-else tone="slate">Sin abrir</Badge>
@@ -172,7 +174,7 @@ function dismissNotice() {
           <div class="flex items-center gap-2">
             <div class="flex shrink-0 items-center -space-x-1" aria-hidden="true">
               <TeamCrest :src="box.match.homeTeam.crestUrl" :name="box.match.homeTeam.name" :short-name="box.match.homeTeam.shortName" size="xs" />
-              <TeamCrest :src="box.match.awayTeam.crestUrl" :name="box.match.awayTeam.name" :short-name="box.match.awayTeam.shortName" size="xs" />
+              <TeamCrest v-if="!noRival" :src="box.match.awayTeam.crestUrl" :name="box.match.awayTeam.name" :short-name="box.match.awayTeam.shortName" size="xs" />
             </div>
             <p class="min-w-0 flex-1 break-words text-sm font-semibold leading-tight text-slate-900">{{ fixture }}</p>
             <Badge tone="green" class="shrink-0">

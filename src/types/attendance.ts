@@ -15,6 +15,31 @@ export interface TicketTypeDto {
   priceCents: number;
 }
 
+/** Partido propio del club: los que no trae la liga (amistoso, copa, torneo u otro), creados desde la taquilla. */
+export type OwnMatchKind = 'Friendly' | 'Cup' | 'Tournament' | 'Other';
+
+export interface OwnMatchDto {
+  id: string;
+  teamId: string;
+  kind: OwnMatchKind;
+  /** Contra quién se juega, escrito a mano; puede faltar si hay título. */
+  opponent: string | null;
+  /** Cómo se llama: la competición y la ronda, el torneo, la fiesta...; puede faltar si hay rival. */
+  title: string | null;
+  kickoffAt: string;
+  /** El campo, si no es el de siempre. */
+  venue: string | null;
+}
+
+export interface OwnMatchRequest {
+  teamId: string;
+  kind: OwnMatchKind;
+  opponent: string | null;
+  title: string | null;
+  kickoffAt: string;
+  venue: string | null;
+}
+
 /** La taquilla de un partido en casa de uno de los equipos del club (apuntada o todavía no). */
 export interface MatchAttendanceDto {
   matchId: string;
@@ -49,6 +74,8 @@ export interface MatchAttendanceDto {
   hasDoorLink: boolean;
   /** Huella de lo apuntado: se manda al corregir para no pisar lo que haya entrado entretanto. */
   stamp: string;
+  /** Si es un partido propio del club (no de la liga), sus datos para editarlo. */
+  own: OwnMatchDto | null;
 }
 
 export interface ClubAttendanceTeamDto {
@@ -126,6 +153,8 @@ export interface BoxOfficeDto {
   doorToken: string | null;
   /** Último día en que vale el enlace de la puerta (aaaa-mm-dd). */
   doorLinkLastDay: string | null;
+  /** Si es un partido propio del club (no de la liga). */
+  own: OwnMatchDto | null;
 }
 
 export interface BoxOfficeStampDto {

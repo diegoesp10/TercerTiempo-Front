@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { fixtureName, ownKindLabel } from '@/components/attendance/ownMatch';
 import type { MatchAttendanceDto } from '@/types/attendance';
 import { formatDayHeading, localDayKey } from '@/utils/format';
 
@@ -101,7 +102,7 @@ function pick(matches: MatchAttendanceDto[]) {
 
 const dayLabel = (cell: { key: string; matches: MatchAttendanceDto[] }) =>
   `${formatDayHeading(cell.matches[0].match.kickoffAt)}${cell.key === todayKey ? ' (hoy)' : ''}: ${cell.matches
-    .map((m) => `${m.match.homeTeam.name} - ${m.match.awayTeam.name}, ${kindLabel[kindOf(m)]}`)
+    .map((m) => `${fixtureName(m.match, m.own)}${m.own ? ` (${ownKindLabel(m.own.kind).toLocaleLowerCase('es')})` : ''}, ${kindLabel[kindOf(m)]}`)
     .join('; ')}`;
 </script>
 

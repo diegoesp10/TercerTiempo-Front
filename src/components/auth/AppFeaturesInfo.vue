@@ -41,6 +41,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Quién ha visto cada vídeo de tus equipos, cuándo y cuántas veces (lo que ve el club no cuenta); los demás que pueden verlo solo ven cuántas personas.',
       'La agenda de todo el club: los entrenamientos y partidos de todos tus equipos en un solo calendario, cada uno con el escudo de su equipo (el filial, con su letra), y lo próximo de todos de un vistazo.',
       'La taquilla de tus partidos en casa, en directo desde el móvil: eliges el de hoy en el calendario de la temporada, inicias la recaudación y apuntas a cada uno que entra con un toque (por tipo de entrada o sin entrada), con las personas y lo recaudado siempre a la vista; si se va la cobertura, no se pierde nada.',
+      'Los partidos que no trae la liga también tienen taquilla: añades un amistoso, uno de copa o un torneo (contra quién o cómo se llama, el día y la hora) y lo cambias o lo borras cuando quieras.',
       'Un enlace o un QR para quien cobra en la puerta, sin cuenta: solo ve la taquilla de ese partido, pueden usarlo dos puertas a la vez y se suma todo; vale hasta el día siguiente y lo quitas cuando quieras.',
       'Lo de cada partido apuntado: cuánta gente vino, cada tipo de entrada con su precio y las vendidas, lo recaudado en la temporada y un archivo para tu hoja de cálculo; si cobraste en papel, lo metes después a mano.',
       'Tus equipos y su cuerpo técnico, temporada a temporada.',

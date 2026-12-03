@@ -178,6 +178,7 @@ import type {
   ClubAttendanceDto,
   MatchAttendanceDto,
   MatchAttendanceRequest,
+  OwnMatchRequest,
   TicketTypeInput,
 } from '@/types/attendance';
 import type { ClubAgendaDto } from '@/types/clubAgenda';
@@ -721,6 +722,11 @@ export const api = {
     remove: (matchId: string) => http<MatchAttendanceDto>(`/api/clubs/me/attendance/matches/${matchId}`, { method: 'DELETE' }),
     /** CSV para Excel (punto y coma, coma decimal): un renglón por tipo de entrada y el total al final. */
     export: (teamId?: string | null) => httpBlob(`/api/clubs/me/attendance/export${qs({ teamId })}`),
+    /** Partidos propios (amistosos, copa, torneos...): los que no trae la liga, para llevar su taquilla. Devuelven su fila. */
+    createOwn: (body: OwnMatchRequest) => http<MatchAttendanceDto>('/api/clubs/me/attendance/own-matches', { method: 'POST', body }),
+    updateOwn: (id: string, body: OwnMatchRequest) =>
+      http<MatchAttendanceDto>(`/api/clubs/me/attendance/own-matches/${id}`, { method: 'PUT', body }),
+    removeOwn: (id: string) => http<void>(`/api/clubs/me/attendance/own-matches/${id}`, { method: 'DELETE' }),
   },
   /**
    * Taquilla en directo de un partido: la de la cuenta del club (por el partido) o la del enlace de la puerta (sin cuenta,

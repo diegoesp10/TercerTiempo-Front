@@ -222,8 +222,12 @@ día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva
 (`/club/taquilla/:matchId`): un botón grande por tipo de entrada y otro «Sin entrada» (cada toque, una persona),
 «Deshacer» siempre abajo, personas y recaudado a la vista y «Cerrar la taquilla». «Enlace para la puerta» saca un
 enlace con QR (`/taquilla/:token`) para quien cobra sin cuenta: la misma pantalla, solo de ese partido. Cerrada, se
-corrige a mano (por ejemplo, con lo contado en papel) y se exporta a CSV. Para probar el directo hace falta un partido
-en casa ese día. En *Agenda* (`/club/agenda`): los
+corrige a mano (por ejemplo, con lo contado en papel) y se exporta a CSV. «Añadir partido» (siempre en la cabecera, y en
+el aviso si no hay ninguno) abre `OwnMatchModal`: un partido propio que no trae la liga (Amistoso, Copa, Torneo u Otro
+con `ChoiceToggle`, equipo si hay varios, rival o nombre, día, hora y campo), que sale en el calendario y en la tabla
+con su tipo y lleva su taquilla igual; «Editar el partido» lo cambia o lo borra con su taquilla, nunca con ella abierta
+(`ownMatch.ts`: sin rival, el partido va por su nombre). Para probar el directo hace falta un partido en casa ese día:
+basta con añadir un amistoso para hoy. En *Agenda* (`/club/agenda`): los
 entrenamientos y partidos de todas sus plantillas en un solo calendario, cada uno con el escudo de su equipo (el del
 club si no tiene; el filial que comparte escudo, con su letra al lado: «B»), filtro por equipo y «Lo próximo»; en el
 mes salen todos los de cada día (la fila crece, sin «+N más»), y a
@@ -540,7 +544,8 @@ src/
 │   │                 RedeemedPassesTable y MyPassRequestsTable, con passes.ts), RequestAccessModal,
 │   │                 ClubBalanceCard («Cobrar»), ClubPayoutsTab
 │   ├── attendance/   taquilla: BoxOfficeBoard (la de la puerta, en directo), HomeMatchCalendar (partidos en casa),
-│   │                 TicketTypesModal (tipos y precios) y DoorLinkModal (enlace con QR)
+│   │                 TicketTypesModal (tipos y precios), DoorLinkModal (enlace con QR) y OwnMatchModal
+│   │                 (partidos propios: amistosos, copa, torneos; nombres y tipos en ownMatch.ts)
 │   ├── licensing/    PlanCards, LicensePanel, LicenseBanner, IndividualLicenseSection (licencia individual),
 │   │                 MockCheckoutForm (pasarela simulada), StorageMeter y StoragePacksEditor (espacio de vídeo)
 │   ├── personal/     herramientas propias: FollowButton, FollowCard, OwnToolsPanel, OwnToolsLocked, AgendaCalendar
