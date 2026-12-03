@@ -4,10 +4,13 @@
 #                 backend).
 #   -SkipBuild    reutiliza las imágenes existentes.
 #   -BackendPath  carpeta del repositorio del backend (por defecto ..\backend).
+#   -Red          la web escucha también en la red local (por defecto solo en este equipo), para abrirla desde el móvil
+#                 conectado a la misma red, p. ej. la puerta de la taquilla.
 param(
     [ValidateSet('Development', 'Production', 'Pilot', 'FakeDatos')][string]$Environment = 'Development',
     [switch]$SkipBuild,
-    [string]$BackendPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'backend')
+    [string]$BackendPath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'backend'),
+    [switch]$Red
 )
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
@@ -44,7 +47,19 @@ if (-not $network) { Invoke-Native { docker network create tercer-tiempo-net | O
 if (-not $SkipBuild) {
     Invoke-Native { docker compose build } 'No se pudo construir la imagen de la web.'
 }
+# Siempre se fija, también sin -Red: la variable se queda en la sesión de PowerShell y una ejecución anterior con -Red no
+# debe dejar la web abierta a la red.
+$env:TT_WEB_BIND = if ($Red) { '0.0.0.0' } else { '127.0.0.1' }
 Invoke-Native { docker compose up -d --wait --wait-timeout 120 } 'La web no alcanzó un estado saludable. Consulta docker compose logs.'
 $port = if ($env:TT_WEB_PORT) { $env:TT_WEB_PORT } else { '8180' }
 Write-Host "Web Docker lista: http://127.0.0.1:$port (/jobs para la administración)" -ForegroundColor Green
+if ($Red) {
+    # Los enlaces y los QR (puerta de la taquilla, pases, invitaciones) llevan la dirección con la que se abre la web: para
+    # que el móvil los abra, también en este equipo hay que entrar por la de la red.
+    $addresses = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notmatch '^(127|169\.254)\.' -and $_.InterfaceAlias -notmatch 'vEthernet|WSL|Loopback' } |
+        Select-Object -ExpandProperty IPAddress
+    foreach ($address in $addresses) { Write-Host "En la red local: http://${address}:$port (entra así también aquí para que los QR lleven esta dirección)" -ForegroundColor Green }
+    Write-Warning 'La web queda abierta a cualquiera de esta red hasta que se vuelva a arrancar sin -Red. Sin https no hay notificaciones, ni copiar al portapapeles, ni pantalla siempre encendida en la puerta.'
+}
 docker compose ps

@@ -430,12 +430,22 @@ Desktop en modo Linux:
 .\Start-Docker.ps1 -Environment Pilot         # web + API del piloto con clubes
 .\Start-Docker.ps1 -Environment Production    # web + API de publicación (secretos en .env.production del backend)
 .\Start-Docker.ps1 -SkipBuild                 # reutiliza las imágenes
+.\Start-Docker.ps1 -Environment FakeDatos -Red  # además abierta a la red local, para el móvil (p. ej. la taquilla)
 ```
 
 Si la API no está en marcha, el script la arranca antes con el `Start-Docker.ps1` del backend y en el mismo entorno
 (carpeta `..\backend`, o la que diga `-BackendPath`). Si ya hay una API en marcha de otro entorno, solo avisa: la web
 habla con esa, y para cambiarla hay que lanzar el script del backend. La imagen de la web es la misma en todos los
 entornos; lo que cambia es la API (ver el README del backend). `TT_WEB_PORT` cambia el puerto (8180 por defecto).
+
+**Desde el móvil en la misma red** (la puerta de la taquilla, un pase, una invitación): `-Red` hace que la web escuche
+también en la red local (`TT_WEB_BIND=0.0.0.0`; sin `-Red` vuelve a solo `127.0.0.1`) y el script dice su dirección,
+p. ej. `http://192.168.1.20:8180`. Los enlaces y los QR se arman con la dirección con la que se abre la web, así que en
+el ordenador también hay que entrar por esa (y volver a iniciar sesión: la sesión va por dirección). El cortafuegos de
+Windows ya deja pasar a Docker Desktop; si el móvil no llega, mira que la Wi-Fi no aísle a sus clientes. Sin https la
+página no es un contexto seguro: no hay notificaciones, ni copiar al portapapeles, ni pantalla siempre encendida en la
+puerta (la taquilla genera sus identificadores sin `crypto.randomUUID`). Para todo eso, o desde fuera de casa, un túnel
+con https como el del piloto.
 
 - `nginx.conf`: rutas de la SPA (el HTML siempre sin caché), proxy de `/api` (hasta 300 s, por la sincronización manual
   de `/jobs`) y de `/media`: reproducción y descarga por rangos sin búfer (hasta 1 h) y subida en trozos de 16 MB que
@@ -454,7 +464,8 @@ entornos; lo que cambia es la API (ver el README del backend). `TT_WEB_PORT` cam
 - Para cumplir la CSP sin scripts en línea, el tema claro/oscuro se aplica desde `public/theme-init.js`, y los iconos
   del reproductor (Plyr) se sirven desde `public/vendor/plyr` en vez de su CDN.
 - Contenedor sin privilegios (`nginx-unprivileged`, sin capacidades, `no-new-privileges`), de solo lectura con `/tmp`
-  en memoria y 64 MB de memoria; el puerto solo escucha en `127.0.0.1` y `GET /healthz` es su comprobación de salud.
+  en memoria y 64 MB de memoria; el puerto solo escucha en `127.0.0.1` (en toda la red local con `-Red`) y
+  `GET /healthz` es su comprobación de salud.
 
 ## Estructura
 

@@ -10,8 +10,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    # Solo en este equipo; Start-Docker.ps1 -Red pone TT_WEB_BIND=0.0.0.0 para abrirla desde el móvil en la misma red.
     ports:
-      - "127.0.0.1:${TT_WEB_PORT:-8180}:8080"
+      - "${TT_WEB_BIND:-127.0.0.1}:${TT_WEB_PORT:-8180}:8080"
     networks:
       - tercertiempo
     mem_limit: 64m
