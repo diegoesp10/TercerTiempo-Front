@@ -5,7 +5,9 @@ import { api } from '@/api';
 import { ApiError, errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 import FitBox from '@/components/ui/FitBox.vue';
+import InfoTip from '@/components/ui/InfoTip.vue';
 import Modal from '@/components/ui/Modal.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import SortHeader from '@/components/ui/SortHeader.vue';
@@ -17,6 +19,7 @@ import ExportAttendanceModal from '@/components/attendance/ExportAttendanceModal
 import HomeMatchCalendar from '@/components/attendance/HomeMatchCalendar.vue';
 import OwnMatchModal from '@/components/attendance/OwnMatchModal.vue';
 import TicketTypesModal from '@/components/attendance/TicketTypesModal.vue';
+import type { ChoiceOption } from '@/components/ui/choice';
 import { fixtureName, hasNoRival, ownCaption, ownKindLabel } from '@/components/attendance/ownMatch';
 import { centsToEuros, eurosToCents } from '@/components/passes/passes';
 import { boxOfficeDevice } from '@/composables/useBoxOffice';
@@ -65,9 +68,12 @@ const result = (m: MatchAttendanceDto) =>
   m.match.homeGoals !== null && m.match.awayGoals !== null ? `${m.match.homeGoals} - ${m.match.awayGoals}` : null;
 const offField = (m: MatchAttendanceDto) => m.match.status === 'Cancelled' || m.match.status === 'Postponed';
 
-// --- El partido elegido: el de hoy (o el que tenga la taquilla abierta), si no el próximo, si no el último ---
-const selectedId = ref<string | null>(null);
-const selected = computed(() => homeMatches.value.find((m) => m.matchId === selectedId.value) ?? null);
+// --- El partido elegido (en la tabla o en el calendario): arriba y en el resumen. Sin elegir, arriba va el de hoy (o el
+// que tenga la taquilla abierta), si no el próximo, si no el último; y el resumen es lo que va de temporada. ---
+const pickedId = ref<string | null>(null);
+const picked = computed(() => homeMatches.value.find((m) => m.matchId === pickedId.value) ?? null);
+const featured = computed(() => defaultMatch(homeMatches.value));
+const selected = computed(() => picked.value ?? featured.value);
 const hero = ref<HTMLElement | null>(null);
 
 function defaultMatch(list: MatchAttendanceDto[]) {
@@ -76,19 +82,27 @@ function defaultMatch(list: MatchAttendanceDto[]) {
     .sort((a, b) => Date.parse(a.match.kickoffAt) - Date.parse(b.match.kickoffAt))[0];
   return list.find((m) => m.isOpen) ?? list.find((m) => m.isToday && !offField(m)) ?? next ?? list[0] ?? null;
 }
+// Al volver de la taquilla en directo llega el partido en la dirección: se elige una vez, al cargar.
+let askedPicked = false;
 watch(
   homeMatches,
   (list) => {
-    if (selectedId.value && list.some((m) => m.matchId === selectedId.value)) return;
+    if (pickedId.value && !list.some((m) => m.matchId === pickedId.value)) pickedId.value = null;
+    if (askedPicked || list.length === 0) return;
+    askedPicked = true;
     const asked = typeof route.query.partido === 'string' ? list.find((m) => m.matchId === route.query.partido) : undefined;
-    selectedId.value = (asked ?? defaultMatch(list))?.matchId ?? null;
+    if (asked) pickedId.value = asked.matchId;
   },
   { immediate: true },
 );
 
-function select(m: MatchAttendanceDto, scroll = false) {
-  selectedId.value = m.matchId;
+function pick(matchId: string, scroll = false) {
+  pickedId.value = matchId;
   if (scroll) hero.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function unpick() {
+  pickedId.value = null;
+  if (route.query.partido) void router.replace({ query: { ...route.query, partido: undefined } });
 }
 
 type HeroState = 'open' | 'today' | 'closedToday' | 'upcoming' | 'recorded' | 'pending' | 'off';
@@ -120,18 +134,68 @@ const seasonSummary = computed(() =>
     .join(' '),
 );
 
-const totals = computed(() => {
-  const people = recorded.value.reduce((sum, m) => sum + (m.spectators ?? 0), 0);
-  const revenue = recorded.value.reduce((sum, m) => sum + m.revenueCents, 0);
+// --- El resumen: lo que va de temporada (por partido apuntado o en total) o, con un partido elegido, solo ese partido ---
+type SummaryView = 'average' | 'total';
+const summaryView = ref<SummaryView>('average');
+const summaryOptions: ChoiceOption<SummaryView>[] = [
+  { value: 'average', label: 'Media por partido', title: 'Lo que da de media cada partido apuntado' },
+  { value: 'total', label: 'Total', title: 'Lo que suman los partidos apuntados' },
+];
+
+interface Figures { people: number; tickets: number; free: number; revenue: number }
+const season = computed(() => {
   const count = recorded.value.length;
-  return {
-    matches: count,
-    people,
-    averagePeople: count ? Math.round(people / count) : null,
-    tickets: recorded.value.reduce((sum, m) => sum + m.ticketsSold, 0),
-    revenue,
-    averageRevenue: count ? Math.round(revenue / count) : null,
-  };
+  const total: Figures = { people: 0, tickets: 0, free: 0, revenue: 0 };
+  for (const m of recorded.value) {
+    total.people += m.spectators ?? 0;
+    total.tickets += m.ticketsSold;
+    total.free += m.freeEntries;
+    total.revenue += m.revenueCents;
+  }
+  const average = (value: number) => (count ? Math.round(value / count) : 0);
+  const mean: Figures = { people: average(total.people), tickets: average(total.tickets), free: average(total.free), revenue: average(total.revenue) };
+  return { count, total, mean };
+});
+
+// Un partido sin cifras dice por qué en cada casilla, en vez de un 0 que parecería un partido sin público.
+function withoutFigures(m: MatchAttendanceDto) {
+  if (m.recorded) return null;
+  if (offField(m)) return m.match.status === 'Cancelled' ? 'Partido cancelado' : 'Partido aplazado';
+  if (m.isToday) return 'Hoy: la taquilla aún no se ha abierto';
+  return m.started ? 'Sin apuntar' : 'Por jugar';
+}
+
+interface SummaryCard { key: string; label: string; value: string | null; hint?: string; accent?: boolean }
+const summaryCards = computed<SummaryCard[]>(() => {
+  const { count, total, mean } = season.value;
+  const m = picked.value;
+  if (!m) {
+    const byMatch = summaryView.value === 'average';
+    // La cifra grande es la que se ha elegido; debajo, la otra.
+    const pair = (key: keyof Figures, format: (value: number) => string) =>
+      !count
+        ? { value: null }
+        : byMatch
+          ? { value: format(mean[key]), hint: `${format(total[key])} en total` }
+          : { value: format(total[key]), hint: `${format(mean[key])} de media por partido` };
+    return [
+      { key: 'matches', label: 'Partidos apuntados', value: number(count), hint: rows.value.length ? `de ${number(rows.value.length)} en casa ya jugados` : 'Ninguno jugado todavía', accent: true },
+      { key: 'people', label: 'Personas', ...pair('people', number) },
+      { key: 'tickets', label: 'Entradas vendidas', ...pair('tickets', number) },
+      { key: 'revenue', label: 'Recaudación', ...pair('revenue', money) },
+    ];
+  }
+  const missing = withoutFigures(m);
+  // Para comparar, la media de la temporada; si este es el único apuntado, la media es él mismo y no se pone.
+  const compare = (key: keyof Figures, format: (value: number) => string) =>
+    missing ? missing : count > 1 ? `${format(mean[key])} de media en la temporada` : undefined;
+  const own = (value: number, format: (value: number) => string) => (missing ? null : format(value));
+  return [
+    { key: 'free', label: 'Sin entrada', value: own(m.freeEntries, number), hint: compare('free', number) },
+    { key: 'people', label: 'Personas', value: own(m.spectators ?? 0, number), hint: compare('people', number) },
+    { key: 'tickets', label: 'Entradas vendidas', value: own(m.ticketsSold, number), hint: compare('tickets', number) },
+    { key: 'revenue', label: 'Recaudación', value: own(m.revenueCents, money), hint: compare('revenue', money) },
+  ];
 });
 
 type SortKey = 'match' | 'people' | 'tickets' | 'revenue';
@@ -408,7 +472,7 @@ async function ownSaved(row: MatchAttendanceDto) {
   if (teamId.value && teamId.value !== row.teamId) teamId.value = '';
   await run();
   const listed = homeMatches.value.find((m) => m.matchId === row.matchId);
-  if (listed) select(listed, true);
+  if (listed) pick(listed.matchId, true);
   notice.value = `${fixture(row)}: ${added ? 'partido añadido a la taquilla' : 'cambios guardados'}.${listed ? '' : ' Es de otra temporada: elígela para verlo aquí.'}`;
 }
 async function ownRemoved(name: string) {
@@ -540,19 +604,45 @@ const exportOpen = ref(false);
           <!-- Elegir otro partido en el calendario -->
           <section class="card">
             <h2 class="mb-2 font-semibold text-slate-900">Partidos en casa</h2>
-            <HomeMatchCalendar :matches="homeMatches" :selected-id="selectedId" @select="selectedId = $event" />
+            <HomeMatchCalendar :matches="homeMatches" :selected-id="selected?.matchId ?? null" @select="pick($event)" />
           </section>
         </div>
 
-        <!-- Totales de la temporada -->
-        <div class="@container mb-6">
-          <div class="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
-            <StatCard label="Partidos apuntados" :value="number(totals.matches)" :hint="rows.length ? `de ${number(rows.length)} en casa ya jugados` : 'Ninguno jugado todavía'" accent />
-            <StatCard label="Personas" :value="number(totals.people)" :hint="totals.averagePeople !== null ? `${number(totals.averagePeople)} de media por partido` : undefined" />
-            <StatCard label="Entradas vendidas" :value="number(totals.tickets)" />
-            <StatCard label="Recaudación" :value="money(totals.revenue)" :hint="totals.averageRevenue !== null ? `${money(totals.averageRevenue)} de media por partido` : undefined" />
+        <!-- Resumen: lo que va de temporada o, con un partido elegido, solo ese partido -->
+        <section class="@container mb-6" aria-labelledby="attendance-summary-title">
+          <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div class="min-w-0 flex-1 basis-48">
+              <div class="flex items-center gap-1">
+                <h2 id="attendance-summary-title" class="min-w-0 break-words font-semibold text-slate-900">
+                  <template v-if="picked">{{ fixture(picked) }}<span v-if="result(picked)" class="ml-1.5 font-figures tabular-nums text-slate-600">{{ result(picked) }}</span></template>
+                  <template v-else>Lo que va de temporada</template>
+                </h2>
+                <InfoTip class="-my-1" label="Qué cifras salen en el resumen">
+                  <template v-if="picked">
+                    Las cifras de este partido y, debajo, la media de la temporada para compararlas. «Ver la temporada» quita
+                    el partido elegido y vuelve a lo que va de temporada.
+                  </template>
+                  <template v-else>
+                    Lo que va de temporada en los partidos en casa apuntados: «Media por partido» reparte lo de todos entre
+                    los partidos apuntados y «Total» lo suma. Los partidos sin apuntar no cuentan. Elige un partido en la
+                    tabla o en el calendario para ver solo sus cifras.
+                  </template>
+                </InfoTip>
+              </div>
+              <p class="text-xs text-slate-500">
+                <template v-if="picked">{{ formatKickoff(picked.match.kickoffAt) }}<template v-if="teams.length > 1"> · {{ picked.teamName }}</template><template v-if="picked.isOpen"> · en directo</template></template>
+                <template v-else>Temporada {{ attendance.seasonLabel ?? 'actual' }}<template v-if="selectedTeam"> · {{ selectedTeam.teamName }}</template></template>
+              </p>
+            </div>
+            <button v-if="picked" type="button" class="btn-secondary btn-sm" title="Quitar el partido elegido y volver a lo que va de temporada" @click="unpick">
+              <Icon icon="xmark" class="mr-1.5 h-3 w-3" />Ver la temporada
+            </button>
+            <ChoiceToggle v-else v-model="summaryView" :options="summaryOptions" label="Cifras de la temporada" size="xs" min-item="8rem" />
           </div>
-        </div>
+          <div class="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
+            <StatCard v-for="card in summaryCards" :key="card.key" :label="card.label" :value="card.value" :hint="card.hint" :accent="card.accent" />
+          </div>
+        </section>
 
         <section class="card">
           <h2 class="font-semibold text-slate-900">Partidos jugados en casa</h2>
@@ -576,11 +666,11 @@ const exportOpen = ref(false);
                 <tr
                   v-for="m in sorted"
                   :key="m.matchId"
-                  :class="m.matchId === selectedId ? 'bg-brand-500/10' : ''"
+                  :class="m.matchId === pickedId ? 'bg-brand-500/10' : ''"
                   class="group-data-[stacked]/att:flex group-data-[stacked]/att:flex-wrap group-data-[stacked]/att:items-center group-data-[stacked]/att:gap-x-4 group-data-[stacked]/att:gap-y-1 group-data-[stacked]/att:py-3"
                 >
                   <td class="py-2 pr-3 group-data-[stacked]/att:basis-full group-data-[stacked]/att:p-0">
-                    <button type="button" class="break-words text-left text-slate-900 hover:underline" :title="`Ver ${fixture(m)} arriba`" @click="select(m, true)">
+                    <button type="button" class="break-words text-left text-slate-900 hover:underline" :aria-pressed="m.matchId === pickedId" :title="`Ver ${fixture(m)} arriba y sus cifras en el resumen`" @click="pick(m.matchId, true)">
                       {{ fixture(m) }}<span v-if="result(m)" class="ml-1.5 font-figures font-semibold tabular-nums text-slate-600">{{ result(m) }}</span>
                     </button>
                     <p class="text-xs text-slate-500">
@@ -607,7 +697,7 @@ const exportOpen = ref(false);
                     <button v-else-if="m.canRecord" type="button" :class="m.recorded ? 'btn-ghost' : 'btn-secondary'" class="btn-sm" @click="openCorrection(m)">
                       <Icon :icon="m.recorded ? 'pen' : 'ticket'" class="mr-1.5 h-3 w-3" />{{ m.recorded ? 'Corregir' : 'Apuntar' }}
                     </button>
-                    <button v-else type="button" class="btn-ghost btn-sm" @click="select(m, true)">Ver</button>
+                    <button v-else type="button" class="btn-ghost btn-sm" @click="pick(m.matchId, true)">Ver</button>
                   </td>
                 </tr>
               </tbody>

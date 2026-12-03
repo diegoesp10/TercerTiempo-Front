@@ -217,7 +217,11 @@ que ocupa cada equipo y cada partido (tablas ordenables con `useSort` y `FitBox`
 subidas en curso, «Comprobar en el almacén» y el mismo editor de ampliaciones, que no baja de lo que ocupan los vídeos
 (el «−» se para ahí y dice por qué); los vídeos los borra el cuerpo técnico.
 Al subir un vídeo, `VideoUploader` pide lo que le queda al club y no deja empezar uno que no cabe (la barra de `VideoFileCheck` pinta lo ocupado, lo que ocupará el vídeo y lo que quedará). Con lo que admite el partido ya subido (el completo o las dos partes, que no se mezclan), en lugar del formulario sale un aviso de que hay que eliminar antes el que hay. En *Taquilla* (`/club/taquilla`, pide la licencia del club
-vigente): solo los partidos en casa, en un calendario de la temporada con el de hoy recuadrado y el elegido arriba; el
+vigente): solo los partidos en casa, en un calendario de la temporada con el de hoy recuadrado y el elegido arriba.
+Debajo, el resumen sigue al partido elegido (en la tabla o en el calendario): solo sus cifras (sin entrada, personas,
+entradas y recaudación), con la media de la temporada debajo para comparar; sin apuntar, «—» y por qué, nunca un 0.
+Sin partido elegido (o con «Ver la temporada»), lo que va de temporada en los partidos apuntados, por partido o en total
+(`ChoiceToggle` «Media por partido / Total»). El
 día del partido, «Iniciar la recaudación» (tipos de entrada y precios) lleva a la **taquilla en directo**
 (`/club/taquilla/:matchId`): un botón grande por tipo de entrada y otro «Sin entrada» (cada toque, una persona),
 «Deshacer» siempre abajo, personas y recaudado a la vista y «Cerrar la taquilla». «Enlace para la puerta» saca un
