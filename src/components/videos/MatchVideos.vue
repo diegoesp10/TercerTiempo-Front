@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import VideoUploader from '@/components/videos/VideoUploader.vue';
+import InfoTip from '@/components/ui/InfoTip.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Spinner from '@/components/ui/Spinner.vue';
@@ -233,12 +234,12 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
 <template>
   <section class="card">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
+      <div class="flex min-w-0 items-center gap-1">
         <h2 class="font-semibold text-slate-900">Vídeo del partido</h2>
-        <p class="mt-1 max-w-2xl text-xs text-slate-500">
-          Lo sube el cuerpo técnico del equipo que grabó el partido, una vez jugado. Es privado: lo ve su
-          plantilla y quien tenga un pase de este partido que le haya dado el club.
-        </p>
+        <InfoTip label="Quién sube el vídeo y quién lo ve">
+          Lo sube el cuerpo técnico del equipo que grabó el partido, una vez jugado. Es privado: lo ve su plantilla y quien
+          tenga un pase de este partido que le haya dado el club.
+        </InfoTip>
       </div>
       <Badge v-if="videos.length > 0" tone="slate">{{ videos.length === 1 ? '1 vídeo' : `${videos.length} vídeos` }}</Badge>
     </div>
@@ -325,19 +326,27 @@ const accessIcon = (video: MatchVideoDto) => (video.access === 'Locked' ? 'lock'
           </div>
 
           <div v-if="mine(video)" class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-slate-600">
-            <div class="min-w-0 space-y-1">
-              <p v-if="video.status === 'Uploaded' || video.status === 'Processing'">
-                <Icon icon="circle-info" class="mr-1.5 h-3 w-3 text-accent-400" />El servidor prueba antes con unos trozos si comprimirlo (sin bajar de 1080p) lo aligera de verdad: si ya viene comprimido, se queda tal cual; si no, lo comprime, y un partido entero puede tardar un par de horas. Mientras tanto se ve y se descarga tal cual se subió.
-              </p>
-              <p v-else-if="video.status === 'Failed'">
-                <Icon icon="triangle-exclamation" class="mr-1.5 h-3 w-3 text-warning" />No se pudo comprimir<template v-if="video.processingError">: {{ video.processingError }}</template>. Se sirve tal cual se subió.
-              </p>
-              <p><Icon icon="lock" class="mr-1.5 h-3 w-3 text-slate-400" />Solo lo ve tu plantilla. Para que alguien de fuera lo vea o lo descargue, dale un pase de este partido.</p>
-              <p v-if="analyzable">
-                <Icon icon="magnifying-glass" class="mr-1.5 h-3 w-3 text-accent-400" />El analizador saca del vídeo una propuesta para el acta interna (tiros, posesión, quién jugó); tarda unos dos tercios de lo que dura el vídeo.
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <p v-if="video.status === 'Failed'" class="min-w-0 flex-1">
+              <Icon icon="triangle-exclamation" class="mr-1.5 h-3 w-3 text-warning" />No se pudo comprimir<template v-if="video.processingError">: {{ video.processingError }}</template>. Se sirve tal cual se subió.
+            </p>
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+              <!-- La ayuda de cada vídeo, solo si se pide: lo que hace el servidor, quién lo ve y qué saca el analizador. -->
+              <InfoTip label="Sobre este vídeo">
+                <ul class="space-y-2">
+                  <li v-if="video.status === 'Uploaded' || video.status === 'Processing'" class="flex gap-2">
+                    <Icon icon="rotate-right" class="mt-0.5 h-3 w-3 shrink-0 text-accent-400" />
+                    <span>El servidor prueba antes con unos trozos si comprimirlo (sin bajar de 1080p) lo aligera de verdad: si ya viene comprimido, se queda tal cual; si no, lo comprime, y un partido entero puede tardar un par de horas. Mientras tanto se ve y se descarga tal cual se subió.</span>
+                  </li>
+                  <li class="flex gap-2">
+                    <Icon icon="lock" class="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
+                    <span>Solo lo ve tu plantilla. Para que alguien de fuera lo vea o lo descargue, dale un pase de este partido.</span>
+                  </li>
+                  <li v-if="analyzable" class="flex gap-2">
+                    <Icon icon="magnifying-glass" class="mt-0.5 h-3 w-3 shrink-0 text-accent-400" />
+                    <span>El analizador saca del vídeo una propuesta para el acta interna (tiros, posesión, quién jugó); tarda unos dos tercios de lo que dura el vídeo.</span>
+                  </li>
+                </ul>
+              </InfoTip>
               <button v-if="analyzable" type="button" class="btn-secondary btn-sm py-1.5" :disabled="video.status === 'Uploaded' || video.status === 'Processing'" :title="video.status === 'Uploaded' || video.status === 'Processing' ? 'Cuando termine de comprimirse' : 'Ir a la sección «Del vídeo» del acta interna'" @click="emit('analyze')">
                 <Icon icon="magnifying-glass" class="mr-1.5 h-3 w-3" />Analizar el vídeo
               </button>

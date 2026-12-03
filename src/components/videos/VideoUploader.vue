@@ -5,6 +5,7 @@ import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import SearchSelect, { type SelectOption } from '@/components/ui/SearchSelect.vue';
+import InfoTip from '@/components/ui/InfoTip.vue';
 import VideoFileCheck from '@/components/videos/VideoFileCheck.vue';
 import { contentTypeFor, verdictOf, videoChecks } from '@/components/videos/videoChecks';
 import { confirmDialog } from '@/composables/useConfirm';
@@ -245,7 +246,21 @@ async function submit() {
         </div>
 
         <div>
-          <span class="label">Archivo de vídeo</span>
+          <div class="mb-1 flex items-center gap-1">
+            <span class="label mb-0">Archivo de vídeo</span>
+            <InfoTip class="-my-1" label="Qué vídeo se puede subir y cómo va la subida">
+              <ul class="space-y-2">
+                <li class="flex gap-2">
+                  <Icon icon="circle-check" class="mt-0.5 h-3 w-3 shrink-0 text-success" />
+                  <span>Al elegirlo te decimos si es apto antes de subir nada: MP4 (H.264) o WebM, hasta 20 GB y que quepa en el espacio de vídeo del club. Mejor en 1080p y en horizontal.</span>
+                </li>
+                <li class="flex gap-2">
+                  <Icon icon="cloud-arrow-up" class="mt-0.5 h-3 w-3 shrink-0 text-accent-400" />
+                  <span>La subida sigue en un panel abajo mientras usas Tercer Tiempo: no hace falta quedarse en esta página, solo no cerrar la pestaña. Si se corta, eligiendo el mismo archivo sigue donde se quedó (durante 24 horas).</span>
+                </li>
+              </ul>
+            </InfoTip>
+          </div>
           <div
             ref="dropRef"
             class="flex cursor-pointer items-center rounded-xl border-2 border-dashed transition"
@@ -269,9 +284,8 @@ async function submit() {
             </template>
             <template v-else>
               <p class="text-sm font-medium text-slate-800">{{ isOverDropZone ? 'Suéltalo aquí' : 'Arrastra el vídeo aquí o haz clic para elegirlo' }}</p>
-              <p class="text-xs text-slate-500">
-                Al elegirlo te decimos si es apto antes de subir nada<template v-if="space">
-                  · <span :class="spaceTone">{{ space.full ? 'el club no tiene espacio libre' : `al club le quedan ${formatStorage(space.freeBytes)} libres` }}</span></template>
+              <p v-if="space" class="text-xs" :class="spaceTone">
+                {{ space.full ? 'El club no tiene espacio libre para vídeos' : `Al club le quedan ${formatStorage(space.freeBytes)} libres` }}
               </p>
             </template>
           </div>
@@ -293,9 +307,6 @@ async function submit() {
               <button type="button" class="btn-ghost" @click="clearFile">Elegir otro</button>
             </div>
             <p v-if="!chosenPart" class="text-xs font-medium text-warning-strong">Elige arriba «Qué subes» para poder subirlo.</p>
-            <p v-if="verdict !== 'fail'" class="text-xs text-slate-500">
-              La subida sigue en un panel abajo mientras usas Tercer Tiempo: no hace falta quedarse en esta página, solo no cerrar la pestaña.
-            </p>
           </div>
         </VideoFileCheck>
 

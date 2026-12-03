@@ -274,7 +274,12 @@ jugadores en forma del rival). Cuando ya se ha jugado, además:
   visualizaciones», a todos los que pueden verlo): `VideoPlayer` emite `watched` cuando lleva 10 s de vídeo avanzando
   reproduciéndose (los saltos no cuentan) y la lista lo apunta con el mismo ticket (`api.videos.recordView`, también desde
   «Ver en el vídeo»); un fallo ahí no se enseña. Quien lo subió y el club del equipo (`canSeeViewers`) tienen «Quién lo
-  ha visto» (`VideoViewersModal`: persona, primera y última vez y veces, ordenable y en bloques si no cabe).
+  ha visto» (`VideoViewersModal`: persona, primera y última vez y veces, ordenable y en bloques si no cabe). El
+  reproductor lleva los botones de ±10 s de Plyr y, como en las apps de vídeo, doble clic (o dos toques, que se miden a
+  mano porque no todos los móviles mandan el doble clic) en el tercio izquierdo o derecho salta 10 s; en el centro, la
+  pantalla completa de Plyr. Con poco ancho, consultas de contenedor quitan los ±10 s, la ventana flotante y el volumen y,
+  por debajo de 260 px, el tiempo y la velocidad. Las explicaciones de la tarjeta y del subidor van en `InfoTip` (botón
+  «i» que las enseña al pasar el ratón o al pulsarlo, en `<body>` y dentro de la pantalla), no en la página.
 - **«Pases»**: quién de fuera ve el acta interna o el vídeo de este partido. **«Árbitros»**: la nota al equipo arbitral.
 
 **Acta sin cerrar por el árbitro**: mientras la federación tiene publicadas las alineaciones pero el árbitro aún no ha
@@ -483,13 +488,15 @@ src/
 │   ├── auth/         AuthPitchPlay (pizarra de las pantallas de acceso), AppFeaturesInfo («Qué incluye»),
 │   │                 ChangePasswordCard
 │   ├── ui/           SearchSelect, ChoiceToggle, SearchCombobox, ResponsiveTabs, FitBox, SortHeader, SortPicker,
-│   │                 BackButton, Modal, ConfirmDialog, Skeleton, Spinner, ErrorPage, StatCard, Badge, Alert…
+│   │                 BackButton, Modal, ConfirmDialog, Skeleton, Spinner, ErrorPage, StatCard, Badge, Alert, InfoTip
+│   │                 (ayuda tras un botón «i»)…
 │   ├── sheet/        InternalSheetTable (acta interna), OfficialSheetPanel, SheetComparison, SheetReferees,
 │   │                 VideoProposalPanel («Del vídeo», con VideoCrop y VideoMomentsModal), SheetOpenBadge (acta
 │   │                 sin cerrar por el árbitro)
 │   ├── videos/       MatchVideos (lista, análisis, pases y visualizaciones), VideoUploader (elegir y comprobar),
 │   │                 VideoFileCheck (apto o no, requisitos y espacio), videoChecks.ts, UploadDock (panel flotante de
-│   │                 la subida), VideoPlayer (Plyr; avisa cuando cuenta como visto), VideoViewersModal (quién lo ha visto)
+│   │                 la subida), VideoPlayer (Plyr; ±10 s con botones y doble clic a los lados; avisa cuando cuenta como
+│   │                 visto), VideoViewersModal (quién lo ha visto)
 │   ├── trainings/    TrainingCalendar (FullCalendar; con eventos de varios equipos en la agenda del club, cada uno con
 │   │                 CalendarTeamMark: su escudo y la letra del filial de teamMarks), squadDesks.ts (lo de cada plantilla en las agendas del
 │   │                 técnico y del club), SquadAgendaBoard (la agenda de una sola plantilla: la del jugador y la que

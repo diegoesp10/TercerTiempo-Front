@@ -81,6 +81,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Del vídeo, solo las acciones que se ven: pases con el balón golpeado, pérdidas y recuperaciones con el balón controlado, y del portero, paradas y saques desde su área (nunca pases ni pérdidas).',
       'En el análisis manda el balón: se le busca también entre fotograma y fotograma, su recorrido sigue a la cámara y la calidad se mide sobre el tiempo en juego; a quien no se le ve el dorsal se le reconoce por su aspecto, solo si en ese mismo partido se comprueba que acierta.',
       'Cada vídeo, con el nombre del partido (los dos equipos y la fecha) en cuanto se sube; lo que ocupa lo ven quien lo subió y el club.',
+      'Reproductor con botones para retroceder y avanzar 10 segundos, y doble clic o dos toques a cada lado de la imagen para saltar, también a pantalla completa.',
       'Solo se comprime lo que de verdad se aligera: un vídeo que ya viene comprimido se queda como está, sin perder calidad, y se analiza enseguida; mientras se comprime, ves en qué fase va y cuánto le queda.',
       'Antes de subir un vídeo te decimos si es apto: formato, imagen, duración, lo que ocupa y si cabe en el espacio del club, cada requisito con lo que tiene tu archivo. La subida reserva su sitio y sigue en un panel flotante mientras usas la app, con pausa y cancelar.',
       'Cuántas personas han visto cada vídeo, con su contador como en las plataformas de vídeo; en los que subes tú, también quién lo ha visto, cuándo y cuántas veces (lo que ves tú no cuenta).',
