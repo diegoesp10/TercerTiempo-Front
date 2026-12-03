@@ -141,7 +141,8 @@ async function remove() {
       <Alert v-if="locked" kind="warning">La taquilla de este partido está abierta: ciérrala antes de cambiar o borrar el partido.</Alert>
       <Alert v-if="error" kind="error">{{ error }}</Alert>
 
-      <fieldset :disabled="locked || busy" class="space-y-4">
+      <!-- min-w-0: un fieldset no encoge por debajo de su contenido y en 280 px se saldría de la ventana. -->
+      <fieldset :disabled="locked || busy" class="min-w-0 space-y-4">
         <div>
           <span class="label">Tipo</span>
           <ChoiceToggle v-model="form.kind" :options="OWN_MATCH_KINDS" label="Tipo de partido" />
@@ -190,7 +191,7 @@ async function remove() {
 
     <template #footer>
       <div class="flex flex-wrap items-center justify-end gap-2">
-        <button v-if="own" type="button" class="btn-ghost-danger mr-auto" :disabled="busy || locked" @click="remove"><Icon icon="trash" class="mr-1.5 h-3 w-3" />Borrar el partido</button>
+        <button v-if="own" type="button" class="btn-ghost-danger mr-auto" :disabled="busy || locked" @click="remove"><Icon icon="trash" class="mr-1.5 h-3 w-3" />Borrar</button>
         <button type="button" class="btn-ghost" :disabled="busy" @click="emit('close')">Cancelar</button>
         <button type="submit" form="own-match-form" class="btn-primary" v-busy="busy" :disabled="busy || locked">{{ own ? 'Guardar' : 'Añadir el partido' }}</button>
       </div>
