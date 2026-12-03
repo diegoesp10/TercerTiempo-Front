@@ -22,8 +22,21 @@ const typeIcon: Record<SearchItemDto['type'], string> = {
   squad: 'users',
   referee: 'flag',
 };
-/** Clubes y equipos de un club verificado llevan su insignia junto al nombre. */
-const verifiedAt = computed(() => (props.item.type === 'club' || props.item.type === 'team' ? props.item.verifiedAt ?? null : null));
+/** Clubes, equipos de un club verificado, jugadores y técnicos con la cuenta verificada llevan la insignia junto al nombre. */
+const verifiedKind = computed(() => {
+  switch (props.item.type) {
+    case 'club':
+    case 'team':
+      return 'club' as const;
+    case 'player':
+      return 'player' as const;
+    case 'coach':
+      return 'coach' as const;
+    default:
+      return null;
+  }
+});
+const verifiedAt = computed(() => (verifiedKind.value ? props.item.verifiedAt ?? null : null));
 const badgeTone = (badge: string) => (badge.startsWith('Tu') || badge.startsWith('De tu') || badge === 'Partido tuyo' ? 'blue' : 'slate');
 </script>
 
@@ -52,7 +65,7 @@ const badgeTone = (badge: string) => (badge.startsWith('Tu') || badge.startsWith
     <!-- Texto -->
     <div class="min-w-0 flex-1">
       <p class="break-words font-semibold text-slate-900" :class="compact ? 'text-sm' : ''">
-        <template v-for="(part, i) in title" :key="i"><mark v-if="part.match" class="rounded-sm bg-accent-400/25 px-0.5 text-inherit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template><template v-if="verifiedAt">&nbsp;<VerifiedBadge :since="verifiedAt" :name="item.type === 'club' ? item.title : null" in-link :size="compact ? 'xs' : 'sm'" /></template>
+        <template v-for="(part, i) in title" :key="i"><mark v-if="part.match" class="rounded-sm bg-accent-400/25 px-0.5 text-inherit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template><template v-if="verifiedAt">&nbsp;<VerifiedBadge :since="verifiedAt" :kind="verifiedKind ?? 'club'" :name="item.type === 'team' ? null : item.title" in-link :size="compact ? 'xs' : 'sm'" /></template>
       </p>
       <p v-if="item.subtitle || item.date" class="break-words text-xs text-slate-500">
         {{ item.subtitle }}<template v-if="item.date"> · {{ formatKickoff(item.date) }}</template>

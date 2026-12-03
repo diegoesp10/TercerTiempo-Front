@@ -86,7 +86,10 @@ const kit = computed(() =>
 
 /** El club corrige la plantilla publicada de sus propios equipos. */
 function onRosterUpdated(roster: typeof data.value extends infer T ? (T extends { roster: infer R } ? R : never) : never) {
-  if (data.value) data.value = { ...data.value, roster, rosterPublished: roster.length > 0 };
+  // Lo que devuelve la edición no trae desde cuándo están verificados: se conserva el de cada ficha.
+  const verified = new Map((data.value?.roster ?? []).map((e) => [e.id, e.verifiedAt ?? null]));
+  const merged = roster.map((e) => ({ ...e, verifiedAt: e.verifiedAt ?? verified.get(e.id) ?? null }));
+  if (data.value) data.value = { ...data.value, roster: merged, rosterPublished: merged.length > 0 };
 }
 
 // `lineup` no tiene columna: es el orden de la plantilla (por posición y nombre) y el de partida. La temporada se
@@ -354,6 +357,7 @@ async function linkToClub() {
                           class="font-medium text-slate-800 hover:text-brand-500 hover:underline"
                         >{{ entry.fullName }}</RouterLink>
                         <span v-else class="font-medium text-slate-800">{{ entry.fullName }}</span>
+                        <template v-if="entry.verifiedAt">&nbsp;<VerifiedBadge :since="entry.verifiedAt" :name="entry.fullName" kind="player" size="xs" /></template>
                         <span class="block text-xs text-slate-500">{{ entry.position ? positionLabels[entry.position] : 'Sin posición' }}</span>
                       </span>
                     </span>

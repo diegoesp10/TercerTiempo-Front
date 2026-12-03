@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { api } from '@/api';
 import PlayerHeroCard, { type HeroStat } from '@/components/players/PlayerHeroCard.vue';
 import PlayerPhotoWizard from '@/components/players/PlayerPhotoWizard.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -111,6 +112,9 @@ function onPhotoSaved(coach: CoachDto) {
       :meta="meta"
       :stats="heroStats"
     >
+      <template v-if="data.verifiedAt" #name-badge>
+        <VerifiedBadge :since="data.verifiedAt" :name="data.displayName" kind="coach" size="xl" />
+      </template>
       <template #actions>
         <Badge tone="blue"><Icon icon="user-group" class="mr-1 text-2xs" />Cuerpo técnico</Badge>
         <DisciplineBadge v-if="main" :discipline="main.discipline?.next" staff reason />

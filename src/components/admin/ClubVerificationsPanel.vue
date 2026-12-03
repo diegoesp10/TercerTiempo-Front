@@ -8,15 +8,13 @@ import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import InfoTip from '@/components/ui/InfoTip.vue';
 import SortHeader from '@/components/ui/SortHeader.vue';
-import { confirmDialog } from '@/composables/useConfirm';
 import { useSort } from '@/composables/useSort';
 import type { AdminClubDto } from '@/types/api';
 import { formatDate } from '@/utils/format';
 
 /**
- * Clubes con cuenta y su verificación: el administrador da o quita la insignia de verificado que sale junto al nombre del
- * club en el buscador, en Equipos y en la ficha de sus equipos. Un club que se da de alta con la invitación hecha para él
- * ya entra verificado.
+ * Clubes con cuenta y su verificación. El club queda verificado al aceptar el correo que le llega al darse de alta (con o
+ * sin invitación); el administrador no verifica a mano: a uno sin verificar le puede volver a mandar el correo.
  */
 const props = defineProps<{ token: string }>();
 const emit = defineEmits<{ unauthorized: [] }>();
@@ -25,6 +23,7 @@ const clubs = ref<AdminClubDto[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const saving = ref<string | null>(null);
+const sent = ref<string | null>(null);
 const search = ref('');
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -65,19 +64,11 @@ async function load() {
   loading.value = false;
 }
 
-async function setVerified(club: AdminClubDto, verified: boolean) {
-  if (!verified) {
-    const ok = await confirmDialog({
-      title: `Quitar la verificación a ${club.name}`,
-      message: 'Dejará de salir la insignia de verificado junto a su nombre. Si se vuelve a verificar, contará desde ese día.',
-      confirmLabel: 'Quitar la verificación',
-      danger: true,
-    });
-    if (!ok) return;
-  }
+async function sendEmail(club: AdminClubDto) {
   saving.value = club.id;
-  const updated = await guard(() => adminApi.setClubVerification(props.token, club.id, verified));
-  if (updated) clubs.value = clubs.value.map((c) => (c.id === updated.id ? updated : c));
+  sent.value = null;
+  const result = await guard(() => adminApi.sendClubVerificationEmail(props.token, club.id));
+  if (result) sent.value = `Correo mandado a ${result.email} para que ${club.name} lo acepte.`;
   saving.value = null;
 }
 
@@ -91,8 +82,9 @@ onMounted(load);
         <h2 class="font-semibold text-slate-900">Clubes verificados</h2>
         <InfoTip label="Qué es la verificación">
           La insignia azul sale junto al nombre del club y de sus equipos en el buscador, en Equipos, en la ficha de cada
-          equipo y en su panel, con la fecha desde la que está verificado. Un club que se da de alta con la invitación hecha
-          para él entra verificado; aquí se verifica a mano o se le quita.
+          equipo y en su panel, con la fecha desde la que está verificado. Darse de alta no basta, tampoco con la invitación:
+          el club queda verificado al aceptar el correo que le llega al terminar el alta (lo mismo técnicos y jugadores). Si
+          no le llegó o caducó (dura 7 días), aquí se le puede volver a mandar; como mucho uno cada 2 minutos.
         </InfoTip>
       </div>
       <p v-if="clubs.length" class="text-xs text-slate-500">{{ verifiedCount }} de {{ clubs.length }} verificados</p>
@@ -104,6 +96,7 @@ onMounted(load);
     </label>
 
     <Alert v-if="error" kind="error" class="mb-3">{{ error }}</Alert>
+    <Alert v-else-if="sent" kind="success" class="mb-3">{{ sent }}</Alert>
     <p v-if="!loading && clubs.length === 0" class="text-sm text-slate-500">Todavía no hay clubes con cuenta.</p>
     <p v-else-if="!loading && filtered.length === 0" class="text-sm text-slate-500">Ningún club coincide con la búsqueda.</p>
 
@@ -132,11 +125,8 @@ onMounted(load);
               <Badge v-else tone="amber">Sin verificar</Badge>
             </td>
             <td class="whitespace-nowrap px-3 py-2 text-right">
-              <button v-if="club.verifiedAt" type="button" class="btn-ghost-danger text-xs" v-busy="saving === club.id" :disabled="saving === club.id" @click="setVerified(club, false)">
-                Quitar
-              </button>
-              <button v-else type="button" class="btn-secondary btn-sm" v-busy="saving === club.id" :disabled="saving === club.id" @click="setVerified(club, true)">
-                Verificar
+              <button v-if="!club.verifiedAt" type="button" class="btn-secondary btn-sm" v-busy="saving === club.id" :disabled="saving === club.id" @click="sendEmail(club)">
+                Reenviar el correo
               </button>
             </td>
           </tr>

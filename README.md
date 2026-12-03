@@ -84,11 +84,15 @@ rejilla); `SearchCombobox`, el buscador que no toca la lista de debajo. Las tabl
 `SortHeader` (si `FitBox` las pasa a fichas, con el «Ordenar por» de `SortPicker`) y las listas de jugadores se pueden agrupar por posición (`GroupByPositionToggle`). Iconos de **Font
 Awesome** (`src/icons.ts`). Los escudos (`TeamCrest`) van en un círculo claro en listas y fichas; dentro de los eventos
 de los calendarios, con `bare`, enteros y sin círculo, sobre el color del evento (la API ya los sirve sin el fondo
-blanco pintado). Los clubes verificados llevan junto a su nombre `VerifiedBadge` (`components/clubs`): un sello azul
-propio con su tic que, al pasar el ratón o al pulsarlo, abre una tarjeta con «Club verificado» y desde cuándo lo está
-(`verifiedAt` / `clubVerifiedAt` de la API). Sale en el buscador (clubes y equipos), en Equipos, en el título de la
+blanco pintado). Las cuentas verificadas (las que han aceptado el correo del alta) llevan junto a su nombre
+`VerifiedBadge` (`components/clubs`): un sello azul propio con su tic que, al pasar el ratón o al pulsarlo, abre una
+tarjeta con «Club verificado», «Técnico verificado» o «Jugador verificado» (`kind`) y desde cuándo lo está
+(`verifiedAt` / `clubVerifiedAt` de la API). Los clubes, en el buscador (clubes y equipos), en Equipos, en el título de la
 ficha de cada equipo y del panel del club (hueco `title-badge` de `PageHeader`, pegado a la última palabra) y en el
-desplegable del alta; dentro de un enlace (`in-link`) no es un botón y pulsarlo abre la tarjeta sin seguir el enlace.
+desplegable del alta; jugadores y técnicos, en el buscador, tras el apellido en su ficha (hueco `name-badge` de
+`PlayerHeroCard`: ficha pública, perfil interno, «Mi panel» y perfil del técnico), en la plantilla y en el cuerpo técnico
+de cada equipo. Dentro de un enlace o de una fila que se pulsa (`in-link`) no es un botón y pulsarlo abre la tarjeta sin
+seguir el enlace.
 
 Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
 la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en escritorio, se mueve con el viento con
@@ -130,6 +134,11 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
   (`PasswordChecklist`). Al guardarla (`/api/auth/password/reset`) la API cierra todas las sesiones de la cuenta: si la de
   este navegador era de esa cuenta, se olvida y se va a «Entrar» con el email escrito y el aviso (en memoria,
   `auth.recoveryEmail` y `auth.passwordReset`, nunca en la dirección ni en el navegador); con otra cuenta dentro, esa sigue.
+- **Verificar la cuenta**: al terminar el alta llega al correo un enlace a `/verificar-cuenta#token` (`VerifyAccountView`,
+  sin sesión y con el token tratado igual que el de la contraseña): `POST /api/auth/verify` verifica la cuenta y la página
+  enseña la insignia con desde cuándo (si la cuenta de este navegador es esa, `auth.setAccount` la marca ya). Mientras
+  `account.verifiedAt` sea null, `VerificationBanner` (bajo la cabecera, en `AppShell`) lo recuerda con «Mandarme otro
+  correo» (`POST /api/auth/verification`, con el porqué en la «i»); se puede apartar hasta recargar.
 - **App instalable**: `public/manifest.webmanifest` (iconos en `public/icons/`; el de la pantalla de inicio del iPhone,
   en `index.html`) y el service worker `public/sw.js`, que `utils/serviceWorker.ts` registra cuando la página ya ha
   cargado (`src/pwa.ts`, desde `main.ts`). Solo guarda la página sin conexión (`public/offline.html`) y su escudo: las
@@ -425,7 +434,7 @@ aviso (`PassReceived`) que lleva a «Por canjear».
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
 vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
 pases, Vídeos, Clubes e invitaciones (las invitaciones de la beta y «Clubes verificados», `ClubVerificationsPanel`,
-para verificar un club o quitarle la verificación), Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Junto
+desde cuándo está verificado cada club y, al que no lo está, «Reenviar el correo» para que lo acepte), Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Junto
 a «Actualizar» y «Salir», «Ajustes» lleva a `/ajustes`, donde el administrador elige el tema.
 «Vídeos» (`VideosAdminPanel`, 02-12-2026) habla con el servicio de vídeo (`/media/admin/videos`): dónde se guardan
 (siempre Cloudflare R2: el bucket y la carpeta del entorno), totales (vídeos, lo que ocupan y las subidas a medias), la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
@@ -437,7 +446,9 @@ lectura (banda «Modo administrador»).
 
 **Contraseña olvidada**: «Entrar» → «¿Has olvidado tu contraseña?» → el email de la cuenta. En desarrollo y en
 FakeDatos el correo no se manda: queda como `.eml` en la carpeta que dice el README del backend (*Correo*); su enlace
-abre «Contraseña nueva» (`/contrasena-nueva#…`) y, tras guardarla, «Entrar» con el aviso.
+abre «Contraseña nueva» (`/contrasena-nueva#…`) y, tras guardarla, «Entrar» con el aviso. Lo mismo el correo para
+verificar la cuenta que llega al darse de alta (o con «Mandarme otro correo»): su enlace abre `/verificar-cuenta#…`. Las
+cuentas inventadas de FakeDatos ya están verificadas.
 
 **Notificaciones**: Ajustes (el jugador, «Mi perfil») → «Notificaciones» → activarlas (el navegador pide permiso) →
 «Mandar una de prueba». Para un aviso de verdad, con el jugador suscrito en un navegador, enviar su convocatoria desde la
@@ -582,7 +593,8 @@ src/
 │       legal/, privacy/ (CookieBanner), settings/ (PushSettingsCard: las notificaciones) y suggestions/
 │       (sugerencias de los jugadores al acta)
 └── views/        HomeView (portada o panel de cada cuenta), LoginView, RegisterView, ForgotPasswordView
-                  (/recuperar-contrasena), ResetPasswordView (/contrasena-nueva), JoinView (/invitacion),
+                  (/recuperar-contrasena), ResetPasswordView (/contrasena-nueva), VerifyAccountView
+                  (/verificar-cuenta), JoinView (/invitacion),
                   TeamsView, TeamDetailView, PlayerCardView, MatchDetailView, LeagueView, SearchView, SettingsView,
                   ServerErrorView y NotFoundView
     ├── club/     ClubHomeView, LicensePlansView (/licencias), LicenseCheckoutView (/pago), ClubPassesView,

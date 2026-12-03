@@ -20,6 +20,8 @@ import type {
   PassPreviewDto,
   PassRecipientDto,
   AccountDto,
+  VerificationEmailDto,
+  AccountVerifiedDto,
   AppointmentDto,
   AuthResponse,
   BeginVideoUploadRequest,
@@ -243,6 +245,11 @@ export const api = {
     /** Pone la contraseña nueva con el enlace: la API cierra todas las sesiones de la cuenta y no abre ninguna. */
     resetPassword: (body: ResetPasswordRequest) =>
       http<null>('/api/auth/password/reset', { method: 'POST', body, anonymous: true }),
+    /** Verifica la cuenta con el enlace del correo del alta (sin sesión: se abre desde el programa de correo). */
+    verifyAccount: (token: string) =>
+      http<AccountVerifiedDto>('/api/auth/verify', { method: 'POST', body: { token }, anonymous: true, silent: true }),
+    /** Vuelve a mandar a la cuenta el correo para verificarla (uno cada 2 minutos y 5 al día). */
+    resendVerification: () => http<VerificationEmailDto>('/api/auth/verification', { method: 'POST', silent: true }),
     /** Token nuevo con la cookie de la sesión (que se cambia por otra); null si ya no hay sesión que renovar. */
     refresh: () => sessionCall<AuthResponse>('/api/auth/refresh'),
     /** Cierra la sesión en el servidor (con la cookie o, si no llega, con el token que aún vale). */

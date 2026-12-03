@@ -67,6 +67,8 @@ const router = createRouter({
     // el enlace del correo vale aunque en este navegador haya otra cuenta dentro.
     { path: '/recuperar-contrasena', name: 'forgot-password', component: () => import('@/views/ForgotPasswordView.vue'), meta: { root: true } },
     { path: '/contrasena-nueva', name: 'reset-password', component: () => import('@/views/ResetPasswordView.vue'), meta: { root: true } },
+    // El enlace del correo del alta: verifica la cuenta sin sesión (se abre desde el programa de correo, en cualquier navegador).
+    { path: '/verificar-cuenta', name: 'verify-account', component: () => import('@/views/VerifyAccountView.vue'), meta: { root: true } },
     { path: '/invitacion/:code?', name: 'join', component: () => import('@/views/JoinView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
     { path: '/codigo-acceso', name: 'redeem', component: () => import('@/views/coach/RedeemView.vue'), meta: { requiresAuth: true, profileOnly: true } },
     { path: '/tecnicos/:coachId', name: 'coach', component: () => import('@/views/coach/CoachProfileView.vue'), props: true, meta: { requiresAuth: true } },

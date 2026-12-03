@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { api } from '@/api';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import PlayerHeroCard from '@/components/players/PlayerHeroCard.vue';
 import PositionSummaryPicker from '@/components/players/PositionSummaryPicker.vue';
 import ShirtNumberUsage from '@/components/players/ShirtNumberUsage.vue';
@@ -168,6 +169,9 @@ const band = computed(() => {
       :photo-url="data.entry.photoUrl"
       :stats="band"
     >
+      <template v-if="data.verifiedAt ?? data.entry.verifiedAt" #name-badge>
+        <VerifiedBadge :since="(data.verifiedAt ?? data.entry.verifiedAt)!" :name="data.entry.fullName" kind="player" size="xl" />
+      </template>
       <template #actions>
         <Badge v-if="data.isMe" tone="blue">Eres tú</Badge>
         <Badge v-if="data.extended" tone="green">{{ data.internalProfileLink ? 'De tu club' : 'Perfil público' }}</Badge>

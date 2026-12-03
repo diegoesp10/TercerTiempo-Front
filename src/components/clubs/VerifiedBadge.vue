@@ -3,17 +3,39 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { popoverZIndex } from '@/composables/useModalStack';
 
 /**
- * Insignia de club verificado: Tercer Tiempo ha comprobado que la cuenta es del club. Va pegada al nombre del club o de
- * sus equipos (buscador, Equipos, ficha del equipo, panel del club) y, al pasar el ratón o al pulsarla, abre una tarjeta
- * con desde cuándo lo está. Dentro de un enlace (`in-link`, p. ej. una tarjeta de equipo) no es un botón: al pulsarla
- * enseña la tarjeta en vez de seguir el enlace. La tarjeta va a <body> para que ninguna caja la recorte y se coloca
- * siempre dentro de la pantalla, como la ayuda «i».
+ * Insignia de cuenta verificada: el club, el técnico o el jugador ha aceptado el correo que le llegó al darse de alta,
+ * así que está dentro de Tercer Tiempo. Va pegada a su nombre (buscador, Equipos, ficha del equipo, plantilla, cuerpo
+ * técnico, fichas y paneles) y, al pasar el ratón o al pulsarla, abre una tarjeta con desde cuándo lo está. Dentro de un
+ * enlace (`in-link`, p. ej. una tarjeta de equipo) no es un botón: al pulsarla enseña la tarjeta en vez de seguir el
+ * enlace. La tarjeta va a <body> para que ninguna caja la recorte y se coloca siempre dentro de la pantalla, como la
+ * ayuda «i».
  */
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(
-  defineProps<{ since: string; name?: string | null; size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'; inLink?: boolean }>(),
-  { name: null, size: 'sm', inLink: false },
+  defineProps<{
+    since: string;
+    name?: string | null;
+    kind?: 'club' | 'coach' | 'player';
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+    inLink?: boolean;
+  }>(),
+  { name: null, kind: 'club', size: 'sm', inLink: false },
 );
+
+const KINDS = {
+  club: {
+    title: 'Club verificado',
+    text: 'El club ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Tercer Tiempo y lo que publica lo publica el club.',
+  },
+  coach: {
+    title: 'Técnico verificado',
+    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Tercer Tiempo y es quien dice ser.',
+  },
+  player: {
+    title: 'Jugador verificado',
+    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Tercer Tiempo y es quien dice ser.',
+  },
+} as const;
 
 const GAP = 8;
 const MARGIN = 12;
@@ -38,7 +60,8 @@ const fullDate = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long
 const sinceDate = computed(() => new Date(props.since));
 const sinceMonth = computed(() => monthYear.format(sinceDate.value));
 const sinceDay = computed(() => fullDate.format(sinceDate.value));
-const label = computed(() => `Club verificado desde ${sinceMonth.value}`);
+const copy = computed(() => KINDS[props.kind]);
+const label = computed(() => `${copy.value.title} desde ${sinceMonth.value}`);
 
 const trigger = ref<HTMLElement | null>(null);
 const panel = ref<HTMLDivElement | null>(null);
@@ -180,12 +203,12 @@ onBeforeUnmount(() => {
           <path d="M7.6 12.4l3 3 5.9-6.4" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <div class="min-w-0">
-          <p class="font-display text-base font-extrabold leading-tight tracking-tight text-slate-900">Club verificado</p>
+          <p class="font-display text-base font-extrabold leading-tight tracking-tight text-slate-900">{{ copy.title }}</p>
           <p v-if="name" class="break-words text-xs font-medium text-slate-600">{{ name }}</p>
         </div>
       </div>
       <div class="space-y-2.5 px-4 py-3 text-xs leading-relaxed text-slate-600">
-        <p>Tercer Tiempo ha comprobado que esta cuenta es la del club: lo que publica lo publica el club.</p>
+        <p>{{ copy.text }}</p>
         <p class="flex items-center gap-2 font-semibold text-slate-900">
           <Icon icon="calendar-check" class="h-3.5 w-3.5 shrink-0 text-brand-500" />
           <span>Verificado desde <time :datetime="since" :title="sinceDay">{{ sinceMonth }}</time></span>

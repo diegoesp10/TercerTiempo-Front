@@ -4,6 +4,7 @@ import { onClickOutside, useEventListener } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import BrandMark from '@/components/layout/BrandMark.vue';
 import LicenseBanner from '@/components/licensing/LicenseBanner.vue';
+import VerificationBanner from '@/components/auth/VerificationBanner.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import UploadDock from '@/components/videos/UploadDock.vue';
 import LoadingBar from '@/components/layout/LoadingBar.vue';
@@ -335,6 +336,7 @@ async function logoutAdmin() {
       </button>
     </div>
     <LicenseBanner />
+    <VerificationBanner />
     <SearchPalette v-if="canSearch" />
     <ConfirmDialog />
     <UploadDock v-if="auth.isAuthenticated" />

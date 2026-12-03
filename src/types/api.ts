@@ -180,6 +180,8 @@ export interface CoachProfileDto {
   teams: CoachTeamDto[];
   /** Balance de todos sus equipos mientras estuvo con ellos (cada partido una vez). */
   summary?: CoachSummaryDto | null;
+  /** Desde cuándo tiene la cuenta verificada (aceptó el correo del alta); null si no lo está. */
+  verifiedAt?: string | null;
 }
 
 export interface CoachSummaryDto {
@@ -989,6 +991,20 @@ export interface AccountDto {
    * entrenador, biblioteca, planificación y previas), con la licencia individual.
    */
   independent: boolean;
+  /** Desde cuándo está verificada la cuenta (aceptó el correo del alta); null mientras no lo acepte. */
+  verifiedAt?: string | null;
+}
+
+/** A qué correo se ha mandado el enlace para verificar la cuenta. */
+export interface VerificationEmailDto {
+  email: string;
+}
+
+/** La cuenta que se acaba de verificar con el enlace del correo. */
+export interface AccountVerifiedDto {
+  type: AccountType;
+  name: string;
+  verifiedAt: string;
 }
 
 export interface AuthResponse {
@@ -1619,6 +1635,8 @@ export interface RosterEntryDto {
   stats: RosterEntryStatsDto | null;
   /** Dorsales que ha llevado según las actas oficiales, del más usado al menos. La ficha no tiene un dorsal fijo. */
   shirtNumbers: ShirtNumberUsageDto[];
+  /** Desde cuándo está verificada la cuenta del jugador de esta ficha; null si no tiene cuenta o no la ha verificado. */
+  verifiedAt?: string | null;
 }
 
 /** Un dorsal y cuánto lo ha llevado un jugador: el de cada partido sale de su acta. */
@@ -1701,6 +1719,8 @@ export interface PlayerCardDto {
   isMe: boolean;
   /** Partidos que ha jugado ya el equipo en la temporada, para comparar con los suyos. */
   teamMatchesPlayed?: number;
+  /** Desde cuándo está verificada su cuenta; null si no tiene o no la ha verificado. */
+  verifiedAt?: string | null;
 }
 
 export interface RosterEntryRequest {
@@ -1762,6 +1782,8 @@ export interface TeamStaffMemberDto {
   coachId: string | null;
   /** Si ya tiene perfil en la app; si no, sale con el nombre del acta oficial. */
   hasProfile: boolean;
+  /** Desde cuándo tiene la cuenta verificada; null si no tiene perfil o no la ha verificado. */
+  verifiedAt?: string | null;
   /** Sus tarjetas de la temporada y cómo llega al próximo partido; null si solo está nombrado en la app. */
   discipline?: StaffDisciplineDto | null;
 }
@@ -2309,6 +2331,8 @@ export interface SquadPlayerProfileDto {
   matches: PlayerMatchPointDto[];
   /** Dorsales que ha llevado: en cada partido, el apuntado en el acta interna y, si no, el del acta oficial. */
   shirtNumbers: ShirtNumberUsageDto[];
+  /** Desde cuándo está verificada la cuenta del jugador; null si no tiene o no la ha verificado. */
+  verifiedAt?: string | null;
 }
 
 export interface SquadTimelinePointDto {
@@ -4040,7 +4064,7 @@ export interface SearchItemDto {
   date: string | null;
   badges: string[];
   score: number;
-  /** Clubes y equipos: desde cuándo está verificado el club en Tercer Tiempo (null si no lo está). */
+  /** Clubes y equipos: desde cuándo está verificado el club; jugadores y técnicos: su cuenta (null si no lo está). */
   verifiedAt?: string | null;
 }
 

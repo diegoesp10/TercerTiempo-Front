@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { api } from '@/api';
 import { ApiError, errorMessage } from '@/api/http';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
 import RosterPlayerModal from '@/components/teams/RosterPlayerModal.vue';
 import RosterStatsSummary from '@/components/teams/RosterStatsSummary.vue';
@@ -99,7 +100,7 @@ async function add() {
               <span class="flex items-center gap-2">
                 <PlayerAvatar :src="entry.photoUrl" :name="entry.fullName" size="sm" class="shrink-0" />
                 <span class="min-w-0">
-                  <span class="font-medium text-slate-800">{{ entry.fullName }}</span>
+                  <span class="font-medium text-slate-800">{{ entry.fullName }}</span><template v-if="entry.verifiedAt">&nbsp;<VerifiedBadge :since="entry.verifiedAt" :name="entry.fullName" kind="player" size="xs" in-link /></template>
                   <Badge v-if="entry.managedByClub" tone="blue" class="ml-1">Club</Badge>
                   <span class="block text-xs text-slate-500">{{ entry.position ? positionLabels[entry.position] : 'Sin posición' }}</span>
                 </span>

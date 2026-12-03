@@ -9,7 +9,8 @@ import { crestFor } from '@/utils/crests';
  * Cabecera de ficha de jugador, al estilo de las tarjetas de estadísticas de los medios deportivos: el equipo en
  * pequeño, el nombre a gran tamaño, una banda oscura con las tres o cuatro cifras que importan y, si el club ha subido
  * su foto, el jugador recortado a la derecha. Sin foto, el dorsal ocupa ese sitio. Bajo las acciones puede ir un
- * selector (hueco `summary`) para ver la banda como la de otro puesto.
+ * selector (hueco `summary`) para ver la banda como la de otro puesto. Tras el apellido, la insignia de cuenta verificada
+ * (hueco `name-badge`).
  */
 export interface HeroStat {
   label: string;
@@ -65,7 +66,7 @@ const nameParts = computed(() => {
         <PlayerAvatar v-if="photoUrl" :src="photoUrl" :name="name" size="lg" class="mt-3 lg:hidden" />
         <h1 class="mt-2 font-display leading-[0.92] text-slate-900">
           <span v-if="nameParts.first" class="block text-2xl font-semibold tracking-tight text-slate-500 sm:text-3xl">{{ nameParts.first }}</span>
-          <span class="block break-words font-extrabold tracking-[-0.03em]" style="font-size: clamp(2.4rem, 8.5vw, 4.75rem)">{{ nameParts.last }}</span>
+          <span class="block break-words font-extrabold tracking-[-0.03em]" style="font-size: clamp(2.4rem, 8.5vw, 4.75rem)">{{ nameParts.last }}<span v-if="$slots['name-badge']" class="ml-2 inline-flex align-middle text-base leading-none tracking-normal sm:ml-3"><slot name="name-badge" /></span></span>
         </h1>
         <p v-if="meta" class="mt-3 text-sm text-slate-500">{{ meta }}</p>
         <div class="mt-5 flex flex-wrap items-center gap-3">

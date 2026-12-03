@@ -6,6 +6,7 @@ import Badge from '@/components/ui/Badge.vue';
 import GroundCard from '@/components/trainings/GroundCard.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import PlayerHeroCard from '@/components/players/PlayerHeroCard.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import PositionSummaryPicker from '@/components/players/PositionSummaryPicker.vue';
 import ShirtNumberUsage from '@/components/players/ShirtNumberUsage.vue';
 import type { MyCallUpDto, MyTrainingDto, PerformanceWithMatchDto } from '@/types/api';
@@ -160,6 +161,9 @@ const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
       :meta="positionLabels[data.player.position]"
       :stats="heroStats"
     >
+      <template v-if="auth.account?.verifiedAt" #name-badge>
+        <VerifiedBadge :since="auth.account.verifiedAt" :name="data.player.displayName" kind="player" size="xl" />
+      </template>
       <template #actions>
         <DashboardSearch />
         <RouterLink :to="{ name: 'squad', params: { squadId: squad.squadId } }" class="btn-secondary min-w-0 max-w-full">

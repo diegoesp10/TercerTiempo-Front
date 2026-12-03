@@ -4,6 +4,7 @@ import Badge from '@/components/ui/Badge.vue';
 import CardTally from '@/components/ui/CardTally.vue';
 import DisciplineBadge from '@/components/squads/DisciplineBadge.vue';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { officialStaffLabel, staffRoleLabels } from '@/utils/format';
 import type { TeamStaffDto, TeamStaffMemberDto } from '@/types/api';
 
@@ -66,6 +67,7 @@ function detail(member: TeamStaffMemberDto) {
                   class="font-medium text-slate-800 hover:text-brand-500 hover:underline"
                 >{{ member.name }}</RouterLink>
                 <span v-else class="font-medium text-slate-800">{{ member.name }}</span>
+                <VerifiedBadge v-if="member.verifiedAt" :since="member.verifiedAt" :name="member.name" kind="coach" size="xs" />
                 <Badge v-if="!member.hasProfile && !nobodyInApp" tone="slate" title="Figura en las actas oficiales, pero todavía no tiene perfil en Tercer Tiempo">
                   Sin perfil en la app aún
                 </Badge>

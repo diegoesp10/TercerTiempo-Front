@@ -12,6 +12,7 @@ import ChartCard from '@/components/charts/ChartCard.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PlayerHeroCard from '@/components/players/PlayerHeroCard.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import PlayerMatchLog from '@/components/players/PlayerMatchLog.vue';
 import PlayerPhotoWizard from '@/components/players/PlayerPhotoWizard.vue';
 import PositionSummaryPicker from '@/components/players/PositionSummaryPicker.vue';
@@ -140,6 +141,9 @@ const contributions = computed(() => (data.value ? contributionsOption(data.valu
       :meta="`${data.player.position ? positionLabels[data.player.position] : 'Posición sin indicar'}${data.shirtNumbers[0] ? ` · dorsal más usado: ${data.shirtNumbers[0].number}` : ''} · nota media calculada con los datos de sus actas`"
       :stats="heroStats"
     >
+      <template v-if="data.verifiedAt" #name-badge>
+        <VerifiedBadge :since="data.verifiedAt" :name="data.player.fullName" kind="player" size="xl" />
+      </template>
       <template #actions>
         <RatingBadge :rating="data.stats.averageRating" size="lg" />
         <Badge v-if="data.player.status !== 'Active'" :title="'Ya no está en la plantilla: lo suyo se consulta, pero no entra en convocatorias, entrenamientos ni actas nuevas'">
