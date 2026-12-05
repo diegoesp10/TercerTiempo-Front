@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import LegalPage from '@/components/legal/LegalPage.vue';
+import PrivacyChoicesIcon from '@/components/privacy/PrivacyChoicesIcon.vue';
 import { useConsentStore } from '@/stores/consent';
 import type { CookieCategory, CookieStorage } from '@/types/api';
 import { formatDate } from '@/utils/format';
@@ -24,7 +25,7 @@ const categories: CookieCategory[] = ['Necessary', 'Preferences', 'Analytics'];
 const cookiesOf = (category: CookieCategory) => (consent.policy?.cookies ?? []).filter((c) => c.category === category);
 
 const state = computed(() => {
-  if (!consent.saved || consent.needsBanner) return 'Todavía no has elegido (o la política ha cambiado desde tu última elección).';
+  if (!consent.saved || consent.needsBanner) return 'Todavía no has elegido (o la política ha cambiado, o ha pasado un año, desde tu última elección).';
   return consent.analyticsAllowed ? 'Has aceptado la analítica propia.' : 'Has rechazado la analítica propia: solo se usan las necesarias y tus preferencias.';
 });
 </script>
@@ -55,7 +56,9 @@ const state = computed(() => {
       </p>
       <p class="mt-2">
         {{ state }}
-        <button type="button" class="font-semibold text-accent-400 hover:underline" @click="consent.settingsOpen = true">Cambiar mi elección</button>
+        <button type="button" class="inline-flex items-center gap-1.5 font-semibold text-accent-400 hover:underline" @click="consent.openPreferences()">
+          <PrivacyChoicesIcon />Preferencias de cookies
+        </button>
       </p>
     </section>
 
@@ -82,8 +85,11 @@ const state = computed(() => {
     <section>
       <h2>Cómo retirar o cambiar el consentimiento</h2>
       <p>
-        Desde «Cambiar mi elección» en esta página o el enlace «Cookies» del pie, en cualquier momento. Si retiras la
-        analítica, se borra su identificador de tu navegador y dejamos de medir. Las notificaciones se desactivan en
+        Desde «Preferencias de cookies» (el botón con el interruptor) en esta página o en el pie de cualquier página, en
+        cualquier momento: cada categoría tiene su interruptor, y también puedes rechazar o aceptar todo de una vez. Si
+        retiras la analítica, se borra su identificador de tu navegador y dejamos de medir al momento, sin recargar. Tu
+        elección vale un año; pasado ese tiempo, o si cambia esta política, te volvemos a preguntar. Si tu navegador envía la
+        señal de Control Global de Privacidad (GPC), la analítica sigue apagada mientras no la actives tú. Las notificaciones se desactivan en
         «Notificaciones» de tus ajustes (o de «Mi perfil», si eres jugador), quitando el permiso del sitio en el navegador o
         saliendo de tu cuenta. También puedes borrar el almacenamiento del sitio desde los ajustes de tu navegador; con él se
         va también el programa de la web. Más información en la <RouterLink to="/privacidad" class="text-accent-400 hover:underline">política de privacidad</RouterLink>.

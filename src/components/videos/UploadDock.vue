@@ -66,7 +66,7 @@ function share() {
       v-if="job"
       ref="panel"
       class="fixed inset-x-2 z-44 overflow-hidden rounded-2xl border border-line bg-surface shadow-card sm:left-4 sm:right-auto sm:w-[25rem]"
-      :class="consent.needsBanner ? 'bottom-[12.5rem] sm:bottom-[9.5rem] lg:bottom-[7.5rem]' : 'bottom-2 sm:bottom-4'"
+      :class="consent.panelVisible ? 'bottom-[calc(var(--cookie-panel-h,0px)+1rem)] sm:bottom-[calc(var(--cookie-panel-h,0px)+1.5rem)] lg:bottom-4' : 'bottom-2 sm:bottom-4'"
       aria-label="Subida de vídeo"
     >
       <header class="flex items-center gap-3 px-4 py-3">

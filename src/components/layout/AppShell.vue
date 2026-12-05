@@ -19,6 +19,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useSeasonStore } from '@/stores/season';
 import { accountTypeLabels } from '@/utils/format';
 import { useConsentStore } from '@/stores/consent';
+import PrivacyChoicesIcon from '@/components/privacy/PrivacyChoicesIcon.vue';
 import { useVideoUploadStore } from '@/stores/videoUpload';
 import AlertBell from '@/components/alerts/AlertBell.vue';
 import { useFit } from '@/composables/useFit';
@@ -345,22 +346,28 @@ async function logoutAdmin() {
     <ConfirmDialog />
     <UploadDock v-if="auth.isAuthenticated" />
 
-    <main class="mx-auto w-full max-w-page flex-1 px-4 py-6 max-[360px]:px-2 sm:px-6 sm:py-8 lg:px-10" :class="consent.needsBanner ? 'pb-48 sm:pb-36 lg:pb-28' : ''">
+    <main class="mx-auto w-full max-w-page flex-1 px-4 py-6 max-[360px]:px-2 sm:px-6 sm:py-8 lg:px-10">
       <div v-if="!route.meta.root && !route.meta.error" class="mb-4">
         <BackButton />
       </div>
       <slot />
     </main>
 
-    <footer class="border-t border-line bg-surface px-4 py-5 text-center text-xs leading-relaxed text-slate-600">
+    <!-- Con la tarjeta de cookies a la vista, el pie deja debajo su alto para que no tape el final de la página. -->
+    <footer
+      class="border-t border-line bg-surface px-4 py-5 text-center text-xs leading-relaxed text-slate-600"
+      :class="consent.panelVisible ? 'pb-[calc(var(--cookie-panel-h,0px)+1.5rem)]' : ''"
+    >
       <p>
         <span class="font-display text-sm font-semibold uppercase tracking-wide text-slate-600">Atilen</span> · la gestión de tu club, del vestuario a la taquilla
       </p>
       <nav class="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1" aria-label="Información legal">
         <RouterLink to="/privacidad" class="hover:text-slate-700 hover:underline">Política de privacidad</RouterLink>
         <RouterLink to="/condiciones" class="hover:text-slate-700 hover:underline">Condiciones de uso</RouterLink>
-        <RouterLink to="/cookies" class="hover:text-slate-700 hover:underline">Cookies</RouterLink>
-        <button type="button" class="hover:text-slate-700 hover:underline" @click="consent.settingsOpen = true">Configurar cookies</button>
+        <RouterLink to="/cookies" class="hover:text-slate-700 hover:underline">Política de cookies</RouterLink>
+        <button type="button" class="inline-flex items-center gap-1.5 hover:text-slate-700 hover:underline" @click="consent.openPreferences()">
+          <PrivacyChoicesIcon />Preferencias de cookies
+        </button>
         <span>Datos de <a href="https://www.futbolasturiano.es" target="_blank" rel="noopener" class="hover:underline">futbolasturiano.es</a> y <a href="https://www.asturfutbol.es" target="_blank" rel="noopener" class="hover:underline">asturfutbol.es</a></span>
       </nav>
     </footer>

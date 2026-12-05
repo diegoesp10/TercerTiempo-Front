@@ -10,6 +10,7 @@ import { useConsentStore } from './stores/consent';
 import { useSeasonStore } from './stores/season';
 import { installSessionSync } from './stores/sessionSync';
 import { installAnalytics } from './utils/analytics';
+import { installConsentScripts } from './utils/consentScripts';
 import { installFormValidation } from './utils/formValidation';
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
@@ -20,8 +21,10 @@ const app = createApp(App).use(pinia);
 // espera (router) y nada que necesite la sesión sale antes.
 void useAuthStore(pinia).sessionChecked();
 app.use(router).component('Icon', Icon).directive('busy', busy);
-// La analítica propia se instala siempre pero no hace nada sin el consentimiento del visitante.
+// La analítica propia y los scripts que esperan permiso (index.html, type="text/plain" data-cookie-category) solo
+// arrancan con el consentimiento del visitante, y se paran si lo retira.
 installAnalytics(router);
+installConsentScripts(pinia);
 installSessionSync(router);
 // La web como app: el service worker (sin conexión y notificaciones push) se registra cuando la página ya ha cargado.
 installPwa(router, pinia);
