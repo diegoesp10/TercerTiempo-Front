@@ -157,7 +157,7 @@ async function remove() {
 </script>
 
 <template>
-  <Modal :open="open" :title="session ? 'Sesión planificada' : 'Nueva sesión'" size="xl" @close="emit('close')">
+  <Modal :open="open" :title="session ? 'Sesión planificada' : 'Nueva sesión propia'" size="xl" @close="emit('close')">
     <form id="planned-session" class="space-y-5" @submit.prevent="submit">
       <Alert v-if="error" kind="error">{{ error }}</Alert>
 

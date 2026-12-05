@@ -409,10 +409,13 @@ con tres pestañas (`ResponsiveTabs`):
   biblioteca y los de prueba) se pide una vez y se guarda en `components/trainings/squadDesks.ts`, el mismo que usa la
   agenda del club. La sesión propia se
   abre en su ventana (`PlannedSessionModal`); el entrenamiento, aquí mismo (`TrainingSessionModal`; `?sesion=` lo abre
-  al entrar), y el partido, en su página (antes de jugarse, en la convocatoria). Al pulsar un hueco, con plantillas,
+  al entrar), y el partido, en su página (antes de jugarse, en la convocatoria). Dos botones crean cosas distintas:
+  «Nueva sesión propia» (`PlannedSession`, `POST /api/coaches/me/planner`: solo del técnico, sin jugadores) y, con
+  plantillas, «Nuevo entrenamiento» (`TrainingSession`, `POST /api/squads/{id}/trainings`: citación y lista), que es
+  entonces el principal; el «i» de al lado explica la diferencia. Al pulsar un hueco, con plantillas,
   `AgendaPlanChooser` pregunta si es una sesión propia o un entrenamiento de qué plantilla (`TrainingPlanModal` con la
   biblioteca de esa plantilla; «Nuevo entrenamiento» va directo a la plantilla elegida); sin plantillas (cuenta sin
-  club), solo lo suyo.
+  club), solo lo suyo y «Nueva sesión propia» pasa a ser el principal.
 - *Biblioteca* (`/agenda/biblioteca`, `MyLibraryView`): sus ejercicios, que puede copiar a la biblioteca de su
   plantilla o traerse los de ella.
 - *Seguimiento* (`/agenda/seguimiento`, el mismo `FollowsView` con `embedded`).

@@ -11,6 +11,7 @@ import { teamMarks } from '@/components/trainings/teamMarks';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
+import InfoTip from '@/components/ui/InfoTip.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useAccountLicense } from '@/composables/useAccountLicense';
 import { useAsync } from '@/composables/useAsync';
@@ -256,6 +257,11 @@ function planAt(date: string | null, time: string | null = null) {
   chooserOpen.value = true;
 }
 // «Nuevo entrenamiento»: el de la plantilla a la vista; con todas juntas, se elige para cuál.
+const newTrainingHint = computed(() =>
+  chosen.value
+    ? `Un entrenamiento de ${chosen.value.teamName}: sus jugadores lo ven en su agenda y reciben la citación, y pasas lista`
+    : 'Un entrenamiento de una de tus plantillas: sus jugadores lo ven en su agenda y reciben la citación, y pasas lista',
+);
 function newTraining() {
   proposedDate.value = null;
   proposedTime.value = null;
@@ -374,8 +380,21 @@ function onTrialsPromoted() {
           <Badge v-if="activeTrials" tone="amber">{{ activeTrials }}</Badge>
         </button>
       </template>
-      <button v-if="squads.length" type="button" class="btn-secondary" @click="newTraining"><Icon icon="people-group" class="mr-1.5 h-3.5 w-3.5" />Nuevo entrenamiento</button>
-      <button type="button" class="btn-primary" @click="openOwn"><Icon icon="plus" class="mr-1.5 h-3.5 w-3.5" />Nueva sesión</button>
+      <!-- Dos cosas distintas: la sesión propia es solo del técnico (sin jugadores) y el entrenamiento, de la plantilla.
+           Con plantilla, el principal es el entrenamiento; sin ella, la sesión propia es lo único que hay. Van juntos, con
+           el «i» que los explica, para que al partir línea no se separen. -->
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <InfoTip v-if="squads.length" label="Sesión propia o entrenamiento">
+          <p><strong>Nueva sesión propia</strong>: solo para ti, en tu agenda. Con tus ejercicios, sin jugadores ni citación.</p>
+          <p class="mt-2"><strong>Nuevo entrenamiento</strong>: el de la plantilla. Sus jugadores lo ven en su agenda y reciben la citación, avisan si van a faltar y pasas lista.</p>
+        </InfoTip>
+        <button type="button" :class="squads.length ? 'btn-secondary' : 'btn-primary'" title="Solo para ti, en tu agenda: con tus ejercicios, sin jugadores ni citación" @click="openOwn">
+          <Icon icon="pen" class="mr-1.5 h-3.5 w-3.5" />Nueva sesión propia
+        </button>
+        <button v-if="squads.length" type="button" class="btn-primary" :title="newTrainingHint" @click="newTraining">
+          <Icon icon="people-group" class="mr-1.5 h-3.5 w-3.5" />Nuevo entrenamiento
+        </button>
+      </div>
     </div>
 
     <Alert v-for="message in loadErrors" :key="message" kind="warning" class="mb-4">{{ message }}</Alert>
