@@ -296,7 +296,10 @@ entrenamientos y los jugadores a prueba, y la asistencia, en su pestaña, están
 - *Partidos y actas*: cada partido con el estado de su acta.
 - *Estadísticas*: gráficos del equipo (resultados y puntos, nota media por partido, reparto de goles, minutos y ranking
   de nota) y tabla ordenable; cada nombre abre la ficha del jugador con su nota partido a partido, el desglose de la
-  nota y su radar por 90'; desde ella, **«En la liga»** (`/plantillas/:squadId/jugadores/:id/liga`).
+  nota y su radar por 90'; desde ella, **«En la liga»** (`/plantillas/:squadId/jugadores/:id/liga`). Encima,
+  **«Datos del equipo»** (`TeamSeasonStats`, también en la previa): barras frente a la media de sus rivales o, con
+  «Comparar con», frente a un rival con datos, de uno en uno, con «Media / Ida / Vuelta». La media contra un rival la
+  calcula `utils/teamStats.ts` como la API; la ida y la vuelta vienen de la API (`leg`), con el calendario entero.
 - *Comparador*: hasta 4 jugadores (radar superpuesto, cara a cara, nota por partido y acciones por 90').
 - **En la liga** (`SquadPlayerLeagueView`): el jugador frente a los de su puesto en toda la liga (de su plantilla y de
   las abiertas a solicitudes, con 90' o más en las actas internas, de donde salen sus cifras): las cifras de su puesto

@@ -96,6 +96,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'Cada análisis dice con qué versión del analizador (Ojeador) se hizo, también en los datos del equipo que se vuelcan de él.',
       'Cada acción del análisis, a un clic de verla en el vídeo: los pases, las recuperaciones, las pérdidas, los tiros, los goles, las faltas, los córners y los saques de cada jugador y de los dos equipos, en el segundo en que pasaron, de una en una o seguidas.',
       'Estadísticas y comparador, con el dato de cada puesto (paradas, despejes, pases, tiros) y el resumen de cada jugador como si jugase en otro, el partido a partido y tablas ordenables.',
+      'Los datos del equipo en la temporada (posesión, córners, tiros, faltas, balón parado…) frente a la media de vuestros rivales o frente a uno que elijas: la media contra él, la ida o la vuelta.',
       '«En la liga», cada jugador frente a los de su puesto (o el que elijas) en toda la liga: sus cifras por 90 minutos con su puesto, la media y el mejor, un radar y, uno a uno, sus compañeros y quien de otro equipo tenga el perfil público.',
       'La plantilla con fichas, fotos y jugadores a prueba que pasan a ficha desde «Añadir jugador», con lo que se les anotó a prueba; todas las listas de jugadores, agrupables por posición.',
       'Los jugadores que causan baja pasan al grupo «De baja» con su historial, sin contar para nada más, y se pueden reincorporar.',

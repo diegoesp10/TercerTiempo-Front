@@ -1489,7 +1489,8 @@ export interface TeamStatsAveragesDto {
 export interface SquadTeamStatsDto {
   matchesRecorded: number;
   averages: TeamStatsAveragesDto | null;
-  matches: { match: MatchDto; stats: TeamMatchStatsDto }[];
+  /** leg: 1 = ida y 2 = vuelta contra ese rival, por el orden de las jornadas (tengan datos o no); null si no es ninguna. */
+  matches: { match: MatchDto; stats: TeamMatchStatsDto; leg: 1 | 2 | null }[];
 }
 
 /** Línea del acta tal y como se envía: con played = false se borra la línea si existía. El dorsal no va: es el del acta oficial. */

@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { teamStatsApi } from '@/api/teamStats';
 import Alert from '@/components/ui/Alert.vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
+import type { ChoiceOption } from '@/components/ui/choice';
+import InfoTip from '@/components/ui/InfoTip.vue';
+import SearchSelect, { type SelectOption } from '@/components/ui/SearchSelect.vue';
 import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useAsync } from '@/composables/useAsync';
@@ -10,11 +14,13 @@ import type { MatchDto, SquadTeamStatsDto, TeamStatsAveragesDto } from '@/types/
 import { formatNumber, formatPct } from '@/utils/format';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import TeamName from '@/components/teams/TeamName.vue';
-import { opponentOf } from '@/utils/crests';
+import { crestFor, opponentOf } from '@/utils/crests';
+import { averageTeamStats, rivalsFaced } from '@/utils/teamStats';
 
 /**
  * Datos del equipo en la temporada que apunta el cuerpo técnico: medias por partido frente a los rivales y, salvo en
- * modo compacto (previa), la tabla partido a partido.
+ * modo compacto (previa), la tabla partido a partido. La comparación puede ser con la media de todos los rivales o con
+ * uno solo: la media de los partidos contra él, la ida o la vuelta.
  */
 const props = defineProps<{ squadId: string; teamId: string; compact?: boolean }>();
 
@@ -50,12 +56,55 @@ const ownTeam = computed(() => {
   if (!match) return null;
   return match.homeTeam.id === props.teamId ? match.homeTeam : match.awayTeam;
 });
-/** Redondeada antes de restar, para que la de tu equipo y la del rival sumen siempre 100. */
-const possession = computed(() => (averages.value?.possessionPct == null ? null : Math.round(averages.value.possessionPct)));
 
 type Row = SquadTeamStatsDto['matches'][number];
 type SortKey = 'match' | 'result' | 'possession' | 'corners' | 'shots' | 'offsides' | 'fouls' | 'setPieces';
 const rows = computed<Row[]>(() => data.value?.matches ?? []);
+
+// Con quién se compara: la media de todos los rivales (ALL) o uno solo, y de ese, la media, la ida o la vuelta.
+const ALL = 'all';
+type Leg = 'average' | 'first' | 'second';
+const compareWith = ref<string>(ALL);
+const leg = ref<Leg>('average');
+watch(compareWith, () => (leg.value = 'average'));
+
+const matchesLabel = (count: number) => `${count} ${count === 1 ? 'partido' : 'partidos'}`;
+const rivals = computed(() => rivalsFaced(rows.value, props.teamId));
+const rival = computed(() => rivals.value.find((r) => r.team.id === compareWith.value) ?? null);
+const rivalOptions = computed<SelectOption[]>(() => [
+  { value: ALL, label: 'Media de sus rivales', hint: matchesLabel(rows.value.length) },
+  ...rivals.value.map((r) => ({
+    value: r.team.id,
+    label: r.team.name,
+    hint: matchesLabel(r.rows.length),
+    crest: crestFor(r.team.crestUrl, r.team.id),
+    group: 'Un rival',
+  })),
+]);
+const legRow = computed(() => (leg.value === 'first' ? rival.value?.first : leg.value === 'second' ? rival.value?.second : null) ?? null);
+const legOptions = computed<ChoiceOption<Leg>[]>(() => {
+  const r = rival.value;
+  return [
+    { value: 'average', label: 'Media', title: r ? `Media de ${matchesLabel(r.rows.length)} contra este rival` : undefined },
+    { value: 'first', label: 'Ida', disabled: !r?.first, title: r?.first ? `Jornada ${r.first.match.matchday}` : 'La ida no tiene datos apuntados' },
+    { value: 'second', label: 'Vuelta', disabled: !r?.second, title: r?.second ? `Jornada ${r.second.match.matchday}` : 'La vuelta no tiene datos apuntados' },
+  ];
+});
+
+/** Lo que pintan las barras: la media de la API, la de los partidos contra el rival elegido o los datos de un partido. */
+const shown = computed<TeamStatsAveragesDto | null>(() => {
+  if (!rival.value) return averages.value;
+  if (legRow.value) return averageTeamStats([legRow.value.stats]);
+  return averageTeamStats(rival.value.rows.map((r) => r.stats));
+});
+/** Encima del nombre del lado derecho: de qué es la cifra. */
+const rivalCaption = computed(() => {
+  if (!rival.value) return 'Media en contra';
+  if (legRow.value) return `${leg.value === 'first' ? 'Ida' : 'Vuelta'} · J${legRow.value.match.matchday}`;
+  return `Media · ${matchesLabel(rival.value.rows.length)}`;
+});
+/** Redondeada antes de restar, para que la de tu equipo y la del rival sumen siempre 100. */
+const possession = computed(() => (shown.value?.possessionPct == null ? null : Math.round(shown.value.possessionPct)));
 // En las columnas «a favor - en contra» se ordena por lo de tu equipo.
 const getters: Record<SortKey, (row: Row) => number | null> = {
   match: (r) => new Date(r.match.kickoffAt).getTime(),
@@ -91,7 +140,21 @@ const { sorted, sortBy, state } = useSort<Row, SortKey>(rows, getters, 'match', 
     </p>
 
     <template v-else>
-      <!-- De quién es cada lado: tu equipo con su escudo a la izquierda y la media de sus rivales a la derecha. -->
+      <!-- Con quién comparar: la media de todos los rivales o uno solo (su media, la ida o la vuelta). -->
+      <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div class="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm">
+          <span class="shrink-0 text-xs font-medium text-slate-600">Comparar con</span>
+          <SearchSelect v-model="compareWith" class="min-w-0 flex-1" :options="rivalOptions" size="sm" aria-label="Comparar con" nowrap />
+          <InfoTip label="Cómo se compara con un rival">
+            Elige un rival para ver tus datos frente a los suyos: la media de los partidos contra él, la ida o la vuelta.
+            Solo salen los rivales con datos apuntados en el acta interna. La ida y la vuelta van por el orden de las
+            jornadas del calendario, aunque se jueguen en otro orden.
+          </InfoTip>
+        </div>
+        <ChoiceToggle v-if="rival" v-model="leg" class="w-full sm:w-auto" :options="legOptions" label="Qué partido contra este rival" size="xs" />
+      </div>
+
+      <!-- De quién es cada lado: tu equipo con su escudo a la izquierda y, a la derecha, sus rivales o el elegido. -->
       <div class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
         <div class="flex min-w-0 items-center gap-2.5">
           <TeamCrest v-if="ownTeam" :src="ownTeam.crestUrl" :name="ownTeam.name" :short-name="ownTeam.shortName" size="md" />
@@ -105,34 +168,36 @@ const { sorted, sortBy, state } = useSort<Row, SortKey>(rows, getters, 'match', 
         <span class="shrink-0 text-xs font-semibold text-slate-400">vs</span>
         <div class="flex min-w-0 items-center justify-end gap-2.5 text-right">
           <div class="min-w-0">
-            <p class="flex items-center justify-end gap-1.5 whitespace-nowrap text-2xs font-semibold uppercase tracking-wide text-slate-500">
-              Media en contra<span class="h-2 w-2 shrink-0 rounded-full bg-slate-400" />
+            <p class="flex items-center justify-end gap-1.5 whitespace-nowrap text-2xs font-semibold uppercase tracking-wide text-slate-500" data-test="rival-caption">
+              {{ rivalCaption }}<span class="h-2 w-2 shrink-0 rounded-full bg-slate-400" />
             </p>
-            <p class="break-words text-sm font-semibold leading-snug text-slate-900">Sus rivales</p>
+            <p class="break-words text-sm font-semibold leading-snug text-slate-900">{{ rival?.team.name ?? 'Sus rivales' }}</p>
+            <p v-if="legRow" class="text-xs text-slate-500">{{ venue(legRow.match) }} · {{ score(legRow.match) }}</p>
           </div>
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 text-slate-500 ring-1 ring-line">
+          <TeamCrest v-if="rival" :src="rival.team.crestUrl" :name="rival.team.name" :short-name="rival.team.shortName" size="md" />
+          <span v-else class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 text-slate-500 ring-1 ring-line">
             <Icon icon="users" class="text-sm" />
           </span>
         </div>
       </div>
 
-      <div class="space-y-3">
-        <div v-if="averages.possessionPct !== null">
-          <div class="mb-1 flex justify-between text-xs"><span class="font-semibold text-accent-400">{{ formatPct(possession) }}</span><span class="text-slate-600">Posesión media</span><span class="font-semibold text-slate-500">{{ formatPct(possession === null ? null : 100 - possession) }}</span></div>
+      <div v-if="shown" class="space-y-3">
+        <div v-if="shown.possessionPct !== null">
+          <div class="mb-1 flex justify-between text-xs"><span class="font-semibold text-accent-400">{{ formatPct(possession) }}</span><span class="text-slate-600">{{ legRow ? 'Posesión' : 'Posesión media' }}</span><span class="font-semibold text-slate-500">{{ formatPct(possession === null ? null : 100 - possession) }}</span></div>
           <div class="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-3">
-            <div class="h-full bg-accent-400" :style="{ width: `${Math.min(100, Math.max(0, averages.possessionPct))}%` }" />
+            <div class="h-full bg-accent-400" :style="{ width: `${Math.min(100, Math.max(0, shown.possessionPct))}%` }" />
             <div class="h-full flex-1 bg-slate-400/70" />
           </div>
         </div>
-        <div v-for="row in averageRows" :key="row.mine">
+        <div v-for="row in averageRows" :key="row.mine" :data-test="`stat-${row.mine}`">
           <div class="mb-1 flex justify-between text-xs">
-            <span class="font-semibold tabular-nums text-accent-400">{{ row.total ? averages[row.mine] : formatNumber(averages[row.mine] as number, 1) }}</span>
-            <span class="text-center text-slate-600">{{ row.label }}</span>
-            <span class="font-semibold tabular-nums text-slate-500">{{ row.total ? averages[row.theirs] : formatNumber(averages[row.theirs] as number, 1) }}</span>
+            <span class="font-semibold tabular-nums text-accent-400">{{ row.total ? shown[row.mine] : formatNumber(shown[row.mine] as number, 1) }}</span>
+            <span class="text-center text-slate-600">{{ legRow ? row.label.replace(' (total)', '') : row.label }}</span>
+            <span class="font-semibold tabular-nums text-slate-500">{{ row.total ? shown[row.theirs] : formatNumber(shown[row.theirs] as number, 1) }}</span>
           </div>
           <div class="flex h-2 w-full justify-between gap-0.5 overflow-hidden rounded-full bg-surface-3">
-            <div class="h-full bg-accent-400" :style="{ width: `${share(averages[row.mine] as number, averages[row.theirs] as number)}%` }" />
-            <div class="h-full bg-slate-400/70" :style="{ width: `${rivalShare(averages[row.mine] as number, averages[row.theirs] as number)}%` }" />
+            <div class="h-full bg-accent-400" :style="{ width: `${share(shown[row.mine] as number, shown[row.theirs] as number)}%` }" />
+            <div class="h-full bg-slate-400/70" :style="{ width: `${rivalShare(shown[row.mine] as number, shown[row.theirs] as number)}%` }" />
           </div>
         </div>
       </div>
