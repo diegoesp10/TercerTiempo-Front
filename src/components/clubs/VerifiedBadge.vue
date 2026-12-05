@@ -22,19 +22,11 @@ const props = withDefaults(
   { name: null, kind: 'club', size: 'sm', inLink: false },
 );
 
+// Corto a propósito (Diego, 05-12-2026): solo que la cuenta está verificada y, debajo, desde cuándo.
 const KINDS = {
-  club: {
-    title: 'Club verificado',
-    text: 'El club ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Atilen y lo que publica lo publica el club.',
-  },
-  coach: {
-    title: 'Técnico verificado',
-    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Atilen y es quien dice ser.',
-  },
-  player: {
-    title: 'Jugador verificado',
-    text: 'Ha confirmado su cuenta desde el correo con el que se dio de alta: está dentro de Atilen y es quien dice ser.',
-  },
+  club: { title: 'Club verificado', text: 'El club ha verificado su cuenta.' },
+  coach: { title: 'Técnico verificado', text: 'El técnico ha verificado su cuenta.' },
+  player: { title: 'Jugador verificado', text: 'El jugador ha verificado su cuenta.' },
 } as const;
 
 const GAP = 8;
