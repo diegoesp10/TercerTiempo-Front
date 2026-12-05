@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { onClickOutside, useEventListener } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import BrandMark from '@/components/layout/BrandMark.vue';
 import LicenseBanner from '@/components/licensing/LicenseBanner.vue';
 import VerificationBanner from '@/components/auth/VerificationBanner.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
-import UploadDock from '@/components/videos/UploadDock.vue';
 import LoadingBar from '@/components/layout/LoadingBar.vue';
 import SeasonSwitcher from '@/components/layout/SeasonSwitcher.vue';
 import BackButton from '@/components/ui/BackButton.vue';
 import Badge from '@/components/ui/Badge.vue';
 import CrestImage from '@/components/teams/CrestImage.vue';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
-import SearchPalette from '@/components/search/SearchPalette.vue';
 import SearchTrigger from '@/components/search/SearchTrigger.vue';
 import { confirmDialog } from '@/composables/useConfirm';
 import { useAdminSessionStore } from '@/stores/adminSession';
@@ -24,6 +22,12 @@ import { useConsentStore } from '@/stores/consent';
 import { useVideoUploadStore } from '@/stores/videoUpload';
 import AlertBell from '@/components/alerts/AlertBell.vue';
 import { useFit } from '@/composables/useFit';
+
+// El buscador y el panel de la subida de vídeo solo existen con sesión: van en sus propios chunks, que se piden al pintar
+// la cabecera con sesión y no entran en la carga inicial de quien solo visita. Flotan sobre la página, así que llegar un
+// instante después no mueve nada.
+const SearchPalette = defineAsyncComponent(() => import('@/components/search/SearchPalette.vue'));
+const UploadDock = defineAsyncComponent(() => import('@/components/videos/UploadDock.vue'));
 
 const auth = useAuthStore();
 const season = useSeasonStore();
