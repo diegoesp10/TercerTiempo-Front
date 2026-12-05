@@ -164,7 +164,8 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
   cambiarla vuelve a montar la página, y una temporada pasada es de solo consulta.
 - **Peticiones**: `src/api/http.ts` comparte las lecturas en vuelo, guarda las respuestas por sesión y las revalida por
   detrás, deja que una página adelante (`prefetch`) lo que va a pedir y dice en la barra de carga (`LoadingBar`) qué se
-  está cargando («Guardando el acta…»).
+  está cargando («Guardando el acta…»). Una lectura que no acaba en 20 s se corta y cuenta como sin conexión; las
+  escrituras no se cortan, porque podrían haberse hecho igual en la API.
 - **En directo**: la convocatoria y el cambio de horario (cada 15 s), la compresión de los vídeos y su análisis se ponen al día solos:
   preguntan solo por una huella o por el avance y piden lo entero cuando cambia (`useLivePoll`); con la pestaña oculta
   no preguntan. La taquilla en directo (`useBoxOffice`) pinta cada toque al momento, lo guarda en una cola del
