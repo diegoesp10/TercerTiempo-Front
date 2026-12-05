@@ -8,17 +8,21 @@ import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import SearchSelect from '@/components/ui/SearchSelect.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import SquadAccessCard from '@/components/squads/SquadAccessCard.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { useAsync } from '@/composables/useAsync';
+import { useSort } from '@/composables/useSort';
 import { useAuthStore } from '@/stores/auth';
-import type { AppointmentDto, ClubDto, ClubFilialDto, StaffRole } from '@/types/api';
+import type { AppointmentDto, AppointmentStatus, ClubDto, ClubFilialDto, StaffRole } from '@/types/api';
 import { appointmentStatusLabels, appointmentStatusTone, formatDate, formatKickoff, licenseStatusLabels, licenseStatusTone, staffRoleLabels, staffRoleOptions } from '@/utils/format';
 import { confirmDialog } from '@/composables/useConfirm';
 import TeamName from '@/components/teams/TeamName.vue';
 import DashboardSearch from '@/components/search/DashboardSearch.vue';
 import RefereesDashboardCard from '@/components/referees/RefereesDashboardCard.vue';
+import ReschedulesDashboardCard from '@/components/reschedules/ReschedulesDashboardCard.vue';
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -46,7 +50,7 @@ async function act(fn: () => Promise<string | void>) {
   }
 }
 
-// El club hace todo lo que hace su cuerpo técnico: no necesita a un técnico para abrir la plantilla de su equipo.
+// El club abre la plantilla de su equipo en la temporada para que su cuerpo técnico trabaje en ella; él la consulta.
 function openSquad(teamId: string) {
   void act(async () => {
     const { squadId } = await api.clubs.openSquad(teamId);
@@ -147,22 +151,35 @@ async function copyCode(appointment: AppointmentDto) {
   }
 }
 
-const sortedAppointments = computed(() => {
-  const order: Record<string, number> = { Pending: 0, Active: 1, Expired: 2, Revoked: 3 };
-  return [...(club.value?.appointments ?? [])].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || b.createdAt.localeCompare(a.createdAt));
-});
+const appointmentOrder: Record<AppointmentStatus, number> = { Pending: 0, Active: 1, Expired: 2, Revoked: 3 };
+// De partida, lo más reciente primero: así manda la fecha dentro de cada estado (el orden inicial) y en los empates.
+const appointments = computed(() => [...(club.value?.appointments ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+type AppointmentSortKey = 'coach' | 'team' | 'status' | 'validity';
+const { sorted: sortedAppointments, sortBy, state } = useSort<AppointmentDto, AppointmentSortKey>(
+  appointments,
+  {
+    coach: (a) => a.coachName,
+    team: (a) => a.teamName,
+    status: (a) => appointmentOrder[a.status],
+    validity: (a) => Date.parse(a.validUntil),
+  },
+  'status',
+  { desc: false, ascendingFirst: ['coach', 'team', 'status'] },
+);
 </script>
 
 <template>
-  <PageHeader :title="club?.name ?? auth.displayName" subtitle="Equipos del club y nombramientos de sus técnicos por temporada.">
+  <PageHeader :title="club?.name ?? auth.displayName" subtitle="Gestión del club: taquilla, pases, equipos, licencias y nombramientos de sus técnicos. Las plantillas las lleva su cuerpo técnico; tú las consultas.">
+    <template v-if="club?.verifiedAt" #title-badge>
+      <VerifiedBadge :since="club.verifiedAt" :name="club.name" size="xl" />
+    </template>
     <template #actions>
+      <DashboardSearch />
       <RouterLink to="/ajustes" title="Cambiar el escudo en Ajustes" class="inline-flex size-14 shrink-0 items-center justify-center rounded-full leading-none ring-offset-2 ring-offset-canvas transition-shadow hover:ring-2 hover:ring-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
         <TeamCrest :src="auth.clubCrestUrl" :name="club?.name ?? auth.displayName" size="lg" />
       </RouterLink>
     </template>
   </PageHeader>
-
-  <DashboardSearch class="mb-6" />
 
   <Spinner v-if="loading && !club" />
   <Alert v-else-if="error" kind="error">{{ error }}</Alert>
@@ -171,16 +188,43 @@ const sortedAppointments = computed(() => {
     <Alert v-if="actionError" kind="error" class="mb-4">{{ actionError }}</Alert>
     <Alert v-if="notice" kind="success" class="mb-4">{{ notice }}</Alert>
 
-    <!-- Lo primero al entrar: la plantilla de cada equipo, que es donde se trabaja -->
+    <!-- Lo primero al entrar: lo que gestiona el club. Cinco accesos que se apilan si la tarjeta no es ancha (@container). -->
+    <section class="card mb-6" aria-labelledby="club-management">
+      <h2 id="club-management" class="font-semibold text-slate-900">Gestión del club</h2>
+      <p class="mt-1 text-xs text-slate-500">La agenda, los partidos, los entrenamientos y las convocatorias los prepara tu cuerpo técnico: tú los consultas, todos juntos en «Agenda del club» o en la plantilla de cada equipo.</p>
+      <div class="@container mt-3">
+        <nav class="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5" aria-label="Gestión del club">
+          <RouterLink :to="{ name: 'club-agenda' }" class="btn-secondary justify-center py-2.5">
+            <Icon icon="calendar-days" class="mr-1.5 h-3.5 w-3.5" />Agenda del club
+          </RouterLink>
+          <RouterLink :to="{ name: 'club-attendance' }" class="btn-primary justify-center py-2.5">
+            <Icon icon="ticket" class="mr-1.5 h-3.5 w-3.5" />Taquilla
+          </RouterLink>
+          <RouterLink :to="{ name: 'club-passes' }" class="btn-secondary justify-center py-2.5">
+            <Icon icon="key" class="mr-1.5 h-3.5 w-3.5" />Pases
+          </RouterLink>
+          <RouterLink :to="{ name: 'licenses' }" class="btn-secondary justify-center py-2.5">
+            <Icon icon="credit-card" class="mr-1.5 h-3.5 w-3.5" />Licencias
+          </RouterLink>
+          <a href="#nombrar-tecnico" class="btn-secondary justify-center py-2.5">
+            <Icon icon="user-check" class="mr-1.5 h-3.5 w-3.5" />Nombrar técnicos
+          </a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- La plantilla de cada equipo: la lleva su cuerpo técnico; el club la consulta -->
     <div v-if="club.teams.length > 0" class="mb-6 grid gap-4" :class="club.teams.length > 1 ? 'lg:grid-cols-2' : ''">
       <template v-for="team in club.teams" :key="`access-${team.teamId}`">
         <SquadAccessCard
           v-if="team.squadId"
           :squad-id="team.squadId"
+          :team-id="team.teamId"
           :team-name="team.teamName"
           :team-short-name="team.teamShortName"
           :crest-url="team.teamCrestUrl"
           :subtitle="team.competitionName ? `${team.competitionName} · ${team.seasonLabel}` : null"
+          readonly
         >
           <template #badges>
             <Badge :tone="licenseStatusTone[team.license]">Licencia {{ licenseStatusLabels[team.license].toLowerCase() }}</Badge>
@@ -190,11 +234,11 @@ const sortedAppointments = computed(() => {
         <article v-else class="card flex flex-wrap items-center gap-4">
           <TeamCrest :src="team.teamCrestUrl" :name="team.teamName" :short-name="team.teamShortName" size="lg" />
           <div class="min-w-0 flex-1">
-            <p class="eyebrow">Gestión de plantilla</p>
-            <h2 class="truncate text-lg font-semibold text-slate-900">{{ team.teamName }}</h2>
+            <p class="eyebrow">Plantilla</p>
+            <h2 class="min-w-0 break-words text-lg font-semibold text-slate-900">{{ team.teamName }}</h2>
             <p class="text-sm text-slate-500">
-              Todavía no tiene plantilla esta temporada. Ábrela para trabajar en ella como su cuerpo técnico (actas internas,
-              vídeos, lesiones y previas); los técnicos que nombres entrarán en la misma.
+              Todavía no tiene plantilla esta temporada. Ábrela para que tu cuerpo técnico trabaje en ella (fichas, agenda,
+              convocatorias, actas internas, vídeos y lesiones); los técnicos que nombres entrarán en la misma y tú la consultarás.
             </p>
           </div>
           <button type="button" class="btn-primary" v-busy="busy" :disabled="busy || !team.seasonId" @click="openSquad(team.teamId)">
@@ -204,6 +248,7 @@ const sortedAppointments = computed(() => {
       </template>
     </div>
 
+    <ReschedulesDashboardCard v-if="club.teams.length > 0" class="mb-6" />
     <RefereesDashboardCard v-if="club.teams.length > 0" class="mb-6" />
 
     <!-- Filiales del club publicados después del alta -->
@@ -216,10 +261,10 @@ const sortedAppointments = computed(() => {
         <li v-for="filial in club.availableFilials" :key="filial.teamId" class="flex flex-wrap items-center gap-3 py-3">
           <TeamCrest :src="filial.teamCrestUrl" :name="filial.teamName" />
           <div class="min-w-0 flex-1">
-            <p class="truncate font-medium text-slate-900">{{ filial.teamName }}</p>
+            <p class="break-words font-medium text-slate-900">{{ filial.teamName }}</p>
             <p v-if="filial.competitionName" class="text-xs text-slate-500">{{ filial.competitionName }}</p>
           </div>
-          <button type="button" class="btn-primary px-3 py-1.5 text-xs" v-busy="busy" :disabled="busy" @click="addFilial(filial)">
+          <button type="button" class="btn-primary btn-sm py-1.5" v-busy="busy" :disabled="busy" @click="addFilial(filial)">
             <Icon icon="plus" class="h-3 w-3" />Añadir a la licencia
           </button>
         </li>
@@ -236,7 +281,7 @@ const sortedAppointments = computed(() => {
       <ul v-else class="mt-3 divide-y divide-slate-100">
         <li v-for="team in club.teams" :key="team.teamId" class="flex flex-wrap items-center gap-3 py-3">
           <TeamCrest :src="team.teamCrestUrl" :name="team.teamName" :short-name="team.teamShortName" />
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 basis-48">
             <RouterLink :to="{ name: 'team', params: { teamId: team.teamId } }" class="font-medium text-slate-900 hover:text-accent-400">{{ team.teamName }}</RouterLink>
             <p class="text-xs text-slate-500">
               <template v-if="team.competitionName">{{ team.competitionName }} · {{ team.seasonLabel }}<template v-if="team.seasonEndsOn"> · temporada hasta {{ formatDate(team.seasonEndsOn) }}</template></template>
@@ -249,7 +294,7 @@ const sortedAppointments = computed(() => {
             <button
               v-if="club.teams.length > 1"
               type="button"
-              class="btn-ghost px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+              class="btn-ghost-danger btn-sm px-2"
               v-busy="busy"
               :disabled="busy"
               @click="removeTeam(team.teamId, team.teamName)"
@@ -263,7 +308,7 @@ const sortedAppointments = computed(() => {
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <!-- Nuevo nombramiento -->
-      <section class="card self-start">
+      <section id="nombrar-tecnico" class="card scroll-mt-24 self-start">
         <h2 class="font-semibold text-slate-900">Nombrar a un técnico</h2>
         <p class="mt-1 text-xs text-slate-500">
           Obtendrás un código de acceso para entregarle. Al canjearlo entra en el cuerpo técnico de la plantilla del equipo
@@ -313,14 +358,14 @@ const sortedAppointments = computed(() => {
         </form>
 
         <div v-if="lastCreated?.accessCode" class="mt-4 rounded-xl border border-accent-400/40 bg-brand-500/10 p-4">
-          <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Código de acceso para {{ lastCreated.coachName }}</p>
+          <p class="text-xs font-semibold uppercase tracking-wide text-success">Código de acceso para {{ lastCreated.coachName }}</p>
           <p class="mt-1 font-mono text-2xl font-semibold tracking-[0.3em] text-slate-900">{{ lastCreated.accessCode }}</p>
           <p class="mt-1 text-xs text-slate-600">
             <TeamName :name="lastCreated.teamName" :team-id="lastCreated.teamId" /> · {{ lastCreated.seasonLabel }} · hasta {{ formatDate(lastCreated.validUntil) }}. Con él se da de alta en
             <RouterLink :to="{ name: 'register', query: { code: lastCreated.accessCode } }" class="font-medium underline">Darme de alta</RouterLink>
             o, si ya tiene cuenta, lo canjea desde su panel.
           </p>
-          <button type="button" class="btn-secondary mt-2 px-3 py-1 text-xs" @click="copyCode(lastCreated)">{{ copied === lastCreated.id ? 'Copiado ✓' : 'Copiar código' }}</button>
+          <button type="button" class="btn-secondary btn-sm mt-2" @click="copyCode(lastCreated)">{{ copied === lastCreated.id ? 'Copiado ✓' : 'Copiar código' }}</button>
         </div>
       </section>
 
@@ -332,10 +377,10 @@ const sortedAppointments = computed(() => {
           <table class="min-w-full text-sm">
             <thead class="text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th class="py-2 pr-3 text-left">Técnico</th>
-                <th class="col-sm py-2 pr-3 text-left">Equipo</th>
-                <th class="py-2 pr-3 text-left">Estado</th>
-                <th class="col-md py-2 pr-3 text-left">Validez</th>
+                <SortHeader class="py-2 pr-3 text-left" label="Técnico" v-bind="state('coach')" @sort="sortBy('coach')" />
+                <SortHeader class="col-sm py-2 pr-3 text-left" label="Equipo" v-bind="state('team')" @sort="sortBy('team')" />
+                <SortHeader class="py-2 pr-3 text-left" label="Estado" v-bind="state('status')" @sort="sortBy('status')" />
+                <SortHeader class="col-md py-2 pr-3 text-left" label="Validez" title="Válido hasta" v-bind="state('validity')" @sort="sortBy('validity')" />
                 <th class="py-2 text-right"></th>
               </tr>
             </thead>
@@ -356,7 +401,7 @@ const sortedAppointments = computed(() => {
                   <Badge :tone="appointmentStatusTone(appointment.status)">{{ appointmentStatusLabels[appointment.status] }}</Badge>
                   <div v-if="appointment.accessCode" class="mt-1 flex items-center gap-2">
                     <span class="font-mono text-sm tracking-widest text-slate-800">{{ appointment.accessCode }}</span>
-                    <button type="button" class="btn-ghost px-2 py-0.5 text-xs" @click="copyCode(appointment)">{{ copied === appointment.id ? '✓' : 'Copiar' }}</button>
+                    <button type="button" class="btn-ghost btn-sm px-2 py-0.5" @click="copyCode(appointment)">{{ copied === appointment.id ? '✓' : 'Copiar' }}</button>
                   </div>
                   <p v-else-if="appointment.redeemedAt" class="mt-1 text-xs text-slate-500">Canjeado el {{ formatKickoff(appointment.redeemedAt) }}</p>
                 </td>
@@ -369,12 +414,12 @@ const sortedAppointments = computed(() => {
                 <td class="py-2 text-right whitespace-nowrap">
                   <template v-if="appointment.status === 'Revoked'"></template>
                   <template v-else-if="editingId === appointment.id">
-                    <button type="button" class="btn-primary px-3 py-1 text-xs" v-busy="busy" :disabled="busy" @click="saveValidity(appointment)">Guardar</button>
-                    <button type="button" class="btn-ghost ml-1 px-3 py-1 text-xs" @click="editingId = null">Cancelar</button>
+                    <button type="button" class="btn-primary btn-sm" v-busy="busy" :disabled="busy" @click="saveValidity(appointment)">Guardar</button>
+                    <button type="button" class="btn-ghost btn-sm ml-1" @click="editingId = null">Cancelar</button>
                   </template>
                   <template v-else>
-                    <button type="button" class="btn-ghost px-3 py-1 text-xs" v-busy="busy" :disabled="busy" @click="startEdit(appointment)">Validez</button>
-                    <button type="button" class="btn-ghost px-3 py-1 text-xs text-red-600 hover:bg-red-50" v-busy="busy" :disabled="busy" @click="revoke(appointment)">Revocar</button>
+                    <button type="button" class="btn-ghost btn-sm" v-busy="busy" :disabled="busy" @click="startEdit(appointment)">Validez</button>
+                    <button type="button" class="btn-ghost-danger btn-sm" v-busy="busy" :disabled="busy" @click="revoke(appointment)">Revocar</button>
                   </template>
                 </td>
               </tr>

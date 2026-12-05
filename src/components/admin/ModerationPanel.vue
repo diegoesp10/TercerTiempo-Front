@@ -4,6 +4,7 @@ import { adminApi } from '@/api/admin';
 import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 import { confirmDialog } from '@/composables/useConfirm';
 import type { CommentCheckDto, CommentFilter, ForbiddenWordKind, ForbiddenWordsDto, RefereeCommentAdminDto, RefereeCommentsDto } from '@/types/api';
 import { formatDate, formatKickoff, officialRoleLabels, raterLabel } from '@/utils/format';
@@ -82,6 +83,7 @@ async function toggle(comment: RefereeCommentAdminDto) {
 // --- Palabras prohibidas ---
 const kindLabels: Record<ForbiddenWordKind, string> = { Profanity: 'Palabrotas', Insult: 'Insultos', Slur: 'Vejaciones', Threat: 'Amenazas' };
 const kinds = Object.keys(kindLabels) as ForbiddenWordKind[];
+const kindOptions = kinds.map((kind) => ({ value: kind, label: kindLabels[kind] }));
 const words = shallowRef<ForbiddenWordsDto | null>(null);
 const wordSearch = ref('');
 const kindFilter = ref<ForbiddenWordKind | null>(null);
@@ -171,7 +173,7 @@ onMounted(() => {
           :key="option.value"
           type="button"
           class="rounded-full border px-3 py-1 text-xs"
-          :class="filter === option.value ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600'"
+          :class="filter === option.value ? 'border-brand-400 bg-action text-white' : 'border-line text-slate-600'"
           @click="filter = option.value"
         >{{ option.label }}</button>
         <button type="button" class="btn-ghost text-xs" v-busy="loadingComments" :disabled="loadingComments" title="Actualizar" @click="loadComments">
@@ -187,7 +189,7 @@ onMounted(() => {
           v-for="comment in comments.comments"
           :key="comment.ratingId"
           class="rounded-xl border p-3"
-          :class="comment.flaggedTerms.length ? 'border-red-400/60 bg-red-500/5' : 'border-line bg-surface-2'"
+          :class="comment.flaggedTerms.length ? 'border-danger-line bg-danger-soft' : 'border-line bg-surface-2'"
         >
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0 text-xs text-slate-500">
@@ -202,7 +204,7 @@ onMounted(() => {
               <button
                 type="button"
                 class="text-xs"
-                :class="comment.hidden ? 'btn-ghost' : 'btn-ghost border-red-400/60 text-red-500 hover:bg-red-500/10'"
+                :class="comment.hidden ? 'btn-ghost' : 'btn-ghost-danger'"
                 v-busy="toggling === comment.ratingId"
                 :disabled="toggling !== null"
                 @click="toggle(comment)"
@@ -212,9 +214,9 @@ onMounted(() => {
             </div>
           </div>
           <p class="mt-2 text-sm leading-relaxed" :class="comment.hidden ? 'text-slate-500 line-through' : 'text-slate-700'">“{{ comment.comment }}”</p>
-          <p v-if="comment.flaggedTerms.length" class="mt-1 flex flex-wrap items-center gap-1 text-xs text-red-500">
+          <p v-if="comment.flaggedTerms.length" class="mt-1 flex flex-wrap items-center gap-1 text-xs text-danger">
             Contiene:
-            <span v-for="term in comment.flaggedTerms" :key="term" class="rounded bg-red-500/10 px-1.5 py-0.5 font-semibold">{{ term }}</span>
+            <span v-for="term in comment.flaggedTerms" :key="term" class="rounded bg-danger-soft px-1.5 py-0.5 font-semibold">{{ term }}</span>
           </p>
         </li>
       </ul>
@@ -235,10 +237,8 @@ onMounted(() => {
           <input id="forbidden-term" v-model="newTerm" class="input w-full" maxlength="160" placeholder="p. ej. tuercebotas" />
         </div>
         <div>
-          <label class="label" for="forbidden-kind">Tipo</label>
-          <select id="forbidden-kind" v-model="newKind" class="input">
-            <option v-for="kind in kinds" :key="kind" :value="kind">{{ kindLabels[kind] }}</option>
-          </select>
+          <span class="label">Tipo</span>
+          <ChoiceToggle v-model="newKind" :options="kindOptions" label="Tipo" />
         </div>
         <button type="submit" class="btn-primary" v-busy="savingWord" :disabled="savingWord || !newTerm.trim()"><Icon icon="plus" class="h-3.5 w-3.5" />Añadir</button>
       </form>
@@ -252,7 +252,7 @@ onMounted(() => {
         <button
           type="button"
           class="rounded-full border px-3 py-1 text-xs"
-          :class="kindFilter === null ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600'"
+          :class="kindFilter === null ? 'border-brand-400 bg-action text-white' : 'border-line text-slate-600'"
           @click="kindFilter = null"
         >Todas ({{ words?.total ?? 0 }})</button>
         <button
@@ -260,7 +260,7 @@ onMounted(() => {
           :key="kind"
           type="button"
           class="rounded-full border px-3 py-1 text-xs"
-          :class="kindFilter === kind ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600'"
+          :class="kindFilter === kind ? 'border-brand-400 bg-action text-white' : 'border-line text-slate-600'"
           @click="kindFilter = kind"
         >{{ kindLabels[kind] }} ({{ countByKind[kind] }})</button>
       </div>
@@ -268,9 +268,9 @@ onMounted(() => {
       <p v-if="words && shownWords.length === 0" class="text-sm text-slate-500">Nada en la lista con ese filtro.</p>
       <ul v-else class="flex max-h-96 flex-wrap gap-1.5 overflow-y-auto pr-1">
         <li v-for="word in shownWords" :key="word.term" class="flex items-center gap-1 rounded-full border border-line bg-surface-2 py-0.5 pl-2.5 pr-1 text-xs">
-          <span class="h-1.5 w-1.5 rounded-full" :class="{ 'bg-amber-400': word.kind === 'Profanity', 'bg-red-500': word.kind === 'Insult', 'bg-blue-400': word.kind === 'Slur', 'bg-slate-400': word.kind === 'Threat' }" :title="kindLabels[word.kind]" />
+          <span class="h-1.5 w-1.5 rounded-full" :class="{ 'bg-warning': word.kind === 'Profanity', 'bg-danger': word.kind === 'Insult', 'bg-brand-400': word.kind === 'Slur', 'bg-slate-400': word.kind === 'Threat' }" :title="kindLabels[word.kind]" />
           <span class="text-slate-700">{{ word.term }}</span>
-          <button type="button" class="rounded-full p-1 text-slate-400 hover:bg-red-500/10 hover:text-red-500" :aria-label="`Quitar ${word.term}`" @click="removeWord(word.term)">
+          <button type="button" class="rounded-full p-1 text-slate-400 hover:bg-danger/10 hover:text-danger" :aria-label="`Quitar ${word.term}`" @click="removeWord(word.term)">
             <Icon icon="xmark" class="h-2.5 w-2.5" />
           </button>
         </li>

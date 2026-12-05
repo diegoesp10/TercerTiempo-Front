@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import type { ClubCatalogDto } from '@/types/api';
 import TeamName from '@/components/teams/TeamName.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { trackSearch } from '@/utils/analytics';
 
 /**
@@ -131,8 +132,8 @@ function onBlur() {
       role="listbox"
       class="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-card"
     >
-      <li v-if="error" class="px-3 py-2 text-sm text-red-600">{{ error }}</li>
-      <li v-else-if="matches.length === 0" class="px-3 py-2 text-sm text-slate-500">Ningún club coincide. Solo pueden darse de alta los clubes de las ligas que sigue Tercer Tiempo.</li>
+      <li v-if="error" class="px-3 py-2 text-sm text-danger">{{ error }}</li>
+      <li v-else-if="matches.length === 0" class="px-3 py-2 text-sm text-slate-500">Ningún club coincide. Solo pueden darse de alta los clubes de las ligas que sigue Atilen.</li>
       <li
         v-for="(club, index) in matches"
         v-else
@@ -150,7 +151,10 @@ function onBlur() {
         @mousemove="highlighted = index"
       >
         <div class="flex items-center justify-between gap-3">
-          <TeamName :name="club.name" :crest-url="club.crestUrl" :team-id="club.teams[0]?.id" class="font-medium" size="sm" />
+          <span class="flex min-w-0 items-center gap-1.5">
+            <TeamName :name="club.name" :crest-url="club.crestUrl" :team-id="club.teams[0]?.id" class="font-medium" size="sm" />
+            <VerifiedBadge v-if="club.verifiedAt" :since="club.verifiedAt" :name="club.name" in-link />
+          </span>
           <span v-if="club.registered" class="shrink-0 text-xs">Ya tiene cuenta</span>
         </div>
         <p class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">

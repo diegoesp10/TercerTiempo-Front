@@ -8,8 +8,12 @@ import PredictionList from '@/components/league/PredictionList.vue';
 import TeamForecast from '@/components/league/TeamForecast.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import Alert from '@/components/ui/Alert.vue';
+import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
 import SearchSelect from '@/components/ui/SearchSelect.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
+import type { TabItem } from '@/components/ui/tabs';
+import { useSort } from '@/composables/useSort';
 import {
   metricColors,
   metricLabels,
@@ -112,10 +116,27 @@ const heatmapOption = computed(() =>
 // Ancho mínimo del mapa de puestos: una casilla legible por puesto más la columna de nombres; lo que no quepa se desplaza.
 const heatmapWidth = computed(() => `${(zones.value?.teams ?? 20) * 28 + (wide.value ? 170 : 104)}px`);
 const metrics = computed<PredictionMetric[]>(() => (zones.value?.relegation.length ? ['champion', 'promotion', 'relegation'] : ['champion', 'promotion']));
+const metricTabs = computed<TabItem[]>(() => metrics.value.map((option) => ({ key: option, label: labels.value[option], color: metricColors[option] })));
 const evolutionOption = computed(() =>
   evolution.value && evolution.value.teams.length && evolution.value.matchdays.length > 1
     ? predictionEvolutionOption(evolution.value, metric.value, highlighted.value, settings.resolvedTheme)
     : null);
+
+type TeamSortKey = 'team' | 'position' | 'points' | 'expectedPoints' | 'expectedPosition' | PredictionMetric;
+const teamGetters: Record<TeamSortKey, (team: TeamPredictionDto) => number | string> = {
+  team: (t) => t.teamName,
+  position: (t) => t.position,
+  points: (t) => t.points,
+  expectedPoints: (t) => t.expectedPoints,
+  expectedPosition: (t) => t.expectedPosition,
+  champion: (t) => t.champion,
+  promotion: (t) => t.promotion,
+  relegation: (t) => t.relegation,
+};
+const { sorted: sortedTeams, sortBy, state } = useSort<TeamPredictionDto, TeamSortKey>(teams, teamGetters, 'expectedPosition', {
+  desc: false,
+  ascendingFirst: ['team', 'position', 'expectedPosition'],
+});
 </script>
 
 <template>
@@ -144,8 +165,10 @@ const evolutionOption = computed(() =>
       </div>
 
       <div v-if="data?.matchday && zones" class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-        <span class="rounded-full bg-surface-2 px-3 py-1 text-slate-600 ring-1 ring-line">{{ data.knownMatches }} partidos jugados hasta la jornada {{ data.matchday }}</span>
-        <span class="rounded-full bg-surface-2 px-3 py-1 text-slate-600 ring-1 ring-line">{{ data.simulatedMatches }} por jugar, simulados</span>
+        <span class="rounded-full bg-surface-2 px-3 py-1 text-slate-600 ring-1 ring-line">
+          Toda la liga: {{ data.knownMatches }} de {{ data.knownMatches + data.simulatedMatches }} partidos jugados hasta la jornada {{ data.matchday }}
+        </span>
+        <span class="rounded-full bg-surface-2 px-3 py-1 text-slate-600 ring-1 ring-line">{{ data.simulatedMatches }} por jugar entre todos los equipos, simulados</span>
         <template v-if="ranges.length">
           <span v-for="range in ranges" :key="`${range.label}-${range.from}`" class="flex items-center gap-1.5 rounded-full bg-surface-2 py-1 pl-1.5 pr-3 text-slate-700 ring-1 ring-line">
             <span class="h-3 w-3 rounded-full ring-1 ring-black/10" :style="{ background: range.color }" />{{ range.label }}: {{ rangeText(range) }}
@@ -182,7 +205,7 @@ const evolutionOption = computed(() =>
           <div class="mt-2 flex items-center gap-3">
             <TeamCrest :src="favourite.crestUrl" :name="favourite.teamName" :short-name="favourite.shortName" size="lg" />
             <div class="min-w-0">
-              <p class="truncate font-semibold text-slate-900">{{ favourite.teamName }}</p>
+              <p class="break-words font-semibold leading-snug text-slate-900">{{ favourite.teamName }}</p>
               <p class="font-figures text-3xl font-extrabold text-slate-900">{{ pct(favourite.champion) }}</p>
             </div>
           </div>
@@ -193,7 +216,7 @@ const evolutionOption = computed(() =>
           <div class="mt-2 flex items-center gap-3">
             <TeamCrest :src="promotionPick.crestUrl" :name="promotionPick.teamName" :short-name="promotionPick.shortName" size="lg" />
             <div class="min-w-0">
-              <p class="truncate font-semibold text-slate-900">{{ promotionPick.teamName }}</p>
+              <p class="break-words font-semibold leading-snug text-slate-900">{{ promotionPick.teamName }}</p>
               <p class="font-figures text-3xl font-extrabold text-slate-900">{{ pct(promotionPick.promotion) }}</p>
             </div>
           </div>
@@ -204,7 +227,7 @@ const evolutionOption = computed(() =>
           <div class="mt-2 flex items-center gap-3">
             <TeamCrest :src="danger.crestUrl" :name="danger.teamName" :short-name="danger.shortName" size="lg" />
             <div class="min-w-0">
-              <p class="truncate font-semibold text-slate-900">{{ danger.teamName }}</p>
+              <p class="break-words font-semibold leading-snug text-slate-900">{{ danger.teamName }}</p>
               <p class="font-figures text-3xl font-extrabold text-slate-900">{{ pct(danger.relegation) }}</p>
             </div>
           </div>
@@ -240,19 +263,7 @@ const evolutionOption = computed(() =>
             <h3 class="font-semibold text-slate-900">Cómo ha cambiado, jornada a jornada</h3>
             <p class="text-xs text-slate-500">Cada punto es la previsión con los datos de esa jornada. Toca un equipo en la leyenda para mostrarlo u ocultarlo.</p>
           </div>
-          <div class="inline-flex rounded-full border border-line bg-surface-2 p-1" role="radiogroup" aria-label="Qué probabilidad">
-            <button
-              v-for="option in metrics"
-              :key="option"
-              type="button"
-              role="radio"
-              :aria-checked="metric === option"
-              class="rounded-full px-3 py-1 text-xs font-semibold transition"
-              :class="metric === option ? 'text-white' : 'text-slate-600 hover:text-slate-900'"
-              :style="metric === option ? { background: metricColors[option] } : undefined"
-              @click="metric = option"
-            >{{ labels[option] }}</button>
-          </div>
+          <ResponsiveTabs :model-value="metric" :items="metricTabs" label="Qué probabilidad" variant="toggle" @update:model-value="metric = $event as PredictionMetric" />
         </div>
         <AppChart v-if="evolutionOption" class="mt-3" :option="evolutionOption" :height="360" :label="`Evolución de la probabilidad de ${labels[metric].toLowerCase()} por jornada`" />
         <p v-else-if="evolution && evolution.matchdays.length <= 1" class="mt-3 text-sm text-slate-500">Hará falta más de una jornada con resultados para ver la evolución.</p>
@@ -263,18 +274,26 @@ const evolutionOption = computed(() =>
         <h3 class="px-4 pt-4 font-semibold text-slate-900">En números</h3>
         <div class="mt-3 overflow-x-auto">
           <table class="min-w-full text-sm">
-            <thead class="border-y border-line bg-surface-2 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="border-y border-line bg-surface-2 text-xs text-slate-500">
               <tr>
-                <th class="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left">Equipo</th>
-                <th class="px-3 py-2 text-center" title="Puesto en la jornada elegida">Ahora</th>
-                <th class="px-3 py-2 text-center">Pts</th>
-                <th class="px-3 py-2 text-center" title="Puntos al final de la liga, de media">Pts final</th>
-                <th class="px-3 py-2 text-center" title="Puesto final medio">Puesto final</th>
-                <th v-for="option in metrics" :key="option" class="px-3 py-2 text-center" :style="{ color: metricColors[option] }">{{ labels[option] }}</th>
+                <SortHeader class="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left" label="Equipo" v-bind="state('team')" @sort="sortBy('team')" />
+                <SortHeader class="px-3 py-2 text-center" label="Ahora" title="Puesto en la jornada elegida" v-bind="state('position')" @sort="sortBy('position')" />
+                <SortHeader class="px-3 py-2 text-center" label="Pts" title="Puntos" v-bind="state('points')" @sort="sortBy('points')" />
+                <SortHeader class="px-3 py-2 text-center" label="Pts final" title="Puntos al final de la liga, de media" v-bind="state('expectedPoints')" @sort="sortBy('expectedPoints')" />
+                <SortHeader class="px-3 py-2 text-center" label="Puesto final" title="Puesto final medio" v-bind="state('expectedPosition')" @sort="sortBy('expectedPosition')" />
+                <SortHeader
+                  v-for="option in metrics"
+                  :key="option"
+                  class="px-3 py-2 text-center"
+                  :style="{ color: metricColors[option] }"
+                  :label="labels[option]"
+                  v-bind="state(option)"
+                  @sort="sortBy(option)"
+                />
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="team in teams" :key="team.teamId" :class="{ 'my-club-row': isMine(team) }">
+              <tr v-for="team in sortedTeams" :key="team.teamId" :class="{ 'my-club-row': isMine(team) }">
                 <!-- Columna fija al desplazar la tabla en el móvil: necesita un fondo opaco (el de su fila, mezclado). -->
                 <td
                   class="sticky left-0 z-10 px-3 py-2"
@@ -282,7 +301,7 @@ const evolutionOption = computed(() =>
                 >
                   <RouterLink :to="{ name: 'team', params: { teamId: team.teamId } }" class="flex items-center gap-2 font-medium text-slate-900 hover:text-accent-400">
                     <TeamCrest :src="team.crestUrl" :name="team.teamName" :short-name="team.shortName" size="xs" />
-                    <span class="max-w-[8.5rem] truncate sm:max-w-none">{{ team.teamName }}</span>
+                    <span class="max-w-[8.5rem] break-words leading-snug sm:max-w-none">{{ team.teamName }}</span>
                   </RouterLink>
                 </td>
                 <td class="px-3 py-2 text-center font-figures">{{ team.position }}.º</td>

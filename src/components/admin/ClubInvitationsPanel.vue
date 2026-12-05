@@ -4,7 +4,9 @@ import { adminApi } from '@/api/admin';
 import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
 import { confirmDialog } from '@/composables/useConfirm';
+import { useSort } from '@/composables/useSort';
 import type { ClubInvitationDto, ClubInvitationStatus, InvitationClubDto } from '@/types/api';
 import { formatKickoff } from '@/utils/format';
 import TeamName from '@/components/teams/TeamName.vue';
@@ -35,6 +37,22 @@ let searchId = 0;
 
 const statusLabels: Record<ClubInvitationStatus, string> = { available: 'Disponible', used: 'Usada', expired: 'Caducada', revoked: 'Anulada' };
 const statusTone: Record<ClubInvitationStatus, 'green' | 'blue' | 'slate' | 'red'> = { available: 'green', used: 'blue', expired: 'slate', revoked: 'red' };
+const statusOrder: Record<ClubInvitationStatus, number> = { available: 0, used: 1, expired: 2, revoked: 3 };
+
+type SortKey = 'code' | 'club' | 'status' | 'created' | 'expires';
+const { sorted, sortBy, state } = useSort<ClubInvitationDto, SortKey>(
+  invitations,
+  {
+    code: (i) => i.code,
+    club: (i) => i.note,
+    status: (i) => statusOrder[i.status],
+    created: (i) => Date.parse(i.createdAt),
+    // Sin caducidad es la más lejana.
+    expires: (i) => (i.expiresAt ? Date.parse(i.expiresAt) : Number.MAX_SAFE_INTEGER),
+  },
+  'created',
+  { ascendingFirst: ['code', 'club', 'status'] },
+);
 
 async function guard<T>(action: () => Promise<T>): Promise<T | undefined> {
   try {
@@ -196,7 +214,7 @@ onBeforeUnmount(() => { if (searchTimer) clearTimeout(searchTimer); });
           class="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-card"
         >
           <li v-if="suggestions.length === 0" class="px-3 py-2 text-sm text-slate-500">
-            Ningún club ni equipo se llama así: solo se puede invitar a los clubes de las ligas que sigue Tercer Tiempo.
+            Ningún club ni equipo se llama así: solo se puede invitar a los clubes de las ligas que sigue Atilen.
           </li>
           <li
             v-for="(club, i) in suggestions"
@@ -211,16 +229,16 @@ onBeforeUnmount(() => { if (searchTimer) clearTimeout(searchTimer); });
           >
             <span class="min-w-0">
               <TeamName :name="club.name" :team-id="club.teamId" class="text-slate-900" size="sm" />
-              <span class="block truncate text-xs text-slate-500">{{ teamsLine(club) }}</span>
+              <span class="block break-words text-xs text-slate-500">{{ teamsLine(club) }}</span>
             </span>
             <Badge :tone="clubState(club).tone" class="shrink-0">{{ clubState(club).label }}</Badge>
           </li>
         </ul>
         <p v-if="selected" class="mt-1 text-xs text-slate-500">
           La invitación será solo para {{ selected.name }}: en el alta irá fijado y no se podrá cambiar.
-          <span v-if="selected.invitation?.status === 'available'" class="text-amber-700">Ya tiene una disponible ({{ selected.invitation.code }}); la nueva será otra más.</span>
+          <span v-if="selected.invitation?.status === 'available'" class="text-warning">Ya tiene una disponible ({{ selected.invitation.code }}); la nueva será otra más.</span>
         </p>
-        <p v-else-if="note.trim().length >= 2 && !open" class="mt-1 text-xs text-amber-700">Elige el club de la lista.</p>
+        <p v-else-if="note.trim().length >= 2 && !open" class="mt-1 text-xs text-warning">Elige el club de la lista.</p>
       </div>
       <label class="w-36">
         <span class="label">Caduca en (días)</span>
@@ -239,16 +257,16 @@ onBeforeUnmount(() => { if (searchTimer) clearTimeout(searchTimer); });
       <table class="min-w-full text-sm">
         <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>
-            <th class="px-3 py-2 text-left">Código</th>
-            <th class="px-3 py-2 text-left">Club</th>
-            <th class="px-3 py-2 text-left">Estado</th>
-            <th class="px-3 py-2 text-left">Creada</th>
-            <th class="px-3 py-2 text-left">Caduca</th>
+            <SortHeader class="px-3 py-2 text-left" label="Código" v-bind="state('code')" @sort="sortBy('code')" />
+            <SortHeader class="px-3 py-2 text-left" label="Club" v-bind="state('club')" @sort="sortBy('club')" />
+            <SortHeader class="px-3 py-2 text-left" label="Estado" v-bind="state('status')" @sort="sortBy('status')" />
+            <SortHeader class="px-3 py-2 text-left" label="Creada" v-bind="state('created')" @sort="sortBy('created')" />
+            <SortHeader class="px-3 py-2 text-left" label="Caduca" v-bind="state('expires')" @sort="sortBy('expires')" />
             <th class="px-3 py-2 text-right"></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
-          <tr v-for="invitation in invitations" :key="invitation.id">
+          <tr v-for="invitation in sorted" :key="invitation.id">
             <td class="px-3 py-2 font-mono tracking-widest text-slate-900">{{ invitation.code }}</td>
             <td class="px-3 py-2 text-slate-700">
               <TeamName v-if="invitation.teamId" :name="invitation.note ?? 'Club'" :team-id="invitation.teamId" />
@@ -261,7 +279,7 @@ onBeforeUnmount(() => { if (searchTimer) clearTimeout(searchTimer); });
             <td class="px-3 py-2 text-right whitespace-nowrap">
               <template v-if="invitation.status === 'available'">
                 <button type="button" class="btn-ghost text-xs" @click="copy(invitation)">{{ copied === invitation.id ? 'Enlace copiado' : 'Copiar enlace' }}</button>
-                <button type="button" class="btn-ghost text-xs text-red-600" @click="revoke(invitation)">Anular</button>
+                <button type="button" class="btn-ghost-danger text-xs" @click="revoke(invitation)">Anular</button>
               </template>
             </td>
           </tr>

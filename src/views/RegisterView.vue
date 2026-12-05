@@ -3,15 +3,18 @@ import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { api } from '@/api';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError, errorMessage } from '@/api/http';
+import AppFeaturesInfo from '@/components/auth/AppFeaturesInfo.vue';
 import PasswordChecklist from '@/components/auth/PasswordChecklist.vue';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/utils/password';
 import ClubPicker from '@/components/clubs/ClubPicker.vue';
 import AuthPanel from '@/components/layout/AuthPanel.vue';
 import Alert from '@/components/ui/Alert.vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
+import type { ChoiceOption } from '@/components/ui/choice';
 import { useAuthStore } from '@/stores/auth';
-import type { AccountType, SquadInviteDto } from '@/types/api';
+import type { AccountType, LicensingCatalogDto, Position, SquadInviteDto } from '@/types/api';
 import { legalEntity } from '@/legal/entity';
-import { positionLabels } from '@/utils/format';
+import { formatPrice, positionLabels } from '@/utils/format';
 import TeamName from '@/components/teams/TeamName.vue';
 import PlayerName from '@/components/players/PlayerName.vue';
 
@@ -26,14 +29,29 @@ const form = reactive<{
   confirmPassword: string;
   displayName: string;
   accessCode: string;
+  /** Jugador o técnico sin club: sin código, con un mes de prueba de la licencia individual. */
+  independent: boolean;
+  position: Position | null;
 }>({
-  accountType: typeof route.query.invite === 'string' ? 'Player' : typeof route.query.beta === 'string' ? 'Club' : 'Coach',
+  accountType: typeof route.query.invite === 'string' ? 'Player' : typeof route.query.beta === 'string' ? 'Club' : route.query.tipo === 'jugador' ? 'Player' : 'Coach',
   email: '',
   password: '',
   confirmPassword: '',
   displayName: '',
   accessCode: typeof route.query.invite === 'string' ? route.query.invite.toUpperCase() : typeof route.query.code === 'string' ? route.query.code.toUpperCase() : '',
+  independent: typeof route.query.sinclub === 'string' && typeof route.query.invite !== 'string' && typeof route.query.code !== 'string',
+  position: null,
 });
+
+// Con código de un club o por su cuenta (solo jugadores y cuerpo técnico).
+type Mode = 'club' | 'own';
+const modeOptions: ChoiceOption<Mode>[] = [
+  { value: 'club', label: 'Con código de mi club' },
+  { value: 'own', label: 'Sin club, por mi cuenta' },
+];
+const positionChoices: ChoiceOption<Position>[] = (Object.keys(positionLabels) as Position[]).map((value) => ({ value, label: positionLabels[value] }));
+// Precios de la licencia individual (los fija la administración): se dicen antes de crear la cuenta.
+const catalog = shallowRef<LicensingCatalogDto | null>(null);
 
 // Beta cerrada: el alta de un club exige la invitación del administrador (enlace /registro?beta=CODIGO).
 const clubInvite = ref(typeof route.query.beta === 'string' ? route.query.beta.toUpperCase() : '');
@@ -44,12 +62,19 @@ onMounted(async () => {
   } catch {
     /* sin respuesta: el servidor lo exigirá igualmente si hace falta */
   }
+  try {
+    catalog.value = await api.licensing.plans();
+  } catch {
+    /* sin precios: el texto los omite */
+  }
 });
 
 // La invitación es para un club concreto: en cuanto el código vale, ese club queda elegido y no se puede cambiar.
 const invitedClub = ref<string | null>(null);
 const inviteInvalid = ref(false);
 let inviteLookup = 0;
+// Los códigos se comprueban cuando se deja de teclear, no con cada tecla.
+const typingPause = () => new Promise((resolve) => setTimeout(resolve, 300));
 watch(clubInvite, async (value) => {
   const code = value.trim();
   const lookup = ++inviteLookup;
@@ -57,6 +82,8 @@ watch(clubInvite, async (value) => {
   if (invitedClub.value && form.displayName === invitedClub.value) form.displayName = '';
   invitedClub.value = null;
   if (code.length < 10) return;
+  await typingPause();
+  if (lookup !== inviteLookup) return;
   try {
     const result = await api.auth.clubInvitation(code);
     if (lookup !== inviteLookup) return;
@@ -73,10 +100,22 @@ const acceptsTerms = ref(false);
 const isPlayer = computed(() => form.accountType === 'Player');
 const isCoach = computed(() => form.accountType === 'Coach');
 const isClub = computed(() => form.accountType === 'Club');
+const independent = computed(() => !isClub.value && form.independent);
+const mode = computed<Mode>({
+  get: () => (form.independent ? 'own' : 'club'),
+  set: (value) => { form.independent = value === 'own'; },
+});
+// «4,90 €/mes o 49 €/año» de la licencia de este tipo de cuenta.
+const individualPrice = computed(() => {
+  const c = catalog.value;
+  if (!c) return null;
+  const price = isPlayer.value ? c.individualPlayer : c.individualCoach;
+  return `${formatPrice(price.monthlyPriceCents, c.currency)}/mes o ${formatPrice(price.yearlyPriceCents, c.currency)}/año`;
+});
 
 const accountTypes: { value: AccountType; title: string; description: string }[] = [
-  { value: 'Coach', title: 'Cuerpo técnico', description: 'Entrenador, ayudante, delegado… Con el código de acceso de tu club registras las actas de tu plantilla.' },
-  { value: 'Player', title: 'Jugador', description: 'Entras con el código personal que te da tu club o entrenador: ya es tu ficha, sin escribir nada más.' },
+  { value: 'Coach', title: 'Cuerpo técnico', description: 'Entrenador, ayudante, delegado… Con el código de acceso de tu club registras las actas de tu plantilla; sin club, trabajas por tu cuenta.' },
+  { value: 'Player', title: 'Jugador', description: 'Con el código personal que te da tu club entras ya con tu ficha; sin club, sigues equipos y jugadores por tu cuenta.' },
   { value: 'Club', title: 'Club', description: 'Das de alta a los técnicos de tus equipos cada temporada con un código de acceso.' },
 ];
 
@@ -95,11 +134,13 @@ const checkingInvite = ref(false);
 const inviteCode = computed(() => form.accessCode.trim());
 
 watch(
-  () => [form.accountType, inviteCode.value] as const,
-  async ([type, code]) => {
+  () => [form.accountType, inviteCode.value, form.independent] as const,
+  async ([type, code, own]) => {
     invite.value = null;
     inviteError.value = null;
-    if (type !== 'Player' || code.length < 12) return;
+    if (type !== 'Player' || own || code.length < 12) return;
+    await typingPause();
+    if (inviteCode.value !== code || form.accountType !== 'Player') return;
     checkingInvite.value = true;
     try {
       const result = await api.auth.invite(code);
@@ -123,11 +164,12 @@ async function submit() {
       email: form.email,
       password: form.password,
       confirmPassword: form.confirmPassword,
-      displayName: isPlayer.value ? null : form.displayName,
+      displayName: isPlayer.value && !independent.value ? null : form.displayName,
       accountType: form.accountType,
-      position: null,
+      position: isPlayer.value && independent.value ? form.position : null,
       birthDate: null,
-      accessCode: isPlayer.value || isCoach.value ? inviteCode.value : isClub.value && clubInvite.value.trim() ? clubInvite.value.trim() : null,
+      accessCode: independent.value ? null : isPlayer.value || isCoach.value ? inviteCode.value : isClub.value && clubInvite.value.trim() ? clubInvite.value.trim() : null,
+      independent: independent.value,
     });
     await router.push({ name: 'home' });
   } catch (e) {
@@ -140,10 +182,16 @@ async function submit() {
 </script>
 
 <template>
-  <AuthPanel title="Tu equipo, con datos de verdad" subtitle="Para clubes, cuerpos técnicos y jugadores.">
+  <AuthPanel narrow title="Todo tu club, en un solo sitio" subtitle="Para clubes, cuerpos técnicos y jugadores.">
     <div>
-      <h1 class="text-3xl font-bold text-slate-900">Darme de alta</h1>
-      <p class="mt-1 text-sm text-slate-500">Elige qué papel tienes: la cuenta no se puede cambiar después.</p>
+      <!-- En el móvil «Qué incluye» va debajo: al lado partiría el título. -->
+      <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+        <div class="min-w-0">
+          <h1 class="text-3xl font-bold text-slate-900">Darme de alta</h1>
+          <p class="mt-1 text-sm text-slate-500">Elige qué papel tienes: la cuenta no se puede cambiar después.</p>
+        </div>
+        <AppFeaturesInfo class="sm:mt-1.5" />
+      </div>
 
       <form class="mt-6 space-y-4" @submit.prevent="submit">
         <Alert v-if="error" kind="error">{{ error }}</Alert>
@@ -160,11 +208,28 @@ async function submit() {
             @click="form.accountType = type.value"
           >
             <p class="font-medium text-slate-900">{{ type.title }}</p>
-            <p class="mt-1 text-xs text-slate-500">{{ type.description }}</p>
+            <!-- Sobre el azul de la elegida, slate-500 no llega a 4,5:1 en el tema claro. -->
+            <p class="mt-1 text-xs" :class="form.accountType === type.value ? 'text-slate-600' : 'text-slate-500'">{{ type.description }}</p>
           </button>
         </div>
 
-        <div v-if="isCoach">
+        <div v-if="!isClub" class="space-y-2">
+          <ChoiceToggle v-model="mode" :options="modeOptions" label="Con club o sin club" min-item="11rem" />
+          <p v-if="independent" class="rounded-xl border border-line bg-surface-2 p-3 text-xs leading-relaxed text-slate-600">
+            <template v-if="isCoach">
+              Trabajas por tu cuenta: tu agenda de sesiones, tu biblioteca de ejercicios, el seguimiento de equipos y jugadores
+              y la previa de cualquier partido. Nunca ves lo interno de ningún club.
+            </template>
+            <template v-else>
+              Sigues equipos y jugadores, ves sus próximos partidos y sus números oficiales y apuntas notas que solo ves tú. Sin
+              ficha hasta entrar en un club: tus números llegan cuando te dé el código de tu ficha.
+            </template>
+            Un mes gratis, sin tarjeta; después, la {{ isCoach ? 'licencia de entrenador' : 'licencia de jugador' }}{{ individualPrice ? ` (${individualPrice})` : '' }}.
+            Pedir y canjear pases es igual que con cualquier cuenta.
+          </p>
+        </div>
+
+        <div v-if="isCoach && !independent">
           <label class="label" for="accessCode">Código de acceso de tu club</label>
           <input
             id="accessCode"
@@ -184,7 +249,20 @@ async function submit() {
           <p v-if="fieldErrors.accessCode" class="field-error">{{ fieldErrors.accessCode[0] }}</p>
         </div>
 
-        <div v-if="isPlayer">
+        <div v-if="isPlayer && independent" class="space-y-4">
+          <div>
+            <label class="label" for="displayName">Nombre y apellidos</label>
+            <input id="displayName" v-model="form.displayName" type="text" required maxlength="100" autocomplete="name" class="input" />
+            <p v-if="fieldErrors.displayName" class="field-error">{{ fieldErrors.displayName[0] }}</p>
+          </div>
+          <div>
+            <p class="label">Posición</p>
+            <ChoiceToggle v-model="form.position" :options="positionChoices" label="Posición" min-item="7.5rem" />
+            <p v-if="fieldErrors.position" class="field-error">{{ fieldErrors.position[0] }}</p>
+          </div>
+        </div>
+
+        <div v-if="isPlayer && !independent">
           <label class="label" for="inviteCode">Tu código personal de invitación</label>
           <input
             id="inviteCode"
@@ -205,12 +283,11 @@ async function submit() {
             Te lo genera tu club o tu entrenador para tu ficha. No tienes que escribir tu nombre: la cuenta se crea con el de la ficha.
           </p>
           <div v-if="invite" class="mt-3 rounded-xl border border-accent-400/40 bg-brand-500/10 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Tu ficha de jugador</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-own">Tu ficha de jugador</p>
             <p class="mt-1 text-lg font-semibold text-slate-900"><PlayerName :name="invite.player.fullName" :photo-url="invite.player.photoUrl" size="sm" /></p>
             <p class="mt-1 text-sm text-slate-500">
               <TeamName :name="invite.teamName" :crest-url="invite.teamCrestUrl" :team-id="invite.teamId" /> · {{ invite.competitionName }} · {{ invite.seasonLabel }}
               <template v-if="invite.player.position"> · {{ positionLabels[invite.player.position] }}</template>
-              <template v-if="invite.player.shirtNumber"> · dorsal {{ invite.player.shirtNumber }}</template>
             </p>
             <p class="mt-2 text-xs text-slate-500">Si esta no es tu ficha, no sigas: avisa a quien te dio el código.</p>
           </div>
@@ -231,7 +308,7 @@ async function submit() {
             @input="clubInvite = clubInvite.toUpperCase()"
           />
           <p class="mt-1 text-xs text-slate-400">
-            Tercer Tiempo está en beta cerrada: los clubes entran con una invitación. Si quieres una, escríbenos a {{ legalEntity.email }}.
+            Atilen está en beta cerrada: los clubes entran con una invitación. Si quieres una, escríbenos a {{ legalEntity.email }}.
           </p>
           <p v-if="fieldErrors.accessCode" class="field-error">{{ fieldErrors.accessCode[0] }}</p>
           <p v-else-if="inviteInvalid" class="field-error">La invitación no existe, ha caducado o ya se ha usado.</p>
@@ -281,13 +358,12 @@ async function submit() {
             <RouterLink to="/condiciones" target="_blank" class="font-semibold text-accent-400 hover:underline">condiciones de uso</RouterLink>
             y la
             <RouterLink to="/privacidad" target="_blank" class="font-semibold text-accent-400 hover:underline">política de privacidad</RouterLink>.
-            <template v-if="isPlayer">Si tienes entre 14 y 17 años, confirmas que cuentas con la autorización de tus padres o tutores.</template>
-            <template v-else>Confirmas que eres mayor de edad{{ isClub ? ' y que puedes actuar en nombre del club' : '' }}.</template>
+            Confirmas que eres mayor de edad{{ isClub ? ' y que puedes actuar en nombre del club' : '' }}.
           </span>
         </label>
 
-        <button type="submit" class="btn-primary w-full" v-busy="loading" :disabled="loading || !acceptsTerms || !passwordsMatch || (isClub && !form.displayName) || (isClub && clubInviteRequired && !clubInvite.trim()) || (isPlayer && !invite)">
-          {{ loading ? 'Creando cuenta…' : isPlayer ? 'Crear mi cuenta y vincular mi ficha' : isClub ? 'Crear cuenta de club' : 'Crear cuenta y canjear el código' }}
+        <button type="submit" class="btn-primary w-full" v-busy="loading" :disabled="loading || !acceptsTerms || !passwordsMatch || (isClub && !form.displayName) || (isClub && clubInviteRequired && !clubInvite.trim()) || (isPlayer && !independent && !invite) || (isPlayer && independent && (!form.displayName.trim() || !form.position))">
+          {{ loading ? 'Creando cuenta…' : independent ? 'Crear mi cuenta sin club' : isPlayer ? 'Crear mi cuenta y vincular mi ficha' : isClub ? 'Crear cuenta de club' : 'Crear cuenta y canjear el código' }}
         </button>
       </form>
 

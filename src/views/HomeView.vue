@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue';
+import { defineAsyncComponent, h, type AsyncComponentLoader } from 'vue';
+import Skeleton from '@/components/ui/Skeleton.vue';
 import HomePredictorShowcase from '@/components/home/HomePredictorShowcase.vue';
 import HomeRefereesShowcase from '@/components/home/HomeRefereesShowcase.vue';
 import HeroMatchday from '@/components/matches/HeroMatchday.vue';
 import { useAuthStore } from '@/stores/auth';
 
-// Cada cuenta solo descarga su panel: el del jugador trae ECharts y la portada sin sesión no lo necesita.
-const ClubHomeView = defineAsyncComponent(() => import('@/views/club/ClubHomeView.vue'));
-const CoachHomeView = defineAsyncComponent(() => import('@/views/coach/CoachHomeView.vue'));
-const PlayerDashboardView = defineAsyncComponent(() => import('@/views/player/PlayerDashboardView.vue'));
+// Cada cuenta solo descarga su panel: el del jugador trae ECharts y la portada sin sesión no lo necesita. Mientras baja
+// se ve su forma, no la página en blanco (si llega enseguida, ni eso).
+const PanelLoading = () => h(Skeleton, { variant: 'cards', count: 3, label: 'Cargando tu panel…' });
+const panel = (loader: AsyncComponentLoader) => defineAsyncComponent({ loader, loadingComponent: PanelLoading, delay: 100 });
+const ClubHomeView = panel(() => import('@/views/club/ClubHomeView.vue'));
+const CoachHomeView = panel(() => import('@/views/coach/CoachHomeView.vue'));
+const PlayerDashboardView = panel(() => import('@/views/player/PlayerDashboardView.vue'));
 
 const auth = useAuthStore();
 
@@ -23,11 +27,11 @@ const roles = [
   {
     icon: 'shield-halved',
     eyebrow: 'Club',
-    title: 'Da de alta a tus técnicos',
+    title: 'Gestiona tu club',
     steps: [
-      'Date de alta como club y vincula tus equipos (los de futbolasturiano.es).',
-      'Nombra a cada técnico para un equipo y una temporada: obtienes un código de acceso.',
-      'Prorroga, acorta o revoca el nombramiento cuando quieras.',
+      'Vincula tus equipos y nombra a sus técnicos cada temporada con un código de acceso.',
+      'Consulta todo lo de tus plantillas y la agenda de todos tus equipos en un solo calendario.',
+      'Lleva la taquilla de tus partidos en casa y da pases para el acta interna o el vídeo de un partido a otros clubes.',
       'Puntúa al equipo arbitral de tus partidos: nota definitiva y pública, con su porqué.',
     ],
   },
@@ -37,9 +41,9 @@ const roles = [
     title: 'Lleva la plantilla de tu equipo',
     steps: [
       'Entra con el código de acceso de tu club: tu plantilla te espera.',
-      'Tras cada partido rellena el acta interna y compárala con la pública.',
-      'Sube el vídeo del partido; genera un código personal para cada jugador.',
-      'Pon nota al árbitro y a sus asistentes en nombre de tu equipo.',
+      'Fichas, lesiones, entrenamientos con sus ejercicios y convocatorias, en la agenda del equipo.',
+      'Tras cada partido rellena el acta interna y compárala con la oficial; sube el vídeo y su análisis te propone datos.',
+      'Genera un código personal para cada jugador y pon nota al equipo arbitral.',
     ],
   },
   {
@@ -50,7 +54,7 @@ const roles = [
       'Pide a tu club o entrenador el código personal de tu ficha.',
       'Date de alta con ese código: la cuenta se crea con tu nombre y ya es tu ficha.',
       'Tus estadísticas, tu impacto en los resultados y tu posición en la liga.',
-      'Mira en el previsor las opciones de tu equipo de subir o de salvarse.',
+      'La agenda de tu equipo y tus convocatorias, que firmas desde la app.',
     ],
   },
 ];
@@ -72,13 +76,14 @@ const explore = [
     <!-- Hero -->
     <section class="grid grid-cols-1 items-center gap-10 pt-6 lg:grid-cols-12 lg:pt-12">
       <div class="lg:col-span-7">
-        <p class="eyebrow">Rendimiento partido a partido</p>
+        <p class="eyebrow">Club, plantilla y partidos</p>
         <h1 class="mt-3 break-words text-4xl font-extrabold leading-[0.95] text-slate-900 sm:text-6xl lg:text-7xl">
-          El acta de cada partido,<br />convertida en estadísticas.
+          Todo tu club,<br />del vestuario <span class="whitespace-nowrap">a la taquilla.</span>
         </h1>
         <p class="mt-6 max-w-xl text-lg text-slate-600">
-          Registra el acta de cada partido, contrástala con la oficial y sigue a cada jugador jornada a jornada. Y sin
-          cuenta: la clasificación con sus plazas reales, el previsor de resultados y las notas de los árbitros.
+          Técnicos y plantillas, entrenamientos y convocatorias, el acta de cada partido con su vídeo y la nota de cada
+          jugador, la taquilla y los pases entre clubes. Y sin cuenta: la clasificación con sus plazas reales, el
+          previsor de resultados y las notas de los árbitros.
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
           <RouterLink to="/registro" class="btn-primary px-6 py-3 text-base">Darme de alta</RouterLink>
@@ -90,7 +95,7 @@ const explore = [
           </RouterLink>
           <RouterLink to="/precios" class="btn-ghost px-6 py-3 text-base">Precios</RouterLink>
         </div>
-        <dl class="mt-10 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl class="mt-10 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
           <div v-for="item in highlights" :key="item.label" class="rounded-lg border border-line bg-surface px-4 py-3">
             <dt class="font-figures text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ item.value }}</dt>
             <dd class="mt-0.5 text-xs text-slate-500">{{ item.label }}</dd>
@@ -139,8 +144,8 @@ const explore = [
           <p class="eyebrow">Datos reales, cada jornada</p>
           <h2 class="mt-2 text-balance text-2xl font-bold text-slate-900">Calendario, resultados y actas oficiales de 1ª, 2ª y 3ª RFEF y 1ª, 2ª y 3ª AsturFútbol</h2>
           <p class="mt-3 text-sm text-slate-600">
-            Sin cuenta puedes consultar todo lo público. Con cuenta, el acta interna de tu plantilla, sus estadísticas y la
-            nota a los árbitros de tus partidos.
+            Sin cuenta puedes consultar todo lo público. Con cuenta, la gestión de tu club y de tu plantilla: actas
+            internas, estadísticas, vídeos, convocatorias, taquilla y la nota a los árbitros de tus partidos.
           </p>
         </div>
         <RouterLink to="/registro" class="btn-primary">Darme de alta</RouterLink>

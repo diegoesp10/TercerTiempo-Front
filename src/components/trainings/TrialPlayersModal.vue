@@ -76,8 +76,8 @@ function promote(trial: TrialPlayerDto) {
   void act(async () => {
     await api.trainings.promoteTrialPlayer(props.squadId, trial.id, { position: promoteForm.value.position, shirtNumber: promoteForm.value.shirtNumber || null });
     promoteId.value = null;
+    // «promoted» ya recarga la lista de jugadores a prueba: con «changed» se pediría dos veces.
     emit('promoted');
-    emit('changed');
   });
 }
 
@@ -108,23 +108,19 @@ async function remove(trial: TrialPlayerDto) {
             </p>
           </div>
           <div v-if="!readonly" class="flex shrink-0 flex-wrap gap-1">
-            <button v-if="promoteId !== t.id" type="button" class="btn-secondary px-2 py-1 text-xs" :disabled="busy" @click="startPromote(t)"><Icon icon="plus" class="mr-1 h-3 w-3" />Hacerle ficha</button>
+            <button v-if="promoteId !== t.id" type="button" class="btn-secondary btn-sm px-2" :disabled="busy" @click="startPromote(t)"><Icon icon="plus" class="mr-1 h-3 w-3" />Hacerle ficha</button>
             <button type="button" class="btn-ghost px-2 py-1" aria-label="Editar" :disabled="busy" @click="startEdit(t)"><Icon icon="pen" class="h-3.5 w-3.5" /></button>
-            <button type="button" class="btn-ghost px-2 py-1 text-red-600 hover:bg-red-50" aria-label="Borrar" :disabled="busy" @click="remove(t)"><Icon icon="trash" class="h-3.5 w-3.5" /></button>
+            <button type="button" class="btn-ghost-danger px-2 py-1" aria-label="Borrar" :disabled="busy" @click="remove(t)"><Icon icon="trash" class="h-3.5 w-3.5" /></button>
           </div>
         </div>
         <form v-if="promoteId === t.id" class="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-brand-500/40 bg-surface-2 p-2" @submit.prevent="promote(t)">
           <p class="basis-full text-xs text-slate-600">Pasa a la plantilla con ficha a nombre de <strong>{{ t.fullName }}</strong>; sus asistencias de prueba se quedan a su nombre.</p>
           <div class="min-w-0 flex-1 basis-40">
             <label class="label text-xs" :for="`tp-pos-${t.id}`">Posición</label>
-            <SearchSelect :id="`tp-pos-${t.id}`" v-model="promoteForm.position" :options="positionOptions" size="sm" clearable placeholder="Sin posición" />
+            <SearchSelect :id="`tp-pos-${t.id}`" v-model="promoteForm.position" :options="positionOptions" size="sm" placeholder="Elige su posición" />
           </div>
-          <div class="w-20">
-            <label class="label text-xs" :for="`tp-num-${t.id}`">Dorsal</label>
-            <input :id="`tp-num-${t.id}`" v-model.number="promoteForm.shirtNumber" type="number" min="1" max="99" class="input px-2 py-1.5" placeholder="—" />
-          </div>
-          <button type="submit" class="btn-primary px-3 py-1.5 text-xs" v-busy="busy" :disabled="busy">Hacerle ficha</button>
-          <button type="button" class="btn-ghost px-2 py-1.5 text-xs" @click="promoteId = null">Cancelar</button>
+          <button type="submit" class="btn-primary btn-sm py-1.5" v-busy="busy" :disabled="busy || !promoteForm.position">Hacerle ficha</button>
+          <button type="button" class="btn-ghost btn-sm px-2 py-1.5" @click="promoteId = null">Cancelar</button>
         </form>
       </li>
     </ul>

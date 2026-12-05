@@ -91,11 +91,11 @@ async function verify() {
         </li>
         <li class="flex gap-3">
           <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500/10 font-display text-xs font-bold text-brand-500">3</span>
-          <span>Escribe abajo el código de 6 cifras que sale para «Tercer Tiempo».</span>
+          <span>Escribe abajo el código de 6 cifras que sale para «Atilen».</span>
         </li>
       </ol>
       <div class="mt-4 flex justify-center">
-        <img v-if="qr" :src="qr" width="208" height="208" class="rounded-xl ring-1 ring-line" alt="Código QR para dar de alta Tercer Tiempo en la app de autenticación" />
+        <img v-if="qr" :src="qr" width="208" height="208" class="rounded-xl ring-1 ring-line" alt="Código QR para dar de alta Atilen en la app de autenticación" />
         <div v-else class="h-52 w-52 animate-pulse rounded-xl bg-surface-2" aria-label="Generando el código QR" />
       </div>
       <details class="mt-3 text-xs text-slate-500">
@@ -105,7 +105,7 @@ async function verify() {
       </details>
     </template>
     <p v-else class="mt-1 text-sm text-slate-500">
-      Abre Microsoft Authenticator y escribe el código de 6 cifras de «Tercer Tiempo» (<strong class="text-slate-700">{{ userName }}</strong>).
+      Abre Microsoft Authenticator y escribe el código de 6 cifras de «Atilen» (<strong class="text-slate-700">{{ userName }}</strong>).
     </p>
 
     <form class="mt-5 space-y-4" @submit.prevent="verify">

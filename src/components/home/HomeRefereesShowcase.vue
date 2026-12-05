@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 import { api } from '@/api';
 import StarRating from '@/components/referees/StarRating.vue';
+import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
 import { useHomeCompetition } from '@/composables/useHomeCompetition';
 import type { OfficialDuty, RefereeCategoryDto, RefereeSummaryDto } from '@/types/api';
 import { formatDate, formatScore } from '@/utils/format';
@@ -21,6 +23,8 @@ const loading = ref(true);
 onMounted(async () => {
   try {
     categories.value = await api.referees.categories();
+    // Sin categorías no se pedirá ningún árbitro: el bloque se queda vacío en lugar de cargando para siempre.
+    if (!categories.value.length) loading.value = false;
   } catch {
     loading.value = false;
   }
@@ -30,6 +34,7 @@ onMounted(async () => {
 // apenas cubren las ligas nacionales: si la categoría de la liga casi no tiene árbitros, se enseña la de más partidos.
 const MIN_REFEREES = 5;
 watch(selectedId, () => (picked.value = null));
+const categoryOptions = computed(() => categories.value.map((c) => ({ value: c.key, label: c.name })));
 const category = computed(() =>
   categories.value.find((c) => c.key === picked.value)
   ?? categories.value.find((c) => selectedId.value && c.competitionIds.includes(selectedId.value) && c.referees >= MIN_REFEREES)
@@ -42,8 +47,8 @@ watch([category, duty], async ([current, wanted]) => {
   if (!current) return;
   loading.value = true;
   try {
-    const list = await api.referees.category(current.key, { duty: wanted, sort: rated.value ? 'Average' : 'Matches' });
-    if (category.value?.key === current.key && duty.value === wanted) referees.value = list.referees.slice(0, 5);
+    const list = await api.referees.category(current.key, { duty: wanted, sort: rated.value ? 'Average' : 'Matches', take: 5 });
+    if (category.value?.key === current.key && duty.value === wanted) referees.value = list.referees;
   } catch {
     referees.value = [];
   } finally {
@@ -105,40 +110,34 @@ const initials = (name: string) =>
 
     <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-card lg:col-span-7">
       <header class="border-b border-line px-5 pt-4">
-        <div v-if="categories.length" class="flex flex-wrap gap-1.5" role="group" aria-label="Categoría">
-          <button
-            v-for="item in categories"
-            :key="item.key"
-            type="button"
-            class="rounded-full px-3 py-1 text-xs font-semibold transition"
-            :class="item.key === category?.key ? 'bg-brand-500 text-white' : 'bg-surface-2 text-slate-600 ring-1 ring-line hover:text-slate-900'"
-            :aria-pressed="item.key === category?.key"
-            @click="picked = item.key"
-          >{{ item.name }}</button>
-        </div>
+        <ChoiceToggle
+          v-if="categories.length"
+          :options="categoryOptions"
+          :model-value="category?.key ?? null"
+          label="Categoría"
+          size="xs"
+          min-item="6.5rem"
+          @update:model-value="picked = $event"
+        />
         <div v-else class="h-6 w-2/3 animate-pulse rounded-full bg-surface-2" />
 
         <dl class="mt-4 grid grid-cols-2 gap-2 pb-4 sm:grid-cols-4">
           <div v-for="figure in figures" :key="figure.label">
-            <dt class="text-[11px] uppercase tracking-wide text-slate-500">{{ figure.label }}</dt>
+            <dt class="text-2xs uppercase tracking-wide text-slate-500">{{ figure.label }}</dt>
             <dd class="font-figures text-2xl font-extrabold text-slate-900">{{ figure.value.toLocaleString('es-ES') }}</dd>
           </div>
         </dl>
 
         <div class="flex flex-wrap items-end justify-between gap-x-3">
           <p class="whitespace-nowrap pb-3 text-sm font-bold text-slate-900">{{ rated ? 'Los mejor valorados' : 'Los que más han pitado' }}</p>
-          <div class="flex gap-1" role="tablist" aria-label="Función">
-            <button
-              v-for="option in duties"
-              :key="option.value"
-              type="button"
-              role="tab"
-              :aria-selected="duty === option.value"
-              class="-mb-px border-b-2 px-2.5 pb-3 text-sm font-semibold transition"
-              :class="duty === option.value ? 'border-accent-400 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
-              @click="duty = option.value"
-            >{{ option.label }}</button>
-          </div>
+          <ResponsiveTabs
+            :items="duties.map((option) => ({ key: option.value, label: option.label }))"
+            :model-value="duty"
+            label="Función"
+            tone="accent"
+            inset
+            @update:model-value="(key) => (duty = key as OfficialDuty)"
+          />
         </div>
       </header>
 
@@ -153,7 +152,7 @@ const initials = (name: string) =>
               {{ initials(referee.name) }}
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-semibold text-slate-900">{{ referee.name }}</span>
+              <span class="block break-words text-sm font-semibold text-slate-900">{{ referee.name }}</span>
               <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
                 <StarRating :score="referee.average" size="sm" />
                 <span v-if="referee.average === null">Sin notas aún</span>
@@ -162,9 +161,9 @@ const initials = (name: string) =>
             </span>
             <span class="shrink-0 text-right">
               <span class="block font-figures text-lg font-extrabold leading-tight text-slate-900">{{ referee.matches }}</span>
-              <span class="block text-[11px] text-slate-500">{{ referee.matches === 1 ? 'partido' : 'partidos' }}</span>
+              <span class="block text-2xs text-slate-500">{{ referee.matches === 1 ? 'partido' : 'partidos' }}</span>
             </span>
-            <span class="hidden w-20 shrink-0 text-right text-[11px] text-slate-500 sm:block">
+            <span class="hidden w-20 shrink-0 text-right text-2xs text-slate-500 sm:block">
               {{ referee.lastMatchAt ? formatDate(referee.lastMatchAt) : '—' }}
             </span>
           </RouterLink>

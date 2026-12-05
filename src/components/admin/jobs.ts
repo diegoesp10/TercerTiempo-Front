@@ -1,4 +1,4 @@
-import type { JobDto, JobRunDto, JobRunStatus, PauseKind } from '@/types/api';
+import type { JobDto, JobErrorsReview, JobRunDto, JobRunStatus, PauseKind } from '@/types/api';
 import { formatKickoff, formatTime } from '@/utils/format';
 
 /** Textos comunes de los trabajos en segundo plano, para «Trabajos y scrapeos» y «Descargas en directo». */
@@ -20,6 +20,17 @@ export const runStatusTone: Record<JobRunStatus, 'green' | 'amber' | 'red' | 'bl
   interrupted: 'slate',
 };
 
+/** Lo que pide que lo mire el administrador: una ejecución con errores, fallida o a medias. */
+export const needsReview = (run: JobRunDto) => run.errors.length > 0 || run.status === 'failed' || run.status === 'partial';
+
+/** Con algo que mirar y sin marcar todavía como visto ni como solucionado. */
+export const pendingReview = (run: JobRunDto) => needsReview(run) && !run.errorsReview;
+
+/** El color de su estado: lo ya visto o solucionado deja de llamar la atención. */
+export const runTone = (run: JobRunDto) => (needsReview(run) && run.errorsReview ? 'slate' : runStatusTone[run.status]);
+
+export const reviewLabels: Record<JobErrorsReview, string> = { seen: 'Visto', solved: 'Solucionado' };
+
 export const pauseLabels: Record<PauseKind, string> = {
   rest: 'Descanso entre tandas',
   session: 'Sesión cerrada por la federación',
@@ -37,6 +48,8 @@ export const jobIcons: Record<string, string> = {
   'match-officials': 'flag',
   'league-zones': 'list-ol',
   'license-alerts': 'bell',
+  'callup-reminders': 'user-group',
+  'injury-carry-over': 'user-injured',
   'license-renewals': 'credit-card',
 };
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 import { adminApi } from '@/api/admin';
 import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
@@ -20,6 +21,10 @@ const to = ref(iso(new Date()));
 const from = ref(iso(new Date(Date.now() - 29 * 86_400_000)));
 const clubId = ref<string | null>(null);
 const scope = ref<ClubScope>('Subject');
+const scopeOptions: { value: ClubScope; label: string }[] = [
+  { value: 'Subject', label: 'Visitas a sus páginas' },
+  { value: 'Actor', label: 'Lo que hacen sus usuarios' },
+];
 
 const data = ref<AnalyticsReportDto | null>(null);
 const loading = ref(false);
@@ -87,9 +92,8 @@ const shortDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString
         <span class="label">Club</span>
         <SearchSelect id="analytics-club" placeholder="Toda la web" :model-value="clubId" :options="clubOptions" clearable @update:model-value="clubId = ($event as string | null)" />
       </div>
-      <div v-if="clubId" class="col-span-2 flex flex-wrap gap-1 rounded-lg border border-line p-1 text-sm" role="radiogroup">
-        <button type="button" class="rounded-md px-3 py-1" :class="scope === 'Subject' ? 'bg-brand-500 text-white' : 'text-slate-600'" @click="scope = 'Subject'">Visitas a sus páginas</button>
-        <button type="button" class="rounded-md px-3 py-1" :class="scope === 'Actor' ? 'bg-brand-500 text-white' : 'text-slate-600'" @click="scope = 'Actor'">Lo que hacen sus usuarios</button>
+      <div v-if="clubId" class="col-span-2">
+        <ChoiceToggle v-model="scope" :options="scopeOptions" label="Qué medir del club" min-item="10rem" />
       </div>
     </div>
 
@@ -116,7 +120,7 @@ const shortDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString
         <div v-else class="flex h-40 items-end gap-1 overflow-x-auto">
           <div v-for="(day, i) in allDays" :key="day.day" class="flex min-w-3 flex-1 flex-col items-center justify-end gap-1" :title="`${shortDay(day.day)}: ${day.pageViews} páginas, ${day.visitors} visitantes`">
             <div class="w-full max-w-8 rounded-t bg-brand-500" :style="{ height: `${Math.max(day.pageViews ? 3 : 1, (day.pageViews / maxDay) * 120)}px`, opacity: day.pageViews ? 1 : 0.25 }" />
-            <span class="h-3 text-[10px] text-slate-500">{{ i % Math.ceil(allDays.length / 10) === 0 ? shortDay(day.day) : '' }}</span>
+            <span class="h-3 text-2xs text-slate-500">{{ i % Math.ceil(allDays.length / 10) === 0 ? shortDay(day.day) : '' }}</span>
           </div>
         </div>
       </section>
@@ -125,21 +129,21 @@ const shortDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString
         <section class="card">
           <h3 class="mb-2 font-semibold text-slate-900">Páginas más vistas</h3>
           <ol class="space-y-1 text-sm">
-            <li v-for="row in data.pages" :key="row.key" class="flex justify-between gap-2"><span class="truncate">{{ pageName(row) }}</span><span class="tabular-nums text-slate-500">{{ row.count }}</span></li>
+            <li v-for="row in data.pages" :key="row.key" class="flex justify-between gap-2"><span class="min-w-0 break-words">{{ pageName(row) }}</span><span class="shrink-0 tabular-nums text-slate-500">{{ row.count }}</span></li>
             <li v-if="data.pages.length === 0" class="text-slate-400">—</li>
           </ol>
         </section>
         <section class="card">
           <h3 class="mb-2 font-semibold text-slate-900">Lo más buscado</h3>
           <ol class="space-y-1 text-sm">
-            <li v-for="row in data.searches" :key="row.key" class="flex justify-between gap-2"><span class="truncate">«{{ row.label }}»</span><span class="tabular-nums text-slate-500">{{ row.count }}</span></li>
+            <li v-for="row in data.searches" :key="row.key" class="flex justify-between gap-2"><span class="min-w-0 break-words">«{{ row.label }}»</span><span class="shrink-0 tabular-nums text-slate-500">{{ row.count }}</span></li>
             <li v-if="data.searches.length === 0" class="text-slate-400">—</li>
           </ol>
         </section>
         <section class="card">
           <h3 class="mb-2 font-semibold text-slate-900">Lo más pulsado</h3>
           <ol class="space-y-1 text-sm">
-            <li v-for="row in data.clicks" :key="row.key" class="flex justify-between gap-2"><span class="truncate">{{ row.label }}</span><span class="tabular-nums text-slate-500">{{ row.count }}</span></li>
+            <li v-for="row in data.clicks" :key="row.key" class="flex justify-between gap-2"><span class="min-w-0 break-words">{{ row.label }}</span><span class="shrink-0 tabular-nums text-slate-500">{{ row.count }}</span></li>
             <li v-if="data.clicks.length === 0" class="text-slate-400">—</li>
           </ol>
         </section>
@@ -152,7 +156,7 @@ const shortDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString
             <li v-for="row in data.entities" :key="`${row.type}-${row.id}`" class="flex items-center justify-between gap-2">
               <span class="min-w-0">
                 <TeamName v-if="row.crestUrl || row.type === 'Team'" :name="row.name" :crest-url="row.crestUrl" :team-id="row.type === 'Team' ? row.id : null" />
-                <span v-else class="truncate">{{ row.name }}</span>
+                <span v-else class="break-words">{{ row.name }}</span>
                 <span class="ml-1 text-xs text-slate-400">{{ entityLabels[row.type] }}</span>
               </span>
               <span class="shrink-0 tabular-nums text-slate-500">{{ row.count }} · {{ row.visitors }} pers.</span>

@@ -3,6 +3,10 @@
 .idea
 node_modules
 dist
+dist-e2e
+coverage
+test-results
+playwright-report
 **/*.tsbuildinfo
 **/.env
 **/.env.*
@@ -10,3 +14,5 @@ dist
 *.ps1
 compose*.yaml
 package-lock.json
+.github
+deploy

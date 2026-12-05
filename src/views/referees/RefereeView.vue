@@ -11,6 +11,7 @@ import { useAsync } from '@/composables/useAsync';
 import { useBackFallback } from '@/composables/useBackFallback';
 import type { RefereeMatchDto } from '@/types/api';
 import { formatDate, formatScore, officialDutyLabels, officialRoleLabels } from '@/utils/format';
+import { httpUrl } from '@/utils/links';
 
 /**
  * Ficha pública de un árbitro: la nota media que le ponen los equipos y cómo se reparte, sus cifras en cada categoría
@@ -57,9 +58,9 @@ useBackFallback(() => {
             <p class="eyebrow">Árbitro</p>
             <h1 class="text-2xl font-bold text-slate-900">{{ data.name }}</h1>
             <p class="mt-1 text-sm text-slate-500">
-              {{ data.stats.matches === 1 ? '1 partido' : `${data.stats.matches} partidos` }} en Tercer Tiempo ·
-              {{ data.stats.ratings === 1 ? '1 nota' : `${data.stats.ratings} notas` }} de los equipos
-              <template v-if="data.profileUrl"> · <a :href="data.profileUrl" target="_blank" rel="noopener" class="text-accent-400 hover:underline">ficha en futbolasturiano.es</a></template>
+              {{ data.stats.matches === 1 ? '1 partido' : `${data.stats.matches} partidos` }} en Atilen ·
+              {{ data.stats.ratings === 1 ? '1 nota' : `${data.stats.ratings} notas` }} de los equipos<template v-if="data.stats.noVotes"> · {{ data.stats.noVotes === 1 ? '1 «No votado»' : `${data.stats.noVotes} «No votado»` }}</template>
+              <template v-if="httpUrl(data.profileUrl)"> · <a :href="httpUrl(data.profileUrl) ?? undefined" target="_blank" rel="noopener" class="text-accent-400 hover:underline">ficha en futbolasturiano.es</a></template>
             </p>
           </div>
           <div class="text-right">
@@ -73,14 +74,14 @@ useBackFallback(() => {
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Reparto de notas</p>
             <ol class="mt-3 flex h-32 items-end gap-1.5" aria-label="Cuántas notas de cada valor">
               <li v-for="(count, score) in data.stats.distribution" :key="score" class="flex flex-1 flex-col items-center gap-1">
-                <span class="text-[10px] font-semibold text-slate-500">{{ count || '' }}</span>
+                <span class="text-2xs font-semibold text-slate-500">{{ count || '' }}</span>
                 <span
                   class="w-full rounded-t"
-                  :class="score >= 7 ? 'bg-emerald-500' : score >= 5 ? 'bg-amber-400' : 'bg-red-500'"
+                  :class="score >= 7 ? 'bg-success' : score >= 5 ? 'bg-warning' : 'bg-danger'"
                   :style="{ height: `${Math.max(count ? 6 : 2, (count / maxBar) * 88)}px`, opacity: count ? 1 : 0.25 }"
                   :title="`${count} ${count === 1 ? 'nota' : 'notas'} de ${score}`"
                 />
-                <span class="font-figures text-[11px] text-slate-500">{{ score }}</span>
+                <span class="font-figures text-2xs text-slate-500">{{ score }}</span>
               </li>
             </ol>
           </div>
@@ -92,7 +93,7 @@ useBackFallback(() => {
                   <span class="font-medium text-slate-800">{{ row.category }}</span>
                   <span class="ml-1.5 text-xs text-slate-500">{{ officialDutyLabels[row.duty].toLowerCase() }}</span>
                 </span>
-                <span class="flex items-center gap-2 text-xs text-slate-500">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                   {{ row.matches === 1 ? '1 partido' : `${row.matches} partidos` }} · {{ row.ratings === 1 ? '1 nota' : `${row.ratings} notas` }}
                   <StarRating :score="row.average" size="sm" />
                   <strong class="font-figures text-slate-900">{{ formatScore(row.average) }}</strong>
@@ -137,7 +138,7 @@ useBackFallback(() => {
                   <template v-if="game.category">{{ game.category }} · </template>Jornada {{ game.match.matchday }} · {{ formatDate(game.match.kickoffAt) }} · {{ officialRoleLabels[game.role].toLowerCase() }}
                 </span>
               </RouterLink>
-              <span class="flex items-center gap-2 text-xs text-slate-500">
+              <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                 <StarRating :score="game.average" size="sm" />
                 <strong v-if="game.average !== null" class="font-figures text-slate-900">{{ formatScore(game.average) }}</strong>
                 {{ game.ratings === 0 ? 'sin notas' : game.ratings === 1 ? '1 nota' : `${game.ratings} notas` }}

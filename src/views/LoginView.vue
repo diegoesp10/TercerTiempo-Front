@@ -12,7 +12,13 @@ const route = useRoute();
 // Permite probar las validaciones del servidor desde el login local sin cambiar el formulario de producción.
 const backendTest = computed(() => import.meta.env.DEV && route.query.backendTest === '1');
 
-const form = reactive({ email: '', password: '' });
+// «Mantener la sesión iniciada»: marcado, la sesión sigue en este navegador mientras se use al menos una vez al mes;
+// sin marcar (un ordenador compartido), se cierra al cerrar el navegador.
+// Recién puesta la contraseña nueva con el enlace del correo, el email ya viene escrito y el aviso lo dice.
+const passwordReset = auth.passwordReset;
+const form = reactive({ email: (passwordReset && auth.recoveryEmail) || '', password: '', rememberMe: true });
+auth.passwordReset = false;
+auth.recoveryEmail = null;
 const loading = ref(false);
 const error = ref<string | null>(null);
 const fieldErrors = ref<Record<string, string[]>>({});
@@ -35,13 +41,15 @@ async function submit() {
 </script>
 
 <template>
-  <AuthPanel title="El rendimiento de tu equipo, partido a partido" subtitle="Para clubes, cuerpos técnicos y jugadores.">
+  <AuthPanel title="Todo tu club, del vestuario a la taquilla" subtitle="Para clubes, cuerpos técnicos y jugadores.">
     <h1 class="text-3xl font-bold text-slate-900">Entrar</h1>
-    <p class="mt-1 text-sm text-slate-500">Cuerpo técnico: gestiona tu plantilla y sus actas. Jugadores: consulta tus estadísticas. Clubes: nombra a tus técnicos.</p>
+    <p class="mt-1 text-sm text-slate-500">Con la cuenta de tu club, de tu cuerpo técnico o de jugador.</p>
 
     <form class="mt-6 space-y-4" :novalidate="backendTest" @submit.prevent="submit">
       <Alert v-if="backendTest" kind="warning">Prueba del backend: la validación del navegador está desactivada.</Alert>
       <Alert v-if="error" kind="error">{{ error }}</Alert>
+      <Alert v-else-if="passwordReset" kind="success">Contraseña cambiada y sesiones cerradas en todos los dispositivos. Entra con la nueva.</Alert>
+      <Alert v-else-if="auth.expired" kind="info">Tu sesión ha caducado o ya no es válida: vuelve a entrar.</Alert>
 
       <div>
         <label class="label" for="email">Email</label>
@@ -50,9 +58,28 @@ async function submit() {
       </div>
 
       <div>
-        <label class="label" for="password">Contraseña</label>
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+          <label class="label" for="password">Contraseña</label>
+          <RouterLink
+            :to="{ name: 'forgot-password' }"
+            class="mb-1 text-xs font-medium text-accent-400 hover:underline"
+            @click="auth.recoveryEmail = form.email.trim() || null"
+          >¿Has olvidado tu contraseña?</RouterLink>
+        </div>
         <input id="password" v-model="form.password" type="password" autocomplete="current-password" required class="input" />
         <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password[0] }}</p>
+      </div>
+
+      <div>
+        <label class="flex items-center gap-2 text-sm text-slate-700">
+          <input v-model="form.rememberMe" type="checkbox" class="h-4 w-4 accent-brand-500" />
+          Mantener la sesión iniciada
+        </label>
+        <p class="mt-1 text-xs text-slate-500">
+          {{ form.rememberMe
+            ? 'En este navegador seguirás dentro mientras entres al menos una vez al mes.'
+            : 'Tu sesión se cerrará al cerrar el navegador: mejor en un ordenador compartido.' }}
+        </p>
       </div>
 
       <button type="submit" class="btn-primary w-full py-2.5" v-busy="loading" :disabled="loading">{{ loading ? 'Entrando…' : 'Entrar' }}</button>

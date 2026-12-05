@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
+import { passGiver } from '@/components/passes/passes';
 import { confirmDialog } from '@/composables/useConfirm';
 import type { PassPreviewDto } from '@/types/api';
 import { formatKickoff, passContents, passPrice, passStatusLabels } from '@/utils/format';
@@ -108,7 +109,7 @@ async function redeem() {
 
       <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt class="text-slate-500">Lo da</dt>
-        <dd class="text-slate-900">{{ preview.clubName }} ({{ preview.teamName }})</dd>
+        <dd class="text-slate-900">{{ passGiver(preview) }}</dd>
         <dt class="text-slate-500">Incluye</dt>
         <dd class="text-slate-900">{{ passContents(preview.includesSheet, preview.includesVideo, preview.allowsDownload) }}</dd>
         <dt class="text-slate-500">Precio</dt>
@@ -119,10 +120,14 @@ async function redeem() {
 
       <div class="mt-5">
         <RouterLink v-if="preview.mine" :to="{ name: 'match', params: { matchId: preview.match.id }, query: { vista: 'visitante' } }" class="btn-primary">Ir al partido</RouterLink>
-        <Alert v-else-if="preview.forSomeoneElse" kind="warning">Este pase es para la persona que lo solicitó: solo puede canjearlo su cuenta.</Alert>
         <Alert v-else-if="preview.status === 'Redeemed'" kind="warning">Este pase ya lo ha canjeado otra cuenta. Cada código vale una sola vez.</Alert>
-        <Alert v-else-if="preview.status === 'Revoked'" kind="warning">El club ha revocado este pase.</Alert>
+        <Alert v-else-if="preview.forSomeoneElse" kind="warning">Este pase es para otra cuenta: solo puede canjearlo la que lo pidió o a la que se lo mandaron.</Alert>
+        <Alert v-else-if="preview.status === 'Revoked'" kind="warning">Este pase se ha revocado: el código ya no vale.</Alert>
         <Alert v-else-if="preview.status === 'Expired'" kind="warning">Este pase caducó sin canjearse. Pídele al club uno nuevo.</Alert>
+        <Alert v-else-if="preview.priceCents > 0 && !preview.clubCanCharge" kind="warning">
+          El club no puede cobrar pases ahora mismo porque su cuenta de cobro no está activa, así que este pase aún no se puede
+          canjear. Pídele que la revise o que te dé el pase gratis.
+        </Alert>
         <template v-else>
           <button type="button" class="btn-primary" v-busy="busy" :disabled="busy" @click="redeem">
             <Icon icon="ticket" class="mr-1.5 h-3.5 w-3.5" />{{ preview.priceCents > 0 ? `Pagar ${passPrice(preview.priceCents, preview.currency)} y canjear` : 'Canjear gratis' }}

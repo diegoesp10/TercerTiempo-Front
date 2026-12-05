@@ -6,7 +6,7 @@ defineProps<{ title: string; subtitle: string }>();
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
+  <div class="mx-auto max-w-medium">
     <PageHeader :title="title" :subtitle="subtitle" />
     <article class="legal card space-y-6 text-sm leading-relaxed text-slate-700">
       <slot />
@@ -47,6 +47,8 @@ defineProps<{ title: string; subtitle: string }>();
 .legal :deep(a) {
   color: var(--t-brand-500);
   text-decoration: underline;
+  /* Correos y direcciones largas parten donde haga falta en lugar de salirse de la tarjeta en el móvil. */
+  overflow-wrap: anywhere;
 }
 .legal :deep(table) {
   width: 100%;

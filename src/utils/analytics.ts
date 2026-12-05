@@ -1,12 +1,15 @@
 import type { RouteLocationNormalized, Router } from 'vue-router';
 import { apiBaseUrl } from '@/api/http';
 import { ANALYTICS_SESSION_KEY, ANALYTICS_VISITOR_KEY, useConsentStore } from '@/stores/consent';
+import { whenAllowed } from '@/utils/consentScripts';
 import { useAuthStore } from '@/stores/auth';
+import { safePath } from '@/utils/safePath';
 import type { AnalyticsEntity, AnalyticsEventType, TrackEventDto } from '@/types/api';
 
 /**
  * Analítica propia: páginas vistas, búsquedas y clics, guardados en nuestra base de datos (nada sale a terceros).
- * Solo funciona si el visitante ha aceptado la analítica; sin eso no se crea ningún identificador ni se envía nada.
+ * Solo funciona si el visitante ha aceptado la analítica; sin eso no se escucha nada, no se crea ningún identificador ni
+ * se envía nada.
  */
 const queue: TrackEventDto[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -29,7 +32,7 @@ export function track(type: AnalyticsEventType, label: string | null = null, ent
   if (!enabled()) return;
   queue.push({
     type,
-    path: route?.path ?? window.location.pathname,
+    path: route ? safePath(route) : window.location.pathname.replace(/^\/(invitacion|pase)\/[^/]+/, '/$1/…'),
     routeName: (route?.name as string | undefined) ?? null,
     label,
     entityType: entity?.type ?? null,
@@ -98,20 +101,53 @@ function clickLabel(element: Element): string | null {
   return label ? label.slice(0, 80) : null;
 }
 
+/** Lo pendiente se descarta: al retirar el permiso no sale nada más. */
+function discard() {
+  queue.length = 0;
+  if (timer) clearTimeout(timer);
+  timer = null;
+  for (const pending of searchTimers.values()) clearTimeout(pending);
+  searchTimers.clear();
+}
+
+/**
+ * Las escuchas (páginas, clics y cierre de pestaña) solo existen mientras la analítica está aceptada: se ponen al
+ * aceptarla, o al cargar si ya lo estaba, y se quitan al retirarla. Al ponerse cuenta la página en la que se está.
+ */
 export function installAnalytics(router: Router) {
-  router.afterEach((to, from, failure) => {
-    if (failure || (to.path === from.path && from.matched.length)) return;
-    track('PageView', null, entityOf(to), to);
-  });
+  let stop: (() => void) | null = null;
 
-  // Lo más pulsado: enlaces y botones (o lo marcado con data-track); nunca lo que se escribe en los campos.
-  document.addEventListener('click', (event) => {
-    const target = (event.target as Element | null)?.closest('a, button, [data-track]');
-    if (!target || target.closest('[data-no-track]')) return;
-    track('Click', clickLabel(target), entityOf(router.currentRoute.value), router.currentRoute.value);
-  }, { capture: true });
+  function start() {
+    if (stop) return;
+    const removeAfterEach = router.afterEach((to, from, failure) => {
+      if (failure || (to.path === from.path && from.matched.length)) return;
+      track('PageView', null, entityOf(to), to);
+    });
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void flush();
+    // Lo más pulsado: enlaces y botones (o lo marcado con data-track); nunca lo que se escribe en los campos.
+    const onClick = (event: MouseEvent) => {
+      const target = (event.target as Element | null)?.closest('a, button, [data-track]');
+      if (!target || target.closest('[data-no-track]')) return;
+      track('Click', clickLabel(target), entityOf(router.currentRoute.value), router.currentRoute.value);
+    };
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void flush();
+    };
+    document.addEventListener('click', onClick, { capture: true });
+    document.addEventListener('visibilitychange', onHide);
+    stop = () => {
+      removeAfterEach();
+      document.removeEventListener('click', onClick, { capture: true });
+      document.removeEventListener('visibilitychange', onHide);
+    };
+
+    const current = router.currentRoute.value;
+    if (current.matched.length) track('PageView', null, entityOf(current), current);
+  }
+
+  whenAllowed('Analytics', start, () => {
+    stop?.();
+    stop = null;
+    discard();
   });
 }

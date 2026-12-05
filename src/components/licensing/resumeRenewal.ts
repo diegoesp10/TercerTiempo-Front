@@ -10,11 +10,11 @@ import { firstChargeOn, subscriptionLabel, subscriptionPrice } from './plans';
 export async function confirmResumeRenewal(license: ClubLicenseDto, catalog: LicensingCatalogDto): Promise<boolean> {
   const interval = license.interval ?? 'Monthly';
   const period = interval === 'Yearly' ? 'cada año' : 'cada mes';
-  const price = formatPrice(subscriptionPrice(catalog, interval, license.staffSeats), catalog.currency);
+  const price = formatPrice(subscriptionPrice(catalog, interval, license.staffSeats, license.storage.packs), catalog.currency);
 
   const first = await confirmDialog({
     title: 'Reactivar la renovación',
-    message: `La licencia de ${license.clubName} (${subscriptionLabel(license.staffSeats).toLowerCase()}) volverá a renovarse sola ${period}, así que no acabará el ${formatDate(license.validUntil)}.`,
+    message: `La licencia de ${license.clubName} (${subscriptionLabel(license.staffSeats, license.storage.packs).toLowerCase()}) volverá a renovarse sola ${period}, así que no acabará el ${formatDate(license.validUntil)}.`,
     confirmLabel: 'Continuar',
     cancelLabel: 'Dejarla como está',
   });

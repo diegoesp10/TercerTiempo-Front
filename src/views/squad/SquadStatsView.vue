@@ -1,27 +1,47 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { api } from '@/api';
-import { goalsDonutOption, minutesBarsOption, ratingRankingOption, teamRatingOption, teamResultsOption } from '@/charts/options';
+import { goalsDonutOption, minutesBarsOption, rankingChartHeight, ratingRankingOption, ratingRankingPool, teamRatingOption, teamResultsOption } from '@/charts/options';
 import AppChart from '@/components/charts/AppChart.vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
+import type { ChoiceOption } from '@/components/ui/choice';
 import ChartCard from '@/components/charts/ChartCard.vue';
 import Alert from '@/components/ui/Alert.vue';
 import RatingBadge from '@/components/ui/RatingBadge.vue';
+import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
+import GroupByPositionToggle from '@/components/ui/GroupByPositionToggle.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
 import TeamSeasonStats from '@/components/squads/TeamSeasonStats.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useAsync } from '@/composables/useAsync';
+import { groupByPosition, useGroupByPosition } from '@/composables/usePositionGrouping';
+import { useSort } from '@/composables/useSort';
 import { useSquad } from '@/composables/useSquad';
+import { useAuthStore } from '@/stores/auth';
 import { useSettingsStore } from '@/stores/settings';
 import type { SquadPlayerStatsDto } from '@/types/api';
 import { formatNumber, formatPct, positionShortLabels } from '@/utils/format';
 import PlayerName from '@/components/players/PlayerName.vue';
+import MySquadRankCard from '@/components/squads/MySquadRankCard.vue';
+import Badge from '@/components/ui/Badge.vue';
 
 const { squadId } = useSquad();
 const settings = useSettingsStore();
+const auth = useAuthStore();
 
 const { data, loading, error } = useAsync(() => api.squads.stats(squadId.value));
-const timeline = useAsync(() => api.squads.timeline(squadId.value));
+const timeline = useAsync(() => api.squads.timeline(squadId.value), { redirectOnError: false });
+
+// El jugador mira sus estadísticas (Diego, 21-11): primero las suyas frente a las de los compañeros, su fila y sus barras
+// resaltadas; las de todos siguen ahí.
+const myId = computed(() => (auth.playerSquad?.squadId === squadId.value ? auth.playerSquad.squadPlayerId : null));
+const me = computed(() => data.value?.players.find((r) => r.player.id === myId.value) ?? null);
 
 const donutMetric = ref<'goals' | 'goalContributions'>('goals');
+const donutMetrics: ChoiceOption<'goals' | 'goalContributions'>[] = [
+  { value: 'goals', label: 'Goles' },
+  { value: 'goalContributions', label: 'G + A', title: 'Goles y asistencias' },
+];
 
 const hasRecords = computed(() => (data.value?.matchesRecorded ?? 0) > 0);
 const teamResults = computed(() => (timeline.data.value?.matches.length ? teamResultsOption(timeline.data.value.matches) : null));
@@ -29,8 +49,10 @@ const teamRating = computed(() =>
   timeline.data.value?.matches.some((m) => m.averageRating !== null) ? teamRatingOption(timeline.data.value.matches) : null,
 );
 const donut = computed(() => (data.value ? goalsDonutOption(data.value.players, donutMetric.value, settings.resolvedTheme) : null));
-const minutes = computed(() => (data.value ? minutesBarsOption(data.value.players, 16, settings.resolvedTheme) : null));
-const ranking = computed(() => (data.value ? ratingRankingOption(data.value.players, 12, settings.resolvedTheme) : null));
+const minutes = computed(() => (data.value ? minutesBarsOption(data.value.players, 16, settings.resolvedTheme, myId.value) : null));
+const ranking = computed(() => (data.value ? ratingRankingOption(data.value.players, 12, settings.resolvedTheme, myId.value) : null));
+const minutesHeight = computed(() => rankingChartHeight(Math.min(16, data.value?.players.filter((r) => r.stats.minutes > 0).length ?? 0)));
+const rankingHeight = computed(() => rankingChartHeight(Math.min(12, ratingRankingPool(data.value?.players ?? []).length)));
 
 /** Vistas de la tabla: cada una agrupa las estadísticas de una faceta para que la tabla siga siendo legible. */
 type View = 'general' | 'ataque' | 'pases' | 'defensa';
@@ -88,6 +110,7 @@ const columnsByView: Record<View, Column[]> = {
   defensa: [
     { key: 'recoveries', label: 'Recup.', title: 'Recuperaciones de balón', value: (r) => s(r).recoveries, strong: true },
     { key: 'recoveriesPer90', label: "Rec/90'", title: 'Recuperaciones por 90 minutos', from: 'sm', value: (r) => s(r).recoveriesPer90, format: 'decimal' },
+    { key: 'clearances', label: 'Desp.', title: 'Despejes', value: (r) => s(r).clearances ?? 0 },
     { key: 'tackles', label: 'Ent', title: 'Entradas', value: (r) => s(r).tackles },
     { key: 'interceptions', label: 'Int', title: 'Intercepciones', value: (r) => s(r).interceptions },
     { key: 'saves', label: 'Par', title: 'Paradas', from: 'sm', value: (r) => s(r).saves },
@@ -106,39 +129,24 @@ const display = (column: Column, row: SquadPlayerStatsDto) => {
   return v ?? '—';
 };
 
-const sortKey = ref<string>('minutes');
-const sortAsc = ref(false);
-
-function sortBy(key: string) {
-  if (sortKey.value === key) {
-    sortAsc.value = !sortAsc.value;
-  } else {
-    sortKey.value = key;
-    sortAsc.value = key === 'name';
-  }
-}
+// Una misma clave vale lo mismo en todas las vistas (G, A...), así que basta un getter por clave.
+const getters: Record<string, (row: SquadPlayerStatsDto) => number | string | null> = {
+  name: (r) => r.player.fullName,
+  ...Object.fromEntries(Object.values(columnsByView).flat().map((c) => [c.key, c.value])),
+};
+const players = computed(() => data.value?.players ?? []);
+const { sortKey, sortDesc, sorted, sortBy, state } = useSort<SquadPlayerStatsDto, string>(players, getters, 'minutes', { ascendingFirst: ['name'] });
+const grouped = useGroupByPosition('squad-stats');
+// Los que causaron baja salen con lo que hicieron mientras estuvieron, en su último grupo «De baja».
+const groups = computed(() => groupByPosition(sorted.value, (row) => row.player.position, grouped.value, undefined, (row) => row.player.status !== 'Active'));
 
 // Al cambiar de vista se ordena por su primera columna si la que había no existe en ella.
 watch(view, () => {
   if (sortKey.value !== 'name' && !columns.value.some((c) => c.key === sortKey.value)) {
     sortKey.value = columns.value[0].key;
-    sortAsc.value = false;
+    sortDesc.value = true;
   }
 });
-
-const sorted = computed(() => {
-  const rows = [...(data.value?.players ?? [])];
-  const column = columns.value.find((c) => c.key === sortKey.value);
-  rows.sort((a, b) => {
-    const cmp = !column
-      ? a.player.fullName.localeCompare(b.player.fullName, 'es')
-      : (column.value(a) ?? -1) - (column.value(b) ?? -1);
-    return sortAsc.value ? cmp : -cmp;
-  });
-  return rows;
-});
-
-const arrow = (key: string) => (sortKey.value === key ? (sortAsc.value ? ' ▲' : ' ▼') : '');
 </script>
 
 <template>
@@ -151,6 +159,8 @@ const arrow = (key: string) => (sortKey.value === key ? (sortAsc.value ? ' ▲' 
       <span v-if="data.matchesRecorded < data.teamMatchesPlayed" class="text-slate-500">Las estadísticas solo cuentan los partidos con acta.</span>
     </p>
 
+    <MySquadRankCard v-if="me" class="mb-8" :me="me" :players="data.players" />
+
     <!-- Gráficos del equipo -->
     <div v-if="hasRecords || teamResults" class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
       <ChartCard v-if="teamResults" title="Resultados y puntos" subtitle="Goles a favor y en contra por partido; puntos acumulados en el eje derecho." class="lg:col-span-2">
@@ -159,18 +169,7 @@ const arrow = (key: string) => (sortKey.value === key ? (sortAsc.value ? ' ▲' 
 
       <ChartCard v-if="hasRecords" title="Reparto de goles" subtitle="Según las actas registradas.">
         <template #actions>
-          <div class="inline-flex rounded-lg border border-slate-200 p-0.5 text-xs">
-            <button
-              v-for="option in ([['goals', 'Goles'], ['goalContributions', 'G + A']] as const)"
-              :key="option[0]"
-              type="button"
-              class="rounded-md px-2 py-0.5 font-medium"
-              :class="donutMetric === option[0] ? 'bg-action text-white shadow-glow' : 'text-slate-600 hover:bg-slate-100'"
-              @click="donutMetric = option[0]"
-            >
-              {{ option[1] }}
-            </button>
-          </div>
+          <ChoiceToggle v-model="donutMetric" :options="donutMetrics" label="Qué reparto" size="xs" min-item="4rem" />
         </template>
         <AppChart v-if="donut" :option="donut" :height="300" label="Reparto de goles entre los jugadores" />
       </ChartCard>
@@ -180,11 +179,11 @@ const arrow = (key: string) => (sortKey.value === key ? (sortAsc.value ? ' ▲' 
       </ChartCard>
 
       <ChartCard v-if="hasRecords" title="Ranking de nota" subtitle="Nota media de los jugadores con 90' o más.">
-        <AppChart v-if="ranking" :option="ranking" :height="280" label="Ranking de nota media" />
+        <AppChart v-if="ranking" :option="ranking" :height="rankingHeight" label="Ranking de nota media" />
       </ChartCard>
 
       <ChartCard v-if="hasRecords" title="Minutos jugados" subtitle="Con el porcentaje de los minutos posibles del equipo." class="lg:col-span-3">
-        <AppChart v-if="minutes" :option="minutes" :height="Math.max(220, data.players.filter((r) => r.stats.minutes > 0).slice(0, 16).length * 26)" label="Minutos jugados por jugador" />
+        <AppChart v-if="minutes" :option="minutes" :height="minutesHeight" label="Minutos jugados por jugador" />
       </ChartCard>
     </div>
 
@@ -195,44 +194,54 @@ const arrow = (key: string) => (sortKey.value === key ? (sortAsc.value ? ' ▲' 
 
     <div v-else class="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Estadísticas por jugador</h2>
-      <div class="inline-flex rounded-lg border border-slate-200 p-0.5 text-sm" role="tablist" aria-label="Estadísticas">
-        <button
-          v-for="item in views"
-          :key="item.id"
-          type="button"
-          role="tab"
-          :aria-selected="view === item.id"
-          class="rounded-md px-3 py-1 font-medium"
-          :class="view === item.id ? 'bg-action text-white shadow-glow' : 'text-slate-600 hover:bg-slate-100'"
-          @click="view = item.id"
-        >
-          {{ item.label }}
-        </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <GroupByPositionToggle v-model="grouped" />
+        <ResponsiveTabs
+          :items="views.map((item) => ({ key: item.id, label: item.label }))"
+          :model-value="view"
+          label="Estadísticas"
+          variant="segmented"
+          @update:model-value="(key) => (view = key as View)"
+        />
       </div>
     </div>
 
     <div v-if="data.players.length > 0" class="overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm">
-      <table class="min-w-full text-sm">
-        <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+      <table class="table-sticky min-w-full text-sm">
+        <thead class="bg-slate-50 text-xs text-slate-500">
           <tr>
-            <th class="px-3 py-2 text-left">
-              <button type="button" class="hover:text-slate-800" @click="sortBy('name')">Jugador{{ arrow('name') }}</button>
-            </th>
-            <th v-for="column in columns" :key="column.key" class="px-2 py-2 text-center" :class="colClass(column.from)" :title="column.title">
-              <button type="button" class="whitespace-nowrap hover:text-slate-800" @click="sortBy(column.key)">{{ column.label }}{{ arrow(column.key) }}</button>
-            </th>
+            <SortHeader class="px-3 py-2 text-left" label="Jugador" v-bind="state('name')" @sort="sortBy('name')" />
+            <SortHeader
+              v-for="column in columns"
+              :key="column.key"
+              class="px-2 py-2 text-center"
+              :class="colClass(column.from)"
+              :label="column.label"
+              :title="column.title"
+              v-bind="state(column.key)"
+              @sort="sortBy(column.key)"
+            />
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100">
-          <tr v-for="row in sorted" :key="row.player.id" :class="row.stats.matchesLogged === 0 ? 'text-slate-400' : 'hover:bg-slate-50'">
-            <td class="px-3 py-2 whitespace-nowrap">
-              <span v-if="row.player.shirtNumber" class="mr-1 text-slate-400">{{ row.player.shirtNumber }}</span>
+        <tbody v-for="group in groups" :key="group.key" class="divide-y divide-slate-100">
+          <tr v-if="group.label">
+            <td :colspan="columns.length + 1" class="bg-surface-2 px-3 py-1.5 font-display text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+              {{ group.label }} · {{ group.rows.length }}
+            </td>
+          </tr>
+          <tr
+            v-for="row in group.rows"
+            :key="row.player.id"
+            :class="[row.stats.matchesLogged === 0 ? 'text-slate-400' : 'hover:bg-slate-50', row.player.id === myId ? 'bg-brand-500/10' : '']"
+          >
+            <td class="px-3 py-2 lg:whitespace-nowrap">
               <RouterLink
                 :to="{ name: 'squad-player', params: { squadId, squadPlayerId: row.player.id } }"
                 class="font-medium hover:text-accent-400 hover:underline"
                 :class="row.stats.matchesLogged === 0 ? '' : 'text-slate-800'"
               ><PlayerName :name="row.player.fullName" :photo-url="row.player.photoUrl" /></RouterLink>
               <span v-if="row.player.position" class="ml-1 text-xs text-slate-400">{{ positionShortLabels[row.player.position] }}</span>
+              <Badge v-if="row.player.id === myId" tone="blue" class="ml-1.5">Tú</Badge>
             </td>
             <td
               v-for="column in columns"

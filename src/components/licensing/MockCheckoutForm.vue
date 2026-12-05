@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Modal from '@/components/ui/Modal.vue';
+import SearchSelect, { type SelectOption } from '@/components/ui/SearchSelect.vue';
 import type { LicenseCheckoutDto, SimulatedPaymentOutcome } from '@/types/api';
 import { formatMoney } from '@/utils/format';
 
@@ -31,6 +32,11 @@ const testCards: TestCard[] = [
 ];
 
 const form = reactive({ email: '', number: '', expiry: '', cvc: '', name: '', country: 'ES' });
+const countries: SelectOption[] = [
+  { value: 'ES', label: 'España' },
+  { value: 'PT', label: 'Portugal' },
+  { value: 'FR', label: 'Francia' },
+];
 const errors = reactive<Record<string, string | null>>({ number: null, expiry: null, cvc: null, name: null });
 const paying = ref(false);
 const payError = ref<string | null>(null);
@@ -118,11 +124,11 @@ async function pay(outcome: SimulatedPaymentOutcome) {
         <h2 class="font-semibold text-slate-900">Pagar con tarjeta</h2>
         <p class="mt-1 text-xs text-slate-500">Pasarela simulada con el mismo recorrido que Stripe Checkout. No se cobra nada y los datos de la tarjeta no salen de tu navegador.</p>
       </div>
-      <span class="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-500">Modo de prueba</span>
+      <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-warning">Modo de prueba</span>
     </div>
 
     <!-- Tarjetas de prueba -->
-    <div class="rounded-xl border border-dashed border-amber-400/50 bg-amber-400/5 p-3">
+    <div class="rounded-xl border border-dashed border-warning-line bg-warning-soft p-3">
       <p class="text-xs font-semibold text-slate-700">Tarjetas de prueba de Stripe</p>
       <div class="mt-2 grid grid-cols-1 gap-1.5">
         <button
@@ -134,15 +140,15 @@ async function pay(outcome: SimulatedPaymentOutcome) {
           @click="useCard(card)"
         >
           <span class="whitespace-nowrap font-mono text-slate-800">{{ card.number }}</span>
-          <span class="min-w-0 truncate text-right text-slate-500">{{ card.label }}</span>
+          <span class="min-w-0 break-words text-right text-slate-500">{{ card.label }}</span>
         </button>
       </div>
-      <p class="mt-2 text-[11px] text-slate-500">Cualquier fecha futura y cualquier CVC de 3 cifras.</p>
+      <p class="mt-2 text-2xs text-slate-500">Cualquier fecha futura y cualquier CVC de 3 cifras.</p>
     </div>
 
     <div>
       <label class="label" for="pay-email">Correo electrónico</label>
-      <input id="pay-email" v-model="form.email" type="email" autocomplete="off" class="input" placeholder="tu@club.es" />
+      <input id="pay-email" v-model="form.email" type="email" autocomplete="off" class="input" placeholder="tu@correo.es" />
     </div>
 
     <fieldset>
@@ -184,22 +190,18 @@ async function pay(outcome: SimulatedPaymentOutcome) {
           />
         </div>
       </div>
-      <p v-for="key in ['number', 'expiry', 'cvc']" v-show="errors[key]" :key="key" class="mt-1 text-xs text-red-500">{{ errors[key] }}</p>
+      <p v-for="key in ['number', 'expiry', 'cvc']" v-show="errors[key]" :key="key" class="mt-1 text-xs text-danger">{{ errors[key] }}</p>
     </fieldset>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
       <div>
         <label class="label" for="pay-name">Nombre del titular</label>
         <input id="pay-name" v-model="form.name" type="text" autocomplete="off" class="input" placeholder="Como aparece en la tarjeta" />
-        <p v-if="errors.name" class="mt-1 text-xs text-red-500">{{ errors.name }}</p>
+        <p v-if="errors.name" class="mt-1 text-xs text-danger">{{ errors.name }}</p>
       </div>
       <div>
         <label class="label" for="pay-country">País</label>
-        <select id="pay-country" v-model="form.country" class="input">
-          <option value="ES">España</option>
-          <option value="PT">Portugal</option>
-          <option value="FR">Francia</option>
-        </select>
+        <SearchSelect id="pay-country" :model-value="form.country" :options="countries" aria-label="País" @update:model-value="form.country = String($event ?? 'ES')" />
       </div>
     </div>
 
@@ -211,7 +213,7 @@ async function pay(outcome: SimulatedPaymentOutcome) {
       <template v-else-if="chargedNow">Pagar {{ formatMoney(checkout.amountCents, checkout.currency) }}</template>
       <template v-else>Suscribirse · hoy 0 €</template>
     </button>
-    <p class="flex items-center justify-center gap-1.5 text-[11px] text-slate-500"><Icon icon="shield-halved" class="h-3 w-3" />Con Stripe, este formulario lo sirve Stripe y Tercer Tiempo no ve la tarjeta.</p>
+    <p class="flex items-center justify-center gap-1.5 text-2xs text-slate-500"><Icon icon="shield-halved" class="h-3 w-3" />Con Stripe, este formulario lo sirve Stripe y Atilen no ve la tarjeta.</p>
   </form>
 
   <!-- 3D Secure: lo que enseñaría el banco -->
@@ -220,7 +222,7 @@ async function pay(outcome: SimulatedPaymentOutcome) {
       <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-500/15 text-brand-500"><Icon icon="shield-halved" class="h-5 w-5" /></span>
       <p class="mt-3 font-semibold text-slate-900">Confirma el pago en tu banco (simulado)</p>
       <p class="mt-1 text-sm text-slate-500">
-        Banco de pruebas · {{ checkout.clubName }} · {{ chargedNow ? formatMoney(checkout.amountCents, checkout.currency) : 'alta sin cobro hoy' }}
+        Banco de pruebas · {{ checkout.holderName }} · {{ chargedNow ? formatMoney(checkout.amountCents, checkout.currency) : 'alta sin cobro hoy' }}
       </p>
       <p class="mt-3 text-xs text-slate-500">Con Stripe, aquí aparece la pantalla de tu banco (código por SMS o la app del banco).</p>
     </div>

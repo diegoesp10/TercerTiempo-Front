@@ -1,13 +1,56 @@
 @import "tailwindcss";
 
+/*
+  Iconos (<Icon>, src/icons.ts): lo que usaban de la hoja de Font Awesome, que eran 33 kB para estas reglas. En la capa
+  base para que las utilidades (h-*, w-*, animate-spin) manden sobre el tamaño y el giro por defecto.
+*/
+@layer base {
+  .svg-inline--fa {
+    box-sizing: content-box;
+    display: inline-block;
+    height: 1em;
+    overflow: visible;
+    vertical-align: -0.125em;
+    width: 1.25em;
+  }
+  .fa-spin {
+    animation: fa-spin 2s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fa-spin {
+      animation: none;
+    }
+  }
+}
+@keyframes fa-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* El tema lo decide el atributo data-theme de <html> (stores/settings.ts): claro u oscuro. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
-  Sistema de diseño de Tercer Tiempo. Los colores son variables CSS con un valor por tema; las utilidades de Tailwind
+  Sistema de diseño de Atilen. Los colores son variables CSS con un valor por tema; las utilidades de Tailwind
   (@theme inline) apuntan a esas variables, así que cambiar el tema no toca ninguna vista.
   La escala "slate" es la escala de grises de la interfaz: slate-900 = texto principal, slate-500 = secundario,
-  slate-200 = líneas, slate-50 = relleno sutil. emerald/sky/amber/red son los tonos semánticos de badges y avisos.
+  slate-200 = líneas, slate-50 = relleno sutil.
+  Lo que tiene significado va siempre por su token (al final de @theme), nunca por un tono de Tailwind:
+  - estados: danger, warning, success e info para la letra y los iconos, y también para barras y puntos sin letra;
+    -strong para la letra sobre su fondo suave, -soft para el fondo de avisos y fichas y -line para su borde; para un
+    relleno con letra blanca, action o danger-solid;
+  - resultado de un partido (V/E/D): win, draw y loss para la letra, -solid para el relleno y on-* para la letra que va
+    encima;
+  - own (lo tuyo: tu equipo, en casa, tu ficha), starter (el titular del acta: letra y franja), gold (estrellas y
+    trofeos) y scrim (el velo oscuro de las ventanas).
+  Todos llegan a 4,5:1 en los dos temas salvo gold, que es decorativo y va siempre junto a su cifra o su texto. El resto
+  de la paleta queda para colores de categoría (tipos de ejercicio o de entrenamiento, local y visitante…), cada uno
+  justificado en scripts/check-palette.mjs: el build falla si aparece uno sin justificar. Los tonos de Tailwind que no
+  están aquí no cambian con el tema.
 */
 :root {
   color-scheme: light;
@@ -24,7 +67,7 @@
   --t-slate-100: #e9edf2;
   --t-slate-200: #d5dbe5;
   --t-slate-300: #b9c2d1;
-  --t-slate-400: #64748b;
+  --t-slate-400: #5f6e85;
   --t-slate-500: #5f6b80;
   --t-slate-600: #48536a;
   --t-slate-700: #333d52;
@@ -33,14 +76,14 @@
 
   --t-brand-300: #8ab4ff;
   --t-brand-400: #4a8bf5;
-  --t-brand-500: #1f6fe8;
+  --t-brand-500: #1a64d6;
   --t-brand-600: #1558c2;
   --t-brand-700: #10459a;
   --t-action: #1f6fe8;
   --t-action-hover: #1558c2;
   --t-accent-300: #74c7ea;
-  --t-accent-400: #0b86b8;
-  --t-accent-500: #086f99;
+  --t-accent-400: #086f99;
+  --t-accent-500: #065a7c;
 
   --t-emerald-50: #e8f8ef;
   --t-emerald-100: #d2f1df;
@@ -48,7 +91,7 @@
   --t-emerald-300: #6fcf9d;
   --t-emerald-400: #3bb877;
   --t-emerald-500: #22a35f;
-  --t-emerald-600: #198850;
+  --t-emerald-600: #157846;
   --t-emerald-700: #156e42;
   --t-emerald-800: #105634;
   --t-emerald-900: #0b3d25;
@@ -63,16 +106,27 @@
   --t-amber-100: #ffecc2;
   --t-amber-200: #ffd98a;
   --t-amber-400: #f5b53f;
-  --t-amber-700: #a35e00;
+  --t-amber-700: #985700;
   --t-amber-800: #7a4600;
   --t-amber-900: #5c3500;
 
   --t-red-50: #fdecef;
   --t-red-100: #fbd9df;
   --t-red-200: #f5b3bf;
-  --t-red-600: #d12a46;
+  --t-red-600: #c02540;
   --t-red-700: #ad1f38;
   --t-red-800: #87182c;
+  --t-danger-solid: #c02540;
+  --t-danger-solid-hover: #ad1f38;
+
+  /* Iguales en los dos temas: el verde y el amarillo del resultado (el 500 y el 400 de Tailwind) con su letra oscura (el
+     950 de cada uno), la letra blanca de la derrota y el velo de las ventanas (el 950 de la escala de grises). */
+  --t-win-solid: oklch(72.3% 0.219 149.579);
+  --t-on-win: oklch(26.6% 0.065 152.934);
+  --t-draw-solid: oklch(85.2% 0.199 91.936);
+  --t-on-draw: oklch(28.6% 0.066 53.813);
+  --t-on-loss: #ffffff;
+  --t-scrim: oklch(12.9% 0.042 264.695);
 
   --t-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px -16px rgba(16, 24, 40, 0.18);
   --t-shadow-glow: 0 1px 2px rgba(16, 24, 40, 0.08), 0 6px 16px -8px rgba(31, 111, 232, 0.45);
@@ -102,7 +156,7 @@
 
   --t-brand-300: #8ab4ff;
   --t-brand-400: #5a9bff;
-  --t-brand-500: #2f7bff;
+  --t-brand-500: #4189ff;
   --t-brand-600: #2162d6;
   --t-brand-700: #184ba6;
   --t-action: #2162d6;
@@ -142,14 +196,28 @@
   --t-red-600: #ff6b81;
   --t-red-700: #ff8597;
   --t-red-800: #ffb1bd;
+  /* El red-600 del tema oscuro es para leerse sobre el fondo oscuro; con letra blanca hace falta uno más profundo. */
+  --t-danger-solid: #d0304b;
+  --t-danger-solid-hover: #b52840;
 
   --t-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -20px rgba(0, 0, 0, 0.8);
   --t-shadow-glow: 0 0 0 1px rgba(47, 123, 255, 0.4), 0 8px 24px -10px rgba(47, 123, 255, 0.5);
 }
 
 @theme inline {
-  --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* La letra más pequeña de la app (etiquetas, leyendas, contadores): nada por debajo de 11 px. Sin altura de línea
+     propia, como los tamaños escritos a mano que sustituye. */
+  --text-2xs: 0.6875rem;
+
+  /* Los tres anchos de página (max-w-narrow, max-w-medium, max-w-page): formularios y listas de una columna, páginas de dos
+     columnas como el buscador o el pago, y el marco de todo lo demás. En una pantalla de 2560 px el contenido no pasa de
+     1536 px, para que nada quede lejos de su etiqueta. Ninguna vista usa un ancho propio. */
+  --container-narrow: 48rem;
+  --container-medium: 64rem;
+  --container-page: 96rem;
 
   --color-canvas: var(--t-canvas);
   --color-navy-950: var(--t-canvas);
@@ -214,6 +282,47 @@
   --color-red-700: var(--t-red-700);
   --color-red-800: var(--t-red-800);
 
+  /* Estados: letra e iconos (y barras o puntos sin letra), letra sobre su fondo suave (-strong), fondo suave de avisos y
+     fichas (-soft) y su borde (-line). */
+  --color-danger: var(--t-red-600);
+  --color-danger-strong: var(--t-red-800);
+  --color-danger-soft: var(--t-red-50);
+  --color-danger-line: var(--t-red-200);
+  --color-danger-solid: var(--t-danger-solid);
+  --color-danger-solid-hover: var(--t-danger-solid-hover);
+  --color-warning: var(--t-amber-700);
+  --color-warning-strong: var(--t-amber-800);
+  --color-warning-soft: var(--t-amber-50);
+  --color-warning-line: var(--t-amber-200);
+  --color-success: var(--t-emerald-600);
+  --color-success-strong: var(--t-emerald-800);
+  --color-success-soft: var(--t-emerald-50);
+  --color-success-line: var(--t-emerald-200);
+  --color-info: var(--t-sky-700);
+  --color-info-strong: var(--t-sky-800);
+  --color-info-soft: var(--t-sky-50);
+  --color-info-line: var(--t-sky-200);
+
+  /* Resultado de un partido jugado (V/E/D): la letra (en el tinte del relleno o sobre la superficie), el relleno sólido
+     y la letra que va encima del relleno. */
+  --color-win: var(--t-emerald-700);
+  --color-win-solid: var(--t-win-solid);
+  --color-on-win: var(--t-on-win);
+  --color-draw: var(--t-amber-700);
+  --color-draw-solid: var(--t-draw-solid);
+  --color-on-draw: var(--t-on-draw);
+  --color-loss: var(--t-red-700);
+  --color-loss-solid: var(--t-danger-solid);
+  --color-on-loss: var(--t-on-loss);
+
+  /* Lo tuyo (tu equipo, en casa, tu ficha); el titular del acta, letra y franja; el dorado de las estrellas y los trofeos
+     (decorativo: nunca para letra), y el velo de las ventanas. */
+  --color-own: var(--t-emerald-700);
+  --color-starter: var(--t-emerald-700);
+  --color-starter-solid: var(--t-emerald-500);
+  --color-gold: var(--t-amber-400);
+  --color-scrim: var(--t-scrim);
+
   --shadow-card: var(--t-shadow-card);
   --shadow-glow: var(--t-shadow-glow);
 }
@@ -274,6 +383,14 @@
     cursor: not-allowed;
   }
 
+  /* Con el dedo, ninguna casilla por debajo de 20 px (las hay de 14 y 16 px para el ratón). */
+  @media (pointer: coarse) {
+    input:where([type="checkbox"], [type="radio"]) {
+      min-width: 1.25rem;
+      min-height: 1.25rem;
+    }
+  }
+
   thead {
     font-family: var(--font-display);
     font-variation-settings: "wdth" 90;
@@ -291,8 +408,12 @@
   table {
     width: 100%;
   }
-  .col-sm, .col-md, .col-lg {
+  .col-xs, .col-sm, .col-md, .col-lg {
     display: none;
+  }
+  /* .col-xs: lo que sobra solo en los móviles más estrechos (por debajo de 360 px, p. ej. un plegable cerrado). */
+  @media (min-width: 360px) {
+    .col-xs { display: table-cell; }
   }
   @media (min-width: 640px) {
     .col-sm { display: table-cell; }
@@ -304,15 +425,42 @@
     .col-lg { display: table-cell; }
   }
 
+  /* Tablas anchas (.table-sticky): por debajo de lg, cuando hay que desplazarlas de lado, la primera columna (el jugador o
+     el partido) se queda fija y con un ancho máximo, para no perder de quién es cada fila. Fondo opaco para que las
+     cifras pasen por debajo; las filas resaltadas ponen su tinte en --row-tint. Las filas de grupo (colspan) y la
+     segunda fila de cabecera no se tocan. */
+  @media (max-width: 1023.98px) {
+    .table-sticky thead tr:first-child > th:first-child,
+    .table-sticky tbody tr > td:first-child:not([colspan]) {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      max-width: 11rem;
+      white-space: normal;
+      background-color: var(--color-surface);
+      background-image: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent));
+      box-shadow: inset -1px 0 0 var(--color-line);
+    }
+    .table-sticky thead.bg-slate-50 tr:first-child > th:first-child {
+      background-color: var(--color-slate-50);
+    }
+    .table-sticky tr.bg-brand-500\/10 {
+      --row-tint: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
+    }
+  }
+
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: var(--t-canvas); }
   ::-webkit-scrollbar-thumb { background: var(--t-slate-300); border-radius: 999px; border: 2px solid var(--t-canvas); }
 }
 
 @layer components {
-  /* Todas las rutas comparten una superficie de lectura opaca: el césped queda en los márgenes. */
+  /* La superficie de lectura deja asomar el campo por los márgenes. Las pantallas de acceso ya tienen su propia tarjeta. */
   .page-root {
-    @apply rounded-2xl bg-canvas p-4 sm:p-6;
+    @apply rounded-2xl bg-canvas p-4 max-[360px]:p-3 sm:p-6;
+  }
+  .page-root:has(> [data-page-surface='transparent']) {
+    background-color: transparent;
   }
   .content-note {
     @apply rounded-lg border border-line bg-surface-2 px-4 py-3 text-xs leading-relaxed text-slate-600;
@@ -325,8 +473,10 @@
 
   .btn,
   .btn-primary,
+  .btn-danger,
   .btn-secondary,
-  .btn-ghost {
+  .btn-ghost,
+  .btn-ghost-danger {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition duration-150
       focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas
       disabled:cursor-not-allowed disabled:opacity-50;
@@ -335,11 +485,23 @@
     @apply bg-action text-white hover:bg-action-hover;
     box-shadow: var(--t-shadow-glow);
   }
+  .btn-danger {
+    @apply bg-danger-solid text-white hover:bg-danger-solid-hover;
+  }
   .btn-secondary {
     @apply border border-slate-300 bg-surface text-slate-800 hover:border-brand-400 hover:bg-surface-2;
   }
   .btn-ghost {
     @apply text-slate-600 hover:bg-surface-2 hover:text-slate-900;
+  }
+  /* Quitar, borrar, revocar: sin fondo, en el rojo de peligro de cada tema. */
+  .btn-ghost-danger {
+    @apply text-danger hover:bg-danger/10;
+  }
+  /* Botón pequeño (filas, tarjetas, acciones secundarias): el mismo botón con menos relleno y letra xs. Va detrás de los
+     botones para ganarles el relleno y la letra. */
+  .btn-sm {
+    @apply px-3 py-1 text-xs;
   }
   .input {
     @apply block w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 shadow-sm
@@ -356,7 +518,11 @@
     @apply min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5;
   }
   .field-error {
-    @apply mt-1 text-xs text-red-600;
+    @apply mt-1 text-xs text-danger;
+  }
+  /* Campo con un aviso (de su formulario o de utils/formValidation.ts): borde y anillo de peligro hasta que se corrige. */
+  .input[aria-invalid='true'] {
+    @apply border-danger focus:border-danger focus:ring-danger/25;
   }
 
   /* Botón en curso (directiva v-busy): anillo girando delante del texto, del color del propio botón. */
@@ -370,23 +536,23 @@
 
   /* Etiqueta pequeña en mayúsculas, estilo marcador deportivo */
   .eyebrow {
-    @apply inline-block font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-500;
+    @apply inline-block font-display text-2xs font-semibold uppercase tracking-[0.14em] text-brand-500;
+  }
+  /* Cifra de una casilla que cabe siempre entera: dentro de un @container sin relleno se encoge lo justo según sus
+     caracteres (--chars) y nunca pasa de --fit-max. En Archivo cada carácter ocupa hasta ~0,62 em; 0,66 deja margen. */
+  .fit-figure {
+    font-size: min(var(--fit-max, 1.5rem), calc(100cqi / (var(--chars, 4) * 0.66)));
   }
 
   /* Transición entre páginas: con keyframes (y sin estado *-from) la página nunca se queda invisible aunque el
-     navegador no llegue a pintar el fotograma intermedio. */
+     navegador no llegue a pintar el fotograma intermedio. Solo la entrada: la salida retrasaría la página nueva (y sus
+     peticiones), que con out-in no se monta hasta que la anterior ha salido. */
   .page-enter-active {
     animation: page-in 0.2s ease-out;
   }
-  .page-leave-active {
-    animation: page-out 0.14s ease-in;
-  }
-  /* Pestañas de la plantilla: solo un fundido, la cabecera no se mueve. */
+  /* Pestañas de la plantilla: solo un fundido de entrada, la cabecera no se mueve. */
   .tab-enter-active {
     animation: tab-in 0.16s ease-out;
-  }
-  .tab-leave-active {
-    animation: tab-out 0.1s ease-in;
   }
 
   /* Contenido que se está recargando con datos anteriores a la vista: se atenúa en lugar de desaparecer. */
@@ -414,11 +580,6 @@
   to { opacity: 1; }
 }
 
-@keyframes tab-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
 /* Foco visible con teclado en enlaces y controles que no son botones de la casa. */
 :where(a, summary, [role="radio"], [role="tab"]):focus-visible {
   outline: 2px solid var(--t-brand-400);
@@ -443,11 +604,6 @@
 @keyframes page-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes page-out {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-4px); }
 }
 
 @utility shadow-glow {

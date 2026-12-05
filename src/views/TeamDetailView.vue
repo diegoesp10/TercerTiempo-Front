@@ -8,19 +8,28 @@ import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
+import GroupByPositionToggle from '@/components/ui/GroupByPositionToggle.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import ClubRosterEditor from '@/components/teams/ClubRosterEditor.vue';
 import TeamPitchEditor from '@/components/teams/TeamPitchEditor.vue';
+import TeamShirtNumbers from '@/components/teams/TeamShirtNumbers.vue';
 import PlayerAvatar from '@/components/teams/PlayerAvatar.vue';
 import RosterStatsSummary from '@/components/teams/RosterStatsSummary.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
+import TeamStaffCard from '@/components/teams/TeamStaffCard.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import { useAsync } from '@/composables/useAsync';
 import { useBackFallback } from '@/composables/useBackFallback';
+import { useSort, type SortValue } from '@/composables/useSort';
+import { groupByPosition, useGroupByPosition } from '@/composables/usePositionGrouping';
 import { useAuthStore } from '@/stores/auth';
 import { useViewer } from '@/composables/useViewer';
-import { formatKickoff, levelLabels, matchDisplayStatus, positionLabels, visibilityLabels } from '@/utils/format';
-import type { MatchDto, TeamProfileDto } from '@/types/api';
-import TeamName from '@/components/teams/TeamName.vue';
+import { levelLabel, matchDisplayStatus, nextMatchOf, positionLabels, visibilityLabels } from '@/utils/format';
+import type { MatchDto, RosterEntryDto, TeamProfileDto } from '@/types/api';
+import NextMatchCard from '@/components/matches/NextMatchCard.vue';
+import FollowButton from '@/components/personal/FollowButton.vue';
+import { httpUrl } from '@/utils/links';
 
 const props = defineProps<{ teamId: string }>();
 
@@ -28,7 +37,7 @@ const auth = useAuthStore();
 const { signedIn } = useViewer();
 const router = useRouter();
 
-const { data, loading, error } = useAsync(() => api.teams.get(props.teamId));
+const { data, loading, error } = useAsync(() => api.teams.get(props.teamId), { revalidate: true });
 useBackFallback(() => data.value
   ? { to: { name: 'teams', query: { competition: data.value.season.competitionId } }, label: `Volver a ${data.value.season.competitionName}` }
   : null);
@@ -37,28 +46,15 @@ useBackFallback(() => data.value
 const route = useRoute();
 if (typeof route.query.jugador === 'string' && signedIn.value)
   void router.replace({ name: 'player-card', params: { teamId: props.teamId, entryId: route.query.jugador } });
-const matches = useAsync(() => api.teams.matches(props.teamId));
+const matches = useAsync(() => api.teams.matches(props.teamId), { revalidate: true });
 
 // Los que ya pasaron de hora sin resultado van con los jugados (con «Sin resultado»), no con los próximos.
 const isPlayed = (m: MatchDto) => ['Played', 'AwaitingResult'].includes(matchDisplayStatus(m));
 const played = computed(() => (matches.data.value ?? []).filter(isPlayed).reverse());
 const upcoming = computed(() => (matches.data.value ?? []).filter((m) => !isPlayed(m)));
-
-/** Próximo partido por fecha (no por jornada: un aplazado de una jornada anterior puede jugarse más tarde). */
-const nextMatch = computed(() => {
-  const now = Date.now() - 2 * 60 * 60 * 1000;
-  return (
-    upcoming.value
-      .filter((m) => m.status === 'Scheduled' || m.status === 'InProgress')
-      .filter((m) => new Date(m.kickoffAt).getTime() >= now)
-      .sort((a, b) => new Date(a.kickoffAt).getTime() - new Date(b.kickoffAt).getTime())[0] ?? null
-  );
-});
-const nextOpponent = computed(() => {
-  const m = nextMatch.value;
-  if (!m) return null;
-  return m.homeTeam.id === props.teamId ? { home: true, team: m.awayTeam } : { home: false, team: m.homeTeam };
-});
+// El próximo va destacado arriba y no se repite en la lista de próximos.
+const nextMatch = computed(() => nextMatchOf(upcoming.value, (m) => m));
+const laterMatches = computed(() => upcoming.value.filter((m) => m !== nextMatch.value));
 
 /** Ficha del club según la federación: campo (con enlace a cómo llegar), sede y equipación. */
 const profile = computed(() => data.value?.profile ?? null);
@@ -90,8 +86,28 @@ const kit = computed(() =>
 
 /** El club corrige la plantilla publicada de sus propios equipos. */
 function onRosterUpdated(roster: typeof data.value extends infer T ? (T extends { roster: infer R } ? R : never) : never) {
-  if (data.value) data.value = { ...data.value, roster, rosterPublished: roster.length > 0 };
+  // Lo que devuelve la edición no trae desde cuándo están verificados: se conserva el de cada ficha.
+  const verified = new Map((data.value?.roster ?? []).map((e) => [e.id, e.verifiedAt ?? null]));
+  const merged = roster.map((e) => ({ ...e, verifiedAt: e.verifiedAt ?? verified.get(e.id) ?? null }));
+  if (data.value) data.value = { ...data.value, roster: merged, rosterPublished: merged.length > 0 };
 }
+
+// `lineup` no tiene columna: es el orden de la plantilla (por posición y nombre) y el de partida. La temporada se
+// ordena por minutos.
+interface RosterRow { entry: RosterEntryDto; order: number }
+const rosterRows = computed<RosterRow[]>(() => (data.value?.roster ?? []).map((entry, order) => ({ entry, order })));
+type RosterSortKey = 'lineup' | 'player' | 'season';
+const rosterGetters: Record<RosterSortKey, (r: RosterRow) => SortValue> = {
+  lineup: (r) => r.order,
+  player: (r) => r.entry.fullName,
+  season: (r) => r.entry.stats?.minutesPlayed ?? null,
+};
+const { sorted: sortedRoster, sortBy, state } = useSort<RosterRow, RosterSortKey>(rosterRows, rosterGetters, 'lineup', {
+  desc: false,
+  ascendingFirst: ['lineup', 'player'],
+});
+const groupedRoster = useGroupByPosition('team-roster');
+const rosterGroups = computed(() => groupByPosition(sortedRoster.value, (row) => row.entry.position, groupedRoster.value));
 
 /** Cifras de la clasificación: la posición, destacada, y el resto en la misma fila. */
 const standingFigures = computed(() => {
@@ -140,7 +156,10 @@ async function linkToClub() {
   <Alert v-else-if="error" kind="error">{{ error }}</Alert>
 
   <template v-else-if="data">
-    <PageHeader :title="data.name" :subtitle="`${levelLabels[data.season.level]} · ${data.season.competitionName} · ${data.season.label}`">
+    <PageHeader :title="data.name" :subtitle="`${levelLabel(data.season.level, data.season.region)} · ${data.season.competitionName} · ${data.season.label}`">
+      <template v-if="data.clubVerifiedAt" #title-badge>
+        <VerifiedBadge :since="data.clubVerifiedAt" :name="profile?.officialName" size="xl" />
+      </template>
       <template #actions>
         <TeamCrest :src="data.crestUrl" :name="data.name" :short-name="data.shortName" size="lg" />
         <RouterLink v-if="data.squad?.canView" :to="{ name: 'squad', params: { squadId: data.squad.squadId } }" class="btn-primary">
@@ -150,16 +169,23 @@ async function linkToClub() {
         <button v-else-if="auth.isClub" type="button" class="btn-primary" v-busy="linking" :disabled="linking" @click="linkToClub">
           {{ linking ? 'Vinculando…' : 'Vincular a mi club' }}
         </button>
+        <FollowButton v-if="!data.squad?.isMine" kind="Team" :team-id="teamId" :name="data.name" />
       </template>
     </PageHeader>
 
     <Alert v-if="linkError" kind="error" class="mb-4">{{ linkError }}</Alert>
 
-    <div v-if="standingFigures.length" class="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
-      <div v-for="(figure, i) in standingFigures" :key="figure.label" class="relative min-w-0 rounded-xl border border-line bg-surface px-2 pb-3 pt-2.5 text-center shadow-card sm:px-3">
-        <span v-if="i === 0" class="absolute inset-x-3 top-0 h-0.5 rounded-b bg-brand-500" aria-hidden="true" />
-        <p class="truncate font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500 sm:text-[11px] sm:tracking-[0.12em]">{{ figure.label }}</p>
-        <p class="mt-1 font-figures text-xl font-extrabold leading-none tabular-nums text-slate-900 sm:text-2xl">{{ figure.value }}</p>
+    <!-- Columnas según el ancho real de la fila: de dos en dos si tres no dejan sitio a «Diferencia», de tres en tres, y
+         las seis en fila solo con holgura. Cada cifra se encoge lo justo para caber entera («15-10-9» a final de temporada). -->
+    <div v-if="standingFigures.length" class="@container mb-6">
+      <div class="grid grid-cols-2 gap-3 @2xs:grid-cols-3 @3xl:grid-cols-6">
+        <div v-for="(figure, i) in standingFigures" :key="figure.label" class="relative min-w-0 rounded-xl border border-line bg-surface px-2 pb-3 pt-2.5 text-center shadow-card sm:px-3">
+          <span v-if="i === 0" class="absolute inset-x-3 top-0 h-0.5 rounded-b bg-brand-500" aria-hidden="true" />
+          <p class="break-words font-display text-2xs font-semibold uppercase tracking-[0.06em] text-slate-500 sm:text-2xs sm:tracking-[0.12em]">{{ figure.label }}</p>
+          <div class="@container mt-1">
+            <p class="fit-figure font-figures font-extrabold leading-none tabular-nums text-slate-900 [--fit-max:1.25rem] sm:[--fit-max:1.5rem]" :style="{ '--chars': String(figure.value).length }">{{ figure.value }}</p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -172,7 +198,7 @@ async function linkToClub() {
             {{ profile?.officialName ?? data.name }}<template v-if="profile?.locality"> · {{ profile.locality }}</template><template v-if="profile?.province"> ({{ profile.province }})</template>
           </p>
         </div>
-        <a v-if="data.officialUrl" :href="data.officialUrl" target="_blank" rel="noopener" class="text-xs text-accent-400 hover:underline">Ficha en la federación ↗</a>
+        <a v-if="httpUrl(data.officialUrl)" :href="httpUrl(data.officialUrl) ?? undefined" target="_blank" rel="noopener" class="text-xs text-accent-400 hover:underline">Ficha en la federación ↗</a>
       </div>
       <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <div v-if="profile?.ground || pitch || canEditPitch">
@@ -199,17 +225,17 @@ async function linkToClub() {
       </dl>
     </section>
 
-    <!-- Plantilla en Tercer Tiempo -->
+    <!-- Plantilla en Atilen -->
     <section class="card mb-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-semibold text-slate-900">Plantilla en Tercer Tiempo</h2>
+          <h2 class="font-semibold text-slate-900">Plantilla en Atilen</h2>
           <p v-if="data.squad" class="mt-1 text-sm text-slate-600">
             <Badge :tone="data.squad.visibility === 'Public' ? 'green' : 'slate'" class="mr-1">{{ visibilityLabels[data.squad.visibility] }}</Badge>
             {{ data.squad.playersCount }} jugadores · {{ data.squad.staffCount }} en el cuerpo técnico
-            <span v-if="data.squad.isMine" class="ml-1 font-medium text-emerald-700">· es tu plantilla</span>
+            <span v-if="data.squad.isMine" class="ml-1 font-medium text-own">· es tu plantilla</span>
           </p>
-          <p v-else class="mt-1 text-sm text-slate-600">Este equipo todavía no tiene plantilla en Tercer Tiempo.</p>
+          <p v-else class="mt-1 text-sm text-slate-600">Este equipo todavía no tiene plantilla en Atilen.</p>
         </div>
         <RouterLink v-if="data.squad?.canView" :to="{ name: 'squad-stats', params: { squadId: data.squad.squadId } }" class="btn-secondary">
           Estadísticas
@@ -249,26 +275,13 @@ async function linkToClub() {
       </div>
     </section>
 
-    <!-- Próximo partido -->
-    <section v-if="nextMatch && nextOpponent" class="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-accent-400/30 bg-brand-500/10 p-4">
-      <div class="w-16 shrink-0 text-center">
-        <p class="text-xs uppercase text-accent-400">Jornada</p>
-        <p class="font-display text-3xl font-bold text-slate-900">{{ nextMatch.matchday }}</p>
-      </div>
-      <div class="min-w-0 flex-1 basis-56">
-        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Próximo partido</p>
-        <RouterLink :to="{ name: 'match', params: { matchId: nextMatch.id } }" class="block truncate text-lg font-semibold text-slate-900 hover:text-accent-400">
-          <TeamName :name="nextOpponent.team.name" :crest-url="nextOpponent.team.crestUrl" :short-name="nextOpponent.team.shortName" size="sm">
-            <span class="text-slate-400">vs</span> {{ nextOpponent.team.name }}
-          </TeamName>
-          <span class="ml-1 text-sm font-normal" :class="nextOpponent.home ? 'text-emerald-700' : 'text-slate-500'">{{ nextOpponent.home ? 'en casa' : 'fuera' }}</span>
+    <NextMatchCard v-if="nextMatch" class="mb-6" :match="nextMatch" :team-id="data.id">
+      <template #actions>
+        <RouterLink :to="{ name: 'league', query: { competition: data.season.competitionId } }" class="btn-secondary w-full sm:w-auto">
+          Ver la jornada completa
         </RouterLink>
-        <p class="text-sm text-slate-600">{{ formatKickoff(nextMatch.kickoffAt) }}<span v-if="nextMatch.venue"> · {{ nextMatch.venue }}</span></p>
-      </div>
-      <RouterLink :to="{ name: 'league', query: { competition: data.season.competitionId } }" class="btn-secondary w-full sm:w-auto">
-        Ver la jornada completa
-      </RouterLink>
-    </section>
+      </template>
+    </NextMatchCard>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <section class="lg:col-span-3">
@@ -282,57 +295,85 @@ async function linkToClub() {
           </div>
 
           <h2 class="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-slate-500">Próximos partidos</h2>
-          <p v-if="upcoming.length === 0" class="text-sm text-slate-500">No quedan partidos programados.</p>
+          <p v-if="laterMatches.length === 0" class="text-sm text-slate-500">{{ nextMatch ? 'Después del próximo no hay más partidos programados.' : 'No quedan partidos programados.' }}</p>
           <div v-else class="space-y-2">
-            <MatchRow v-for="match in upcoming" :key="match.id" :match="match" :team-id="data.id" />
+            <MatchRow v-for="match in laterMatches" :key="match.id" :match="match" :team-id="data.id" />
           </div>
         </template>
       </section>
 
-      <section class="card self-start lg:col-span-2">
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="font-semibold text-slate-900">Plantilla según futbolasturiano.es</h2>
-          <span v-if="data.rosterPublished" class="text-xs text-slate-500">{{ data.roster.length }} jugadores</span>
-        </div>
+      <div class="space-y-6 self-start lg:col-span-2">
+        <section class="card">
+          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 class="flex flex-wrap items-baseline gap-x-2 font-semibold text-slate-900">
+              Plantilla
+              <a
+                v-if="httpUrl(data.sourceUrl)"
+                :href="httpUrl(data.sourceUrl) ?? undefined"
+                target="_blank"
+                rel="noopener"
+                class="text-xs font-normal text-accent-400 hover:underline"
+                title="El equipo en futbolasturiano.es, que facilita la plantilla, el calendario y los resultados"
+              >futbolasturiano.es ↗</a>
+            </h2>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <GroupByPositionToggle v-if="data.roster.length > 0" v-model="groupedRoster" />
+              <span v-if="data.rosterPublished" class="text-xs text-slate-500">{{ data.roster.length }} jugadores</span>
+            </div>
+          </div>
 
-        <ClubRosterEditor v-if="auth.isClub && isMyClubTeam" :team-id="data.id" :roster="data.roster" @updated="onRosterUpdated" />
+          <ClubRosterEditor v-if="auth.isClub && isMyClubTeam" :team-id="data.id" :roster="data.roster" :grouped="groupedRoster" @updated="onRosterUpdated" />
 
-        <p v-else-if="!data.rosterPublished" class="text-sm text-slate-600">
-          El proveedor no publica la plantilla de este equipo. El cuerpo técnico puede añadir las fichas a mano.
-        </p>
+          <p v-else-if="!data.rosterPublished" class="text-sm text-slate-600">
+            futbolasturiano.es no publica la plantilla de este equipo. El cuerpo técnico puede añadir las fichas a mano.
+          </p>
 
-        <div v-else class="overflow-x-auto">
-          <table class="min-w-full text-sm">
-            <thead class="text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th class="py-2 pr-3 text-left">#</th>
-                <th class="py-2 pr-3 text-left">Jugador</th>
-                <th class="py-2 text-left" title="Goles, tarjetas y minutos según las actas oficiales">Temporada</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr v-for="entry in data.roster" :key="entry.id">
-                <td class="py-2 pr-3 tabular-nums text-slate-500">{{ entry.shirtNumber ?? '—' }}</td>
-                <td class="py-2 pr-3 whitespace-nowrap">
-                  <span class="inline-flex items-center gap-2">
-                    <PlayerAvatar :src="entry.photoUrl" :name="entry.fullName" size="sm" />
-                    <span>
-                      <RouterLink
-                        v-if="signedIn"
-                        :to="{ name: 'player-card', params: { teamId: data.id, entryId: entry.id } }"
-                        class="font-medium text-slate-800 hover:text-brand-500 hover:underline"
-                      >{{ entry.fullName }}</RouterLink>
-                      <span v-else class="font-medium text-slate-800">{{ entry.fullName }}</span>
-                      <span class="block text-xs text-slate-500">{{ entry.position ? positionLabels[entry.position] : 'Sin posición' }}</span>
+          <div v-else class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead class="text-xs text-slate-500">
+                <tr>
+                  <SortHeader class="py-2 pr-3 text-left" label="Jugador" v-bind="state('player')" @sort="sortBy('player')" />
+                  <SortHeader
+                    class="py-2 text-left"
+                    label="Temporada"
+                    title="Goles, tarjetas y minutos según las actas oficiales (se ordena por minutos)"
+                    v-bind="state('season')"
+                    @sort="sortBy('season')"
+                  />
+                </tr>
+              </thead>
+              <tbody v-for="group in rosterGroups" :key="group.key" class="divide-y divide-slate-100">
+                <tr v-if="group.label">
+                  <td colspan="2" class="bg-surface-2 px-2 py-1.5 font-display text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500">{{ group.label }} · {{ group.rows.length }}</td>
+                </tr>
+                <tr v-for="{ entry } in group.rows" :key="entry.id">
+                  <td class="py-2 pr-3">
+                    <span class="flex items-center gap-2">
+                      <PlayerAvatar :src="entry.photoUrl" :name="entry.fullName" size="sm" class="shrink-0" />
+                      <span class="min-w-0">
+                        <RouterLink
+                          v-if="signedIn"
+                          :to="{ name: 'player-card', params: { teamId: data.id, entryId: entry.id } }"
+                          class="font-medium text-slate-800 hover:text-brand-500 hover:underline"
+                        >{{ entry.fullName }}</RouterLink>
+                        <span v-else class="font-medium text-slate-800">{{ entry.fullName }}</span>
+                        <template v-if="entry.verifiedAt">&nbsp;<VerifiedBadge :since="entry.verifiedAt" :name="entry.fullName" kind="player" size="xs" /></template>
+                        <span class="block text-xs text-slate-500">{{ entry.position ? positionLabels[entry.position] : 'Sin posición' }}</span>
+                      </span>
                     </span>
-                  </span>
-                </td>
-                <td class="py-2 whitespace-nowrap"><RosterStatsSummary :stats="entry.stats" /></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+                  </td>
+                  <td class="py-2 whitespace-nowrap"><RosterStatsSummary :stats="entry.stats" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <TeamStaffCard :staff="data.staff" :linked="signedIn" />
+
+        <!-- Los dorsales no van en la plantilla (no son fijos): salen de las actas de cada partido -->
+        <TeamShirtNumbers :team-id="data.id" :roster="data.roster" :linked="signedIn" />
+      </div>
     </div>
   </template>
 </template>

@@ -1,0 +1,12 @@
+# Mantiene al día las acciones de los workflows (.github/workflows), con una sola pull request al mes contra develop.
+# Las dependencias de npm y las imágenes base del Dockerfile quedan fuera: se actualizan a mano.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    groups:
+      acciones:
+        patterns: ['*']

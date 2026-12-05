@@ -6,9 +6,9 @@ import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import SearchSelect from '@/components/ui/SearchSelect.vue';
 import Spinner from '@/components/ui/Spinner.vue';
+import SheetOpenBadge from '@/components/sheet/SheetOpenBadge.vue';
 import type { CompetitionMatchdayDto, MatchDto } from '@/types/api';
 import { awaitingResultHint, formatDayHeading, formatDayRange, formatTime, localDayKey, matchDisplayLabels, matchDisplayStatus } from '@/utils/format';
-import TeamName from '@/components/teams/TeamName.vue';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 
 const props = defineProps<{
@@ -24,15 +24,19 @@ const error = ref<string | null>(null);
 /** null = la jornada en curso según la API. */
 const requested = ref<number | null>(null);
 
+// Solo cuenta la última petición: pasando jornadas deprisa o cambiando de liga, una respuesta vieja no pisa la actual.
+let latest = 0;
 async function load() {
+  const ticket = ++latest;
   loading.value = true;
   error.value = null;
   try {
-    data.value = await api.competitions.matchday(props.competitionId, requested.value);
+    const result = await api.competitions.matchday(props.competitionId, requested.value);
+    if (ticket === latest) data.value = result;
   } catch (e) {
-    error.value = errorMessage(e);
+    if (ticket === latest) error.value = errorMessage(e);
   } finally {
-    loading.value = false;
+    if (ticket === latest) loading.value = false;
   }
 }
 
@@ -113,18 +117,19 @@ const hasScore = (match: MatchDto) => match.status === 'Played' && match.homeGoa
   <section class="card">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <!-- Navegación de jornadas: anterior · jornada con fechas y estado · siguiente -->
-      <div class="inline-flex items-stretch overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+      <!-- En el móvil, a todo el ancho y con las flechas fijas (44 px): el nombre de la jornada es el que se estrecha. -->
+      <div class="flex w-full items-stretch overflow-hidden rounded-xl border border-line bg-surface shadow-sm sm:inline-flex sm:w-auto">
         <button
           type="button"
-          class="flex w-11 items-center justify-center text-slate-500 transition hover:bg-brand-500/10 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-30"
+          class="flex w-11 shrink-0 items-center justify-center text-slate-500 transition hover:bg-brand-500/10 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="previous === null || loading"
           aria-label="Jornada anterior"
           @click="go(previous)"
         >
           <Icon icon="chevron-left" class="h-4 w-4" />
         </button>
-        <div class="min-w-44 border-x border-line px-4 py-1.5 text-center">
-          <p class="font-display text-xl font-bold uppercase leading-tight text-slate-900">
+        <div class="min-w-0 flex-1 border-x border-line px-2 py-1.5 text-center sm:min-w-44 sm:px-4">
+          <p class="font-display text-lg font-bold uppercase leading-tight text-slate-900 sm:text-xl">
             {{ selected !== null ? `Jornada ${selected}` : 'Jornadas' }}
           </p>
           <p class="text-xs text-slate-500">
@@ -134,7 +139,7 @@ const hasScore = (match: MatchDto) => match.status === 'Played' && match.homeGoa
         </div>
         <button
           type="button"
-          class="flex w-11 items-center justify-center text-slate-500 transition hover:bg-brand-500/10 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-30"
+          class="flex w-11 shrink-0 items-center justify-center text-slate-500 transition hover:bg-brand-500/10 hover:text-brand-500 disabled:cursor-not-allowed disabled:opacity-30"
           :disabled="next === null || loading"
           aria-label="Jornada siguiente"
           @click="go(next)"
@@ -143,11 +148,12 @@ const hasScore = (match: MatchDto) => match.status === 'Played' && match.homeGoa
         </button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <!-- En el móvil va en su propia línea, a todo el ancho de la tarjeta: nunca más ancho que ella. -->
+      <div class="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
         <button
           v-if="current !== null && selected !== current"
           type="button"
-          class="btn-secondary px-3 py-1.5 text-xs"
+          class="btn-secondary btn-sm py-1.5"
           v-busy="loading" :disabled="loading"
           @click="go(current)"
         >
@@ -179,33 +185,58 @@ const hasScore = (match: MatchDto) => match.status === 'Played' && match.homeGoa
       <div v-for="day in days" :key="day.heading">
         <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ day.heading }}</h3>
         <ul class="divide-y divide-slate-100 rounded-lg border border-slate-200">
-          <li v-for="match in day.matches" :key="match.id">
+          <!-- La fila mira su propio ancho (@container): en el móvil o en la columna junto a la clasificación, un equipo por
+               línea con su marcador a la derecha, como en las apps de resultados; con sitio, frente a frente. -->
+          <li v-for="match in day.matches" :key="match.id" class="@container">
             <RouterLink
               :to="{ name: 'match', params: { matchId: match.id } }"
-              class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
+              class="block px-3 py-2 text-sm hover:bg-slate-50"
               :class="isHighlighted(match) ? 'my-club-row font-semibold' : ''"
             >
-              <span class="flex min-w-0 items-center justify-end gap-1.5 text-right" :class="isMine(match.homeTeam.id) ? 'text-accent-400' : 'text-slate-800'" :title="match.homeTeam.name">
-                <span class="truncate">{{ match.homeTeam.name }}</span>
-                <TeamCrest :src="match.homeTeam.crestUrl" :name="match.homeTeam.name" :short-name="match.homeTeam.shortName" size="xs" />
-              </span>
-              <span class="min-w-16 text-center">
-                <span v-if="hasScore(match)" class="rounded bg-brand-500 px-2 py-0.5 font-semibold tabular-nums text-white">
-                  {{ match.homeGoals }} - {{ match.awayGoals }}
+              <!-- Muy estrecha (< 18rem), el estado va en su propia línea encima: los nombres se quedan con toda la fila y
+                   ninguna palabra tiene que partirse. -->
+              <span class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @2xs:grid-cols-[minmax(3.25rem,max-content)_minmax(0,1fr)_auto] @md:hidden">
+                <span class="col-span-2 text-xs @2xs:col-span-1 @2xs:row-span-2 @2xs:text-center">
+                  <span v-if="hasScore(match)" class="text-slate-500">Final</span>
+                  <span v-else-if="matchDisplayStatus(match) === 'Scheduled'" class="text-sm tabular-nums text-slate-600">{{ formatTime(match.kickoffAt) }}</span>
+                  <Badge v-else-if="matchDisplayStatus(match) === 'AwaitingResult'" tone="slate" :title="awaitingResultHint">{{ matchDisplayLabels.AwaitingResult }}</Badge>
+                  <Badge v-else tone="amber">{{ matchDisplayLabels[matchDisplayStatus(match)] }}</Badge>
                 </span>
-                <span v-else-if="matchDisplayStatus(match) === 'Scheduled'" class="tabular-nums text-slate-600">{{ formatTime(match.kickoffAt) }}</span>
-                <Badge v-else-if="matchDisplayStatus(match) === 'AwaitingResult'" tone="slate" :title="awaitingResultHint">{{ matchDisplayLabels.AwaitingResult }}</Badge>
-                <Badge v-else tone="amber">{{ matchDisplayLabels[matchDisplayStatus(match)] }}</Badge>
+                <span class="flex min-w-0 items-center gap-2" :class="isMine(match.homeTeam.id) ? 'text-accent-400' : 'text-slate-800'" :title="match.homeTeam.name">
+                  <TeamCrest :src="match.homeTeam.crestUrl" :name="match.homeTeam.name" :short-name="match.homeTeam.shortName" size="xs" />
+                  <span class="min-w-0 break-words">{{ match.homeTeam.name }}</span>
+                </span>
+                <span class="min-w-5 text-right font-semibold tabular-nums text-slate-900">{{ hasScore(match) ? match.homeGoals : '' }}</span>
+                <span class="flex min-w-0 items-center gap-2" :class="isMine(match.awayTeam.id) ? 'text-accent-400' : 'text-slate-800'" :title="match.awayTeam.name">
+                  <TeamCrest :src="match.awayTeam.crestUrl" :name="match.awayTeam.name" :short-name="match.awayTeam.shortName" size="xs" />
+                  <span class="min-w-0 break-words">{{ match.awayTeam.name }}</span>
+                </span>
+                <span class="min-w-5 text-right font-semibold tabular-nums text-slate-900">{{ hasScore(match) ? match.awayGoals : '' }}</span>
               </span>
-              <TeamName
-                :name="match.awayTeam.name"
-                :crest-url="match.awayTeam.crestUrl"
-                :short-name="match.awayTeam.shortName"
-                :class="isMine(match.awayTeam.id) ? 'text-accent-400' : 'text-slate-800'"
-                :title="match.awayTeam.name"
-              />
+
+              <span class="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 @md:grid">
+                <span class="flex min-w-0 items-center justify-end gap-1.5 text-right" :class="isMine(match.homeTeam.id) ? 'text-accent-400' : 'text-slate-800'" :title="match.homeTeam.name">
+                  <span class="min-w-0 break-words">{{ match.homeTeam.name }}</span>
+                  <TeamCrest :src="match.homeTeam.crestUrl" :name="match.homeTeam.name" :short-name="match.homeTeam.shortName" size="xs" />
+                </span>
+                <span class="min-w-16 text-center">
+                  <span v-if="hasScore(match)" class="rounded bg-action px-2 py-0.5 font-semibold tabular-nums text-white">
+                    {{ match.homeGoals }} - {{ match.awayGoals }}
+                  </span>
+                  <span v-else-if="matchDisplayStatus(match) === 'Scheduled'" class="tabular-nums text-slate-600">{{ formatTime(match.kickoffAt) }}</span>
+                  <Badge v-else-if="matchDisplayStatus(match) === 'AwaitingResult'" tone="slate" :title="awaitingResultHint">{{ matchDisplayLabels.AwaitingResult }}</Badge>
+                  <Badge v-else tone="amber">{{ matchDisplayLabels[matchDisplayStatus(match)] }}</Badge>
+                </span>
+                <span class="flex min-w-0 items-center gap-1.5" :class="isMine(match.awayTeam.id) ? 'text-accent-400' : 'text-slate-800'" :title="match.awayTeam.name">
+                  <TeamCrest :src="match.awayTeam.crestUrl" :name="match.awayTeam.name" :short-name="match.awayTeam.shortName" size="xs" />
+                  <span class="min-w-0 break-words">{{ match.awayTeam.name }}</span>
+                </span>
+              </span>
+
+              <span v-if="match.venue" class="mt-1 block break-words text-xs font-normal text-slate-400 @2xs:pl-[4rem] @md:mt-0.5 @md:pl-0 @md:text-center">{{ match.venue }}</span>
+              <!-- El acta oficial publicada que el árbitro aún no ha cerrado: se quita sola en cuanto la cierra. -->
+              <span v-if="match.officialSheetProvisional" class="mt-1 block font-normal @2xs:pl-[4rem] @md:pl-0 @md:text-center"><SheetOpenBadge /></span>
             </RouterLink>
-            <p v-if="match.venue" class="-mt-1 truncate px-3 pb-2 text-center text-xs text-slate-400">{{ match.venue }}</p>
           </li>
         </ul>
       </div>

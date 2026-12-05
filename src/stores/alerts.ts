@@ -4,20 +4,21 @@ import { api } from '@/api';
 import type { ClubAlertsDto } from '@/types/api';
 import { useAuthStore } from './auth';
 
-const REFRESH_MS = 5 * 60_000;
-
 /**
- * Avisos de la campanita de cualquier cuenta (club, cuerpo técnico o jugador). Se cargan al entrar, cada cinco minutos
- * y al volver a la pestaña; las acciones que los crean o resuelven (licencia, convocatorias, ausencias) llaman a load().
+ * Avisos de la campanita de cualquier cuenta (club, cuerpo técnico o jugador). Se cargan al entrar y cuando el latido de
+ * la sesión (cada minuto, al cambiar de página y al volver a la pestaña) trae otra huella (checkStamp); las acciones que
+ * los crean o resuelven (licencia, convocatorias de partido, ausencias a entrenamientos) llaman a load().
  */
 export const useAlertsStore = defineStore('alerts', () => {
   const auth = useAuthStore();
   const data = shallowRef<ClubAlertsDto | null>(null);
   const loading = ref(false);
-  let timer: ReturnType<typeof setInterval> | null = null;
 
   const alerts = computed(() => data.value?.alerts ?? []);
   const unread = computed(() => data.value?.unread ?? 0);
+  // Como en las redes sociales: arriba solo lo nuevo; lo visto o resuelto queda en «Anteriores».
+  const fresh = computed(() => alerts.value.filter((a) => !a.seen && !a.resolved));
+  const earlier = computed(() => alerts.value.filter((a) => a.seen || a.resolved));
 
   async function load() {
     if (!auth.isAuthenticated) return;
@@ -38,20 +39,35 @@ export const useAlertsStore = defineStore('alerts', () => {
     data.value = await api.alerts.readAll();
   }
 
-  const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
+  /** Los nuevos que se acaban de enseñar al abrir la campanita: el número se va al momento, sin esperar al servidor. */
+  async function markSeen(alertIds: string[]) {
+    if (alertIds.length === 0 || !data.value) return;
+    const ids = new Set(alertIds);
+    data.value = {
+      ...data.value,
+      unread: Math.max(0, data.value.unread - alertIds.length),
+      alerts: data.value.alerts.map((a) => (ids.has(a.id) ? { ...a, seen: true } : a)),
+    };
+    try {
+      data.value = await api.alerts.seen(alertIds);
+    } catch {
+      // Si no llega, siguen sin ver en el servidor y vuelven a contar en la próxima carga.
+    }
+  }
+
+  /** La huella que trae el latido de la sesión: si no es la de los avisos que se tienen, se vuelven a pedir. */
+  function checkStamp(stamp: string | undefined) {
+    if (!stamp || !auth.isAuthenticated || loading.value || data.value?.stamp === stamp) return;
+    void load();
+  }
 
   watch(() => auth.isAuthenticated, (signedIn) => {
-    if (timer) clearInterval(timer);
-    timer = null;
-    document.removeEventListener('visibilitychange', onVisible);
     if (!signedIn) {
       data.value = null;
       return;
     }
     void load();
-    timer = setInterval(() => void load(), REFRESH_MS);
-    document.addEventListener('visibilitychange', onVisible);
   }, { immediate: true });
 
-  return { alerts, unread, loading, load, markRead, markAllRead };
+  return { alerts, fresh, earlier, unread, loading, load, markRead, markAllRead, markSeen, checkStamp };
 });

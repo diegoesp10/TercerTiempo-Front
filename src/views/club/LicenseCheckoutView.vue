@@ -9,15 +9,15 @@ import MockCheckoutForm from '@/components/licensing/MockCheckoutForm.vue';
 import PaymentEventList from '@/components/licensing/PaymentEventList.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import { useAsync } from '@/composables/useAsync';
-import type { ClubLicenseDto } from '@/types/api';
-import { billingIntervalLabels, billingIntervalSuffix, formatDate, formatMoney, formatPrice, staffCountLabel } from '@/utils/format';
+import type { ClubLicenseDto, IndividualLicenseDto } from '@/types/api';
+import { billingIntervalLabels, billingIntervalSuffix, formatDate, formatMoney, formatPrice, individualLicenseLabels, staffCountLabel } from '@/utils/format';
 import { subscriptionLabel } from '@/components/licensing/plans';
 
 /**
- * Pago de una licencia. Con la pasarela simulada es la página de pago, como Stripe Checkout con sus tarjetas de prueba:
- * al pagar deja en la cola los mismos avisos que Stripe y la licencia se activa al procesarlos. Con Stripe es la página
- * a la que vuelve el club desde Stripe Checkout: confirma la sesión (el webhook hace lo mismo, lo que llegue antes) y
- * enseña el resultado.
+ * Pago de una licencia: la de un club o la individual de un jugador o un entrenador. Con la pasarela simulada es la
+ * página de pago, como Stripe Checkout con sus tarjetas de prueba: al pagar deja en la cola los mismos avisos que Stripe
+ * y la licencia se activa al procesarlos. Con Stripe es la página a la que se vuelve desde Stripe Checkout: confirma la
+ * sesión (el webhook hace lo mismo, lo que llegue antes) y enseña el resultado.
  */
 const props = defineProps<{ sessionId: string }>();
 
@@ -26,9 +26,18 @@ watch(() => props.sessionId, () => void run());
 
 const paying = ref(false);
 const payError = ref<string | null>(null);
-const result = ref<ClubLicenseDto | null>(null);
+const result = ref<ClubLicenseDto | IndividualLicenseDto | null>(null);
+const individual = computed(() => !!data.value && data.value.holder !== 'Club');
+const individualLabel = computed(() => (data.value && data.value.holder !== 'Club' ? individualLicenseLabels[data.value.holder] : ''));
 // La plantilla del primer equipo que ya la tiene (con filiales, el resto se abre desde el club).
-const firstSquadId = computed(() => result.value?.teams.find((t) => t.squadId)?.squadId ?? null);
+const firstSquadId = computed(() => (result.value && 'teams' in result.value ? result.value.teams.find((t) => t.squadId)?.squadId ?? null : null));
+// Lo que incluye, en el resumen del pedido.
+const included = computed(() => {
+  if (!data.value) return [];
+  if (data.value.holder === 'Coach') return ['Tu agenda y tu biblioteca de ejercicios, sin club', 'La previa de cualquier partido', 'Seguimiento de equipos y jugadores con tus notas'];
+  if (data.value.holder === 'Player') return ['Seguimiento de equipos y jugadores, sin club', 'Sus próximos partidos y sus números oficiales', 'Tus notas, que solo ves tú'];
+  return ['Plantilla entera y todas las herramientas para el club', data.value.staffSeats > 0 ? `${staffCountLabel(data.value.staffSeats)} con cuenta, para cualquier equipo` : 'Técnicos con cuenta cuando los necesites'];
+});
 
 const isMock = computed(() => data.value?.provider === 'mock');
 const chargedNow = computed(() => (data.value?.amountCents ?? 0) > 0);
@@ -44,7 +53,7 @@ async function confirm(delayMs = 0) {
   payError.value = null;
   try {
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
-    result.value = await api.licensing.confirm(props.sessionId);
+    result.value = individual.value ? await api.licensing.confirmMine(props.sessionId) : await api.licensing.confirm(props.sessionId);
   } catch (e) {
     payError.value = errorMessage(e);
   } finally {
@@ -83,7 +92,7 @@ watch(data, async (checkout) => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl">
+  <div class="mx-auto max-w-medium">
     <Spinner v-if="loading && !data" class="my-12" />
     <Alert v-else-if="error" kind="error">{{ error }}</Alert>
 
@@ -92,7 +101,7 @@ watch(data, async (checkout) => {
         <div class="flex items-center gap-3">
           <BrandMark :size="34" />
           <div>
-            <p class="eyebrow">Licencia de club</p>
+            <p class="eyebrow">{{ individual ? 'Licencia individual' : 'Licencia de club' }}</p>
             <h1 class="text-2xl font-bold text-slate-900">{{ result || data.status === 'Paid' ? 'Suscripción activa' : 'Completa el pago' }}</h1>
           </div>
         </div>
@@ -105,17 +114,17 @@ watch(data, async (checkout) => {
           <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Resumen</p>
           <div class="mt-3 flex items-start justify-between gap-3">
             <div>
-              <p class="text-lg font-bold text-slate-900">Licencia de {{ subscriptionLabel(data.staffSeats).toLowerCase() }}</p>
-              <p class="text-sm font-medium text-slate-700">{{ data.clubName }}</p>
-              <p class="text-xs text-slate-500">{{ data.teamNames.length === 1 ? data.teamNames[0] : `${data.teamNames.length} equipos: ${data.teamNames.join(', ')}` }}</p>
+              <p class="text-lg font-bold text-slate-900">{{ individual ? individualLabel : `Licencia de ${subscriptionLabel(data.staffSeats, data.storagePacks).toLowerCase()}` }}</p>
+              <p class="text-sm font-medium text-slate-700">{{ data.holderName }}</p>
+              <p v-if="data.teamNames.length" class="text-xs text-slate-500">{{ data.teamNames.length === 1 ? data.teamNames[0] : `${data.teamNames.length} equipos: ${data.teamNames.join(', ')}` }}</p>
+              <p v-else-if="individual" class="text-xs text-slate-500">Sin club: tus herramientas propias</p>
             </div>
-            <span class="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">{{ billingIntervalLabels[data.interval] }}</span>
+            <span class="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-2xs font-semibold text-slate-600">{{ billingIntervalLabels[data.interval] }}</span>
           </div>
 
           <ul class="mt-4 space-y-1.5 text-sm text-slate-600">
-            <li class="flex gap-2"><Icon icon="check" class="mt-1 h-3 w-3 text-emerald-600" />Plantilla entera y todas las herramientas para el club</li>
-            <li class="flex gap-2"><Icon icon="check" class="mt-1 h-3 w-3 text-emerald-600" />{{ data.staffSeats > 0 ? `${staffCountLabel(data.staffSeats)} con cuenta, para cualquier equipo` : 'Técnicos con cuenta cuando los necesites' }}</li>
-            <li class="flex gap-2"><Icon icon="check" class="mt-1 h-3 w-3 text-emerald-600" />Sin permanencia, cancela cuando quieras</li>
+            <li v-for="line in included" :key="line" class="flex gap-2"><Icon icon="check" class="mt-1 h-3 w-3 text-success" />{{ line }}</li>
+            <li class="flex gap-2"><Icon icon="check" class="mt-1 h-3 w-3 text-success" />Sin permanencia, cancela cuando quieras</li>
           </ul>
 
           <dl class="mt-5 space-y-2 border-t border-line pt-4 text-sm">
@@ -143,17 +152,20 @@ watch(data, async (checkout) => {
         <section class="card lg:col-span-3">
           <!-- Hecho -->
           <div v-if="!activating && (result || data.status === 'Paid')" class="py-4 text-center">
-            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success-soft text-success">
               <Icon icon="check" class="h-6 w-6" />
             </span>
-            <h2 class="mt-4 text-xl font-bold text-slate-900">¡Listo! {{ (result?.clubName ?? data.clubName) }} tiene su licencia de club</h2>
+            <h2 class="mt-4 text-xl font-bold text-slate-900">
+              {{ individual ? `¡Listo! Ya tienes tu ${individualLabel.toLowerCase()}` : `¡Listo! ${data.holderName} tiene su licencia de club` }}
+            </h2>
             <p v-if="result" class="mx-auto mt-2 max-w-md text-sm text-slate-500">
               <template v-if="result.renewsOn">Próximo cobro: {{ formatPrice(result.renewalPriceCents ?? data.periodPriceCents, data.currency) }} el {{ formatDate(result.renewsOn) }}. </template>
-              Puedes añadir técnicos, cambiar la facturación o cancelar la renovación cuando quieras desde tu club.
+              <template v-if="individual">Puedes cambiar la facturación o cancelar la renovación cuando quieras en «Precios».</template>
+              <template v-else>Puedes añadir técnicos, cambiar la facturación o cancelar la renovación cuando quieras desde tu club.</template>
             </p>
             <p v-else class="mt-2 text-sm text-slate-500">Este pago ya estaba confirmado.</p>
             <div class="mt-6 flex flex-wrap justify-center gap-2">
-              <RouterLink to="/" class="btn-primary">Volver a mi club</RouterLink>
+              <RouterLink to="/" class="btn-primary">{{ individual ? 'Ir a mi panel' : 'Volver a mi club' }}</RouterLink>
               <RouterLink v-if="firstSquadId" :to="{ name: 'squad', params: { squadId: firstSquadId } }" class="btn-secondary">Ver la plantilla</RouterLink>
             </div>
           </div>
@@ -174,9 +186,9 @@ watch(data, async (checkout) => {
           <div v-else-if="activating" class="py-6">
             <h2 class="text-center font-semibold text-slate-900">Activando la licencia…</h2>
             <ol class="mx-auto mt-5 max-w-sm space-y-3 text-sm">
-              <li class="flex items-center gap-3"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><Icon icon="check" class="h-3 w-3" /></span>Pago autorizado</li>
+              <li class="flex items-center gap-3"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-success-soft text-success"><Icon icon="check" class="h-3 w-3" /></span>Pago autorizado</li>
               <li class="flex items-center gap-3">
-                <span v-if="queueStep === 'applied'" class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><Icon icon="check" class="h-3 w-3" /></span>
+                <span v-if="queueStep === 'applied'" class="flex h-6 w-6 items-center justify-center rounded-full bg-success-soft text-success"><Icon icon="check" class="h-3 w-3" /></span>
                 <Spinner v-else class="h-6 w-6" />
                 Aviso de la pasarela en la cola
               </li>
@@ -189,7 +201,7 @@ watch(data, async (checkout) => {
           <template v-else>
             <MockCheckoutForm :checkout="data" @paid="onMockPaid" />
             <div class="mt-4 text-right text-xs">
-              <RouterLink :to="{ name: 'licenses' }" class="font-medium text-slate-500 hover:text-slate-800">Cambiar técnicos o facturación</RouterLink>
+              <RouterLink :to="{ name: 'licenses' }" class="font-medium text-slate-500 hover:text-slate-800">{{ individual ? 'Cambiar la facturación' : 'Cambiar técnicos o facturación' }}</RouterLink>
             </div>
           </template>
         </section>

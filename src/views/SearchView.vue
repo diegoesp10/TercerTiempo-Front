@@ -14,7 +14,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useSearchStore();
 
-const types: SearchType[] = ['squad', 'competition', 'team', 'club', 'player', 'match', 'referee'];
+const types: SearchType[] = ['squad', 'competition', 'team', 'club', 'player', 'coach', 'match', 'referee'];
 const query = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
 const type = computed<SearchType | null>(() => (typeof route.query.tipo === 'string' && (types as string[]).includes(route.query.tipo) ? (route.query.tipo as SearchType) : null));
 
@@ -24,24 +24,35 @@ const all = ref<SearchResultsDto | null>(null);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
+// Solo cuenta la última búsqueda: si se cambia el texto o el tipo antes de que llegue la anterior, esa se descarta.
+let latest = 0;
 async function load() {
+  const ticket = ++latest;
   text.value = query.value;
   if (query.value.trim().length < 2) {
     results.value = null;
     all.value = null;
+    loading.value = false;
     return;
   }
   loading.value = true;
   error.value = null;
   try {
-    // Los totales por tipo salen de la búsqueda sin filtro; la lista, del tipo elegido con hasta 50 resultados.
-    all.value = await api.search.query(query.value, null, type.value ? 1 : 12);
-    results.value = type.value ? await api.search.query(query.value, type.value, 50) : all.value;
-    store.remember(query.value);
+    // Los totales por tipo salen de la búsqueda sin filtro; la lista, del tipo elegido con hasta 50 resultados. Las
+    // dos van a la vez.
+    const q = query.value;
+    const [totals, filtered] = await Promise.all([
+      api.search.query(q, null, type.value ? 1 : 12),
+      type.value ? api.search.query(q, type.value, 50) : Promise.resolve(null),
+    ]);
+    if (ticket !== latest) return;
+    all.value = totals;
+    results.value = filtered ?? totals;
+    store.remember(q);
   } catch (e) {
-    error.value = errorMessage(e);
+    if (ticket === latest) error.value = errorMessage(e);
   } finally {
-    loading.value = false;
+    if (ticket === latest) loading.value = false;
   }
 }
 watch(() => [query.value, type.value], load, { immediate: true });
@@ -58,16 +69,16 @@ const counts = computed(() => new Map((all.value?.groups ?? []).map((g) => [g.ty
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl">
-    <PageHeader title="Buscar" subtitle="Ligas, equipos, clubes, jugadores, partidos y tus plantillas." />
+  <div class="mx-auto max-w-medium">
+    <PageHeader title="Buscar" subtitle="Ligas, equipos, clubes, jugadores, cuerpos técnicos, partidos y tus plantillas." />
 
-    <form class="card flex items-center gap-3 py-3" role="search" @submit.prevent="submit">
+    <form class="card flex items-center gap-3 py-3 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-brand-400/50" role="search" @submit.prevent="submit">
       <Icon icon="magnifying-glass" class="h-4 w-4 shrink-0 text-slate-400" />
       <input
         v-model="text"
         type="search"
         class="min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
-        placeholder="Nombre de una liga, un equipo, un club o un jugador; dos equipos para un partido"
+        placeholder="Nombre de una liga, un equipo, un club, un jugador o un técnico; dos equipos para un partido"
         aria-label="Buscar"
         autocomplete="off"
       />
@@ -78,7 +89,7 @@ const counts = computed(() => new Map((all.value?.groups ?? []).map((g) => [g.ty
       <button
         type="button"
         class="rounded-full border px-3 py-1 text-xs"
-        :class="!type ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
+        :class="!type ? 'border-brand-400 bg-action text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
         @click="setType(null)"
       >Todo · {{ all.total }}</button>
       <template v-for="t in types" :key="t">
@@ -86,7 +97,7 @@ const counts = computed(() => new Map((all.value?.groups ?? []).map((g) => [g.ty
           v-if="counts.get(t)"
           type="button"
           class="rounded-full border px-3 py-1 text-xs"
-          :class="type === t ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
+          :class="type === t ? 'border-brand-400 bg-action text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
           @click="setType(t)"
         >{{ counts.get(t)!.label }} · {{ counts.get(t)!.total }}</button>
       </template>

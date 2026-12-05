@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, watch } from 'vue';
 import { api } from '@/api';
-import { errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
+import GroundCard from '@/components/trainings/GroundCard.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import PlayerHeroCard from '@/components/players/PlayerHeroCard.vue';
-import PlayerPhotoWizard from '@/components/players/PlayerPhotoWizard.vue';
-import type { MyCallUpDto, MyTrainingDto, PlayerDto } from '@/types/api';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
+import PositionSummaryPicker from '@/components/players/PositionSummaryPicker.vue';
+import ShirtNumberUsage from '@/components/players/ShirtNumberUsage.vue';
+import type { MyCallUpDto, MyTrainingDto, PerformanceWithMatchDto } from '@/types/api';
 import PercentileBar from '@/components/ui/PercentileBar.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
 import StatCard from '@/components/ui/StatCard.vue';
 import RatingBadge from '@/components/ui/RatingBadge.vue';
@@ -16,12 +19,12 @@ import AppChart from '@/components/charts/AppChart.vue';
 import ChartCard from '@/components/charts/ChartCard.vue';
 import { profileRadarOption, ratingBreakdownOption, ratingTrendOption } from '@/charts/options';
 import { useAsync } from '@/composables/useAsync';
+import { useSort } from '@/composables/useSort';
+import { useSummaryPosition } from '@/composables/useSummaryPosition';
+import { markCallUpsSeen } from '@/composables/useCallUpSeen';
 import { useAuthStore } from '@/stores/auth';
 import { useSettingsStore } from '@/stores/settings';
-import { confirmDialog } from '@/composables/useConfirm';
 import {
-  attendanceStatusLabels,
-  attendanceStatusTone,
   callUpResponseLabels,
   callUpResponseTone,
   formatDate,
@@ -39,14 +42,18 @@ import {
 } from '@/utils/format';
 import TeamName from '@/components/teams/TeamName.vue';
 import { opponentOf } from '@/utils/crests';
+import MyTrainingTallyCard from '@/components/trainings/MyTrainingTallyCard.vue';
+import MyAttendanceBadge from '@/components/trainings/MyAttendanceBadge.vue';
+import DisciplineBadge from '@/components/squads/DisciplineBadge.vue';
 import DashboardSearch from '@/components/search/DashboardSearch.vue';
-import PublicProfileToggle from '@/components/players/PublicProfileToggle.vue';
+import OwnToolsPanel from '@/components/personal/OwnToolsPanel.vue';
+import { keyStatsFor, keyTotals, matchesOfTeam } from '@/utils/keyStats';
 
 const auth = useAuthStore();
 const settings = useSettingsStore();
 const squad = computed(() => auth.playerSquad);
 
-const { data, loading, error, run } = useAsync(async () => {
+const { data, loading, error } = useAsync(async () => {
   if (!auth.playerSquad) return null;
   const dashboard = await api.players.dashboard();
   auth.setPlayer(dashboard.player);
@@ -56,7 +63,11 @@ const { data, loading, error, run } = useAsync(async () => {
 // Gráficos: la ficha del jugador en su plantilla (serie partido a partido, perfil por 90' y referencias).
 const profile = useAsync(() =>
   auth.playerSquad ? api.squads.playerProfile(auth.playerSquad.squadId, auth.playerSquad.squadPlayerId) : Promise.resolve(null),
+  { redirectOnError: false },
 );
+// Si llega apercibido o sancionado al próximo partido de liga.
+const discipline = useAsync(() => (auth.playerSquad ? api.squads.discipline(auth.playerSquad.squadId) : Promise.resolve(null)), { redirectOnError: false });
+const myDiscipline = computed(() => discipline.data.value?.players.find((p) => p.squadPlayerId === auth.playerSquad?.squadPlayerId)?.next ?? null);
 const trendChart = computed(() =>
   profile.data.value ? ratingTrendOption(profile.data.value.matches, profile.data.value.squadAverage.averageRating, settings.resolvedTheme) : null,
 );
@@ -76,64 +87,63 @@ const radarChart = computed(() =>
 const breakdownChart = computed(() => (profile.data.value ? ratingBreakdownOption(profile.data.value.matches) : null));
 const hasCharts = computed(() => profile.data.value?.matches.some((m) => m.performance) ?? false);
 
-const heroStats = computed(() =>
-  data.value
-    ? [
-        { label: 'Partidos', value: data.value.individual.matchesLogged },
-        { label: 'Minutos', value: data.value.individual.minutes },
-        { label: 'Goles', value: data.value.individual.goals },
-        { label: 'Asistencias de gol', value: data.value.individual.assists },
-        { label: 'Nota media', value: data.value.individual.averageRating === null ? '—' : formatNumber(data.value.individual.averageRating, 1) },
-      ]
-    : [],
-);
+// Además de lo de todos, el dato del puesto (paradas, despejes, pases...): el suyo o el que elija en «Resumen como».
+const summaryPosition = useSummaryPosition(() => data.value?.player);
+const heroStats = computed(() => {
+  if (!data.value) return [];
+  const individual = data.value.individual;
+  return [
+    { label: 'Partidos', ...matchesOfTeam(individual.matchesLogged, data.value.teamImpact?.teamMatchesPlayed) },
+    { label: 'Titular', value: individual.starts },
+    { label: 'Minutos', value: individual.minutes },
+    { label: 'Goles', value: individual.goals },
+    ...keyStatsFor(summaryPosition.value).map((stat) => ({ label: stat.label, value: stat.value(keyTotals(individual)), title: stat.title })),
+    { label: 'Nota media', value: individual.averageRating === null ? '—' : formatNumber(individual.averageRating, 1) },
+  ];
+});
+
+// Últimas actas: llegan de la más reciente a la más antigua y se ordenan por cualquier columna.
+type RecentKey = 'match' | 'result' | 'minutes' | 'goals' | 'assists' | 'rating';
+const recentRows = computed(() => data.value?.recentPerformances ?? []);
+const recentGetters: Record<RecentKey, (item: PerformanceWithMatchDto) => number | null> = {
+  match: (i) => new Date(i.match.kickoffAt).getTime(),
+  // Primero las victorias (y entre ellas, las de más diferencia).
+  result: (i) => {
+    const { homeGoals, awayGoals } = i.match;
+    if (homeGoals === null || awayGoals === null) return null;
+    const diff = i.match.homeTeam.id === squad.value?.teamId ? homeGoals - awayGoals : awayGoals - homeGoals;
+    return (diff > 0 ? 3 : diff === 0 ? 1 : 0) * 100 + diff;
+  },
+  minutes: (i) => i.performance.minutesPlayed,
+  goals: (i) => i.performance.goals,
+  assists: (i) => i.performance.assists,
+  rating: (i) => i.performance.rating,
+};
+const { sorted: recentSorted, sortBy: sortRecent, state: recentState } = useSort<PerformanceWithMatchDto, RecentKey>(recentRows, recentGetters, 'match');
 
 const impact = computed(() => data.value?.teamImpact ?? null);
 const league = computed(() => data.value?.league ?? null);
 const hasPercentiles = computed(() => league.value !== null && league.value.playersCompared >= 2);
 
-const suggestions = useAsync(() => (auth.playerSquad ? api.players.suggestions() : Promise.resolve([])));
+const suggestions = useAsync(() => (auth.playerSquad ? api.players.suggestions() : Promise.resolve([])), { redirectOnError: false });
 
 // Lo que el jugador tiene que contestar: convocatorias publicadas sin firmar y los próximos entrenamientos.
 const callUps = useAsync(() => (auth.playerSquad ? api.trainings.myCallUps() : Promise.resolve([] as MyCallUpDto[])), { redirectOnError: false });
 const trainings = useAsync(() => (auth.playerSquad ? api.trainings.mine() : Promise.resolve([] as MyTrainingDto[])), { redirectOnError: false });
 const pendingCallUps = computed(() => (callUps.data.value ?? []).filter((c) => !c.closed && c.mine.response === 'Pending'));
 const nextCallUp = computed(() => (callUps.data.value ?? []).find((c) => !c.closed) ?? null);
+// La próxima se lee entera en la tarjeta: cuenta como vista.
+watch(nextCallUp, (c) => { if (c) markCallUpsSeen([c]); }, { immediate: true });
 const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
 
-const photoOpen = ref(false);
-function onPhotoSaved(player: PlayerDto) {
-  auth.setPlayer(player);
-  void profile.run();
-}
-
-const leaveError = ref<string | null>(null);
-
-async function leave() {
-  if (!(await confirmDialog({ title: 'Desvincularte de la plantilla', message: 'Tus actas siguen en la plantilla; solo se rompe el vínculo con tu cuenta.', confirmLabel: 'Desvincularme', danger: true }))) return;
-  leaveError.value = null;
-  try {
-    auth.setPlayer(await api.players.leaveSquad());
-    await run();
-  } catch (e) {
-    leaveError.value = errorMessage(e);
-  }
-}
 </script>
 
 <template>
   <template v-if="!squad">
-    <PageHeader :title="`Hola, ${auth.displayName}`" subtitle="Todavía no estás vinculado a ninguna plantilla." />
-    <DashboardSearch class="mb-6 max-w-2xl" />
-    <div class="card max-w-2xl">
-      <h2 class="font-semibold text-slate-900">Vincúlate a tu ficha</h2>
-      <p class="mt-2 text-sm text-slate-600">
-        Tu cuerpo técnico gestiona la plantilla en Tercer Tiempo y registra el acta de cada partido. Pide a tu club o entrenador el
-        <strong>código personal</strong> de tu ficha: al introducirlo, tu cuenta pasa a ser esa ficha y verás tus estadísticas, lo que
-        aportas al equipo y cómo te comparas con la liga.
-      </p>
-      <RouterLink to="/invitacion" class="btn-primary mt-4">Tengo un código de invitación</RouterLink>
-    </div>
+    <PageHeader :title="`Hola, ${auth.displayName}`" subtitle="Sin club: sigues equipos y jugadores por tu cuenta hasta que un club te dé el código de tu ficha.">
+      <template #actions><DashboardSearch /></template>
+    </PageHeader>
+    <OwnToolsPanel />
   </template>
 
   <Spinner v-else-if="loading && !data" />
@@ -146,69 +156,69 @@ async function leave() {
       :team-crest-url="squad.teamCrestUrl"
       :team-id="squad.teamId"
       :name="data.player.displayName"
-      :number="squad.shirtNumber"
+      :number="null"
       :photo-url="auth.player?.photoUrl ?? profile.data.value?.player.photoUrl ?? null"
-      :meta="`${positionLabels[data.player.position]}${squad.shirtNumber ? ` · dorsal ${squad.shirtNumber}` : ''}`"
+      :meta="positionLabels[data.player.position]"
       :stats="heroStats"
     >
+      <template v-if="auth.account?.verifiedAt" #name-badge>
+        <VerifiedBadge :since="auth.account.verifiedAt" :name="data.player.displayName" kind="player" size="xl" />
+      </template>
       <template #actions>
-        <button type="button" class="btn-primary" @click="photoOpen = true"><Icon icon="camera" class="mr-1.5 h-3.5 w-3.5" />{{ auth.player?.photoUrl ? 'Cambiar mi foto' : 'Subir mi foto' }}</button>
+        <DashboardSearch />
         <RouterLink :to="{ name: 'squad', params: { squadId: squad.squadId } }" class="btn-secondary min-w-0 max-w-full">
           <TeamName :name="squad.teamName" :crest-url="squad.teamCrestUrl" :team-id="squad.teamId" />
           <Badge :tone="squad.visibility === 'Public' ? 'green' : 'slate'">{{ visibilityLabels[squad.visibility] }}</Badge>
         </RouterLink>
+        <DisciplineBadge :discipline="myDiscipline" reason />
+      </template>
+      <template #summary>
+        <PositionSummaryPicker v-model="summaryPosition" :own="data.player.position" you />
       </template>
     </PlayerHeroCard>
-
-    <section class="card mb-8 flex flex-wrap items-center justify-between gap-4">
-      <PublicProfileToggle class="min-w-0 flex-1" />
-      <RouterLink
-        v-if="squad.rosterEntryId"
-        :to="{ name: 'player-card', params: { teamId: squad.teamId, entryId: squad.rosterEntryId } }"
-        class="btn-secondary shrink-0 px-3 py-1.5 text-xs"
-      >Ver mi ficha como la ven los demás</RouterLink>
-    </section>
-    <DashboardSearch class="mb-8" />
-
-    <PlayerPhotoWizard :open="photoOpen" :has-photo="!!auth.player?.photoUrl" @close="photoOpen = false" @saved="onPhotoSaved" />
 
     <!-- Convocatorias y entrenamientos: lo que el jugador tiene que contestar esta semana -->
     <section class="mb-8 grid gap-4 lg:grid-cols-2">
       <div class="card" :class="pendingCallUps.length > 0 ? 'border-brand-500/50' : ''">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="clipboard-list" class="h-4 w-4 text-accent-400" />Convocatorias</h2>
+          <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="futbol" class="h-4 w-4 text-accent-400" />Convocatorias de partido</h2>
           <RouterLink to="/mis-convocatorias" class="text-sm text-accent-400 hover:underline">Ver todas</RouterLink>
         </div>
-        <p v-if="!nextCallUp" class="text-sm text-slate-500">Ninguna convocatoria publicada para los próximos partidos.</p>
+        <p v-if="!nextCallUp" class="text-sm text-slate-500">Ninguna convocatoria enviada para los próximos partidos.</p>
         <template v-else>
           <p class="text-sm text-slate-700">
             <strong>{{ nextCallUp.mine.called ? 'Vas convocado' : 'No vas convocado' }}</strong> · J{{ nextCallUp.match.matchday }}
             <TeamName prefix="vs" :name="opponentOf(nextCallUp.match, squad.teamId).name" :crest-url="opponentOf(nextCallUp.match, squad.teamId).crestUrl" /> · {{ formatKickoff(nextCallUp.match.kickoffAt) }}
           </p>
+          <p v-if="nextCallUp.mine.called && nextCallUp.meetAt" class="mt-1 text-xs text-slate-600">Cita: {{ formatKickoff(nextCallUp.meetAt) }}</p>
+          <GroundCard v-if="nextCallUp.mine.called && (nextCallUp.meetGround || nextCallUp.meetPlace)" :ground="nextCallUp.meetGround" :place="nextCallUp.meetPlace" compact class="mt-1.5" />
           <p class="mt-1 flex flex-wrap items-center gap-2 text-xs">
             <Badge :tone="nextCallUp.mine.called ? callUpResponseTone[nextCallUp.mine.response] : nextCallUp.mine.response === 'Acknowledged' ? 'slate' : 'amber'">
               {{ nextCallUp.mine.called ? callUpResponseLabels[nextCallUp.mine.response] : nextCallUp.mine.response === 'Acknowledged' ? 'Enterado' : 'Sin firmar' }}
             </Badge>
-            <RouterLink v-if="nextCallUp.mine.response === 'Pending'" to="/mis-convocatorias" class="btn-primary px-3 py-1 text-xs">{{ nextCallUp.mine.called ? 'Firmar' : 'Darme por enterado' }}</RouterLink>
+            <RouterLink v-if="nextCallUp.mine.response === 'Pending'" to="/mis-convocatorias" class="btn-primary btn-sm">{{ nextCallUp.mine.called ? 'Firmar' : 'Darme por enterado' }}</RouterLink>
           </p>
         </template>
       </div>
       <div class="card">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="calendar-check" class="h-4 w-4 text-accent-400" />Próximos entrenamientos</h2>
-          <RouterLink :to="{ name: 'squad-trainings', params: { squadId: squad.squadId } }" class="text-sm text-accent-400 hover:underline">Calendario</RouterLink>
+          <RouterLink :to="{ name: 'player-agenda' }" class="text-sm text-accent-400 hover:underline">Agenda</RouterLink>
         </div>
         <p v-if="nextTrainings.length === 0" class="text-sm text-slate-500">Tu cuerpo técnico no ha preparado todavía ningún entrenamiento.</p>
         <ul v-else class="space-y-1.5 text-sm">
           <li v-for="t in nextTrainings" :key="t.session.id" class="flex flex-wrap items-center justify-between gap-2">
-            <RouterLink :to="{ name: 'squad-trainings', params: { squadId: t.squadId }, query: { sesion: t.session.id } }" class="min-w-0 text-slate-700 hover:text-accent-400">
+            <RouterLink :to="{ name: 'player-agenda', query: { sesion: t.session.id } }" class="min-w-0 text-slate-700 hover:text-accent-400">
               {{ formatDayHeading(t.session.startsAt) }} · {{ t.session.title }}
             </RouterLink>
-            <Badge v-if="t.session.mine" :tone="attendanceStatusTone[t.session.mine.status]">{{ attendanceStatusLabels[t.session.mine.status] }}</Badge>
+            <Badge v-if="t.session.mine?.injured" tone="red">Lesionado</Badge>
+            <MyAttendanceBadge v-else-if="t.session.mine" :status="t.session.mine.status" />
           </li>
         </ul>
       </div>
     </section>
+
+    <MyTrainingTallyCard class="mb-8" :current-squad-id="squad.squadId" />
 
     <Alert v-if="data.individual.matchesLogged === 0" kind="info" class="mb-6">
       Tu cuerpo técnico todavía no ha registrado ninguna acta con tu ficha. En cuanto lo haga, aquí aparecerán tus números.
@@ -229,8 +239,16 @@ async function leave() {
         <StatCard label="Acierto en el pase" :value="formatPct(data.individual.passAccuracyPct)" :hint="`${data.individual.passesCompleted}/${data.individual.passesAttempted} completados`" />
         <StatCard label="Recuperaciones" :value="data.individual.recoveries" :hint="`${formatNumber(data.individual.recoveriesPer90)} por 90'`" />
         <StatCard label="Pérdidas de balón" :value="data.individual.ballLosses" :hint="`${data.individual.fouls} faltas cometidas`" />
-        <StatCard label="Entradas" :value="data.individual.tackles" :hint="`${data.individual.interceptions} intercepciones`" />
+        <StatCard label="Entradas" :value="data.individual.tackles" :hint="`${data.individual.interceptions} intercepciones · ${data.individual.clearances ?? 0} despejes`" />
       </div>
+    </section>
+
+    <!-- Dorsales: no hay uno fijo; el de cada partido sale de su acta. -->
+    <section v-if="profile.data.value" class="card mb-8">
+      <h2 class="font-semibold text-slate-900">Tus dorsales</h2>
+      <p class="text-xs text-slate-500">Los que has llevado esta temporada: en cada partido, el que apuntó tu cuerpo técnico en el acta interna y, si no, el del acta oficial.</p>
+      <p v-if="profile.data.value.shirtNumbers.length === 0" class="mt-3 text-sm text-slate-500">Todavía no apareces con dorsal en ningún acta de esta temporada.</p>
+      <ShirtNumberUsage v-else :usage="profile.data.value.shirtNumbers" class="mt-3 max-w-md" />
     </section>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -293,6 +311,13 @@ async function leave() {
           <p v-else class="text-sm text-slate-500">
             La comparativa se activa cuando al menos dos jugadores de la liga tienen minutos en actas registradas (de plantillas abiertas a solicitudes o de la tuya).
           </p>
+          <RouterLink
+            v-if="auth.playerSquad"
+            :to="{ name: 'squad-player-league', params: { squadId: auth.playerSquad.squadId, squadPlayerId: auth.playerSquad.squadPlayerId } }"
+            class="btn-secondary mt-4"
+          >
+            <Icon icon="ranking-star" class="mr-1.5 h-3.5 w-3.5" />Compárate con los de tu puesto
+          </RouterLink>
         </div>
       </section>
     </div>
@@ -355,18 +380,18 @@ async function leave() {
       </div>
       <div class="overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm">
         <table class="min-w-full text-sm">
-          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <thead class="bg-slate-50 text-xs text-slate-500">
             <tr>
-              <th class="px-3 py-2 text-left">Partido</th>
-              <th class="px-3 py-2 text-center">Resultado</th>
-              <th class="col-sm px-3 py-2 text-center">Min</th>
-              <th class="px-3 py-2 text-center">G</th>
-              <th class="col-sm px-3 py-2 text-center">A</th>
-              <th class="px-3 py-2 text-center">Nota</th>
+              <SortHeader class="px-3 py-2 text-left" label="Partido" title="Fecha del partido" v-bind="recentState('match')" @sort="sortRecent('match')" />
+              <SortHeader class="px-3 py-2 text-center" label="Resultado" v-bind="recentState('result')" @sort="sortRecent('result')" />
+              <SortHeader class="col-sm px-3 py-2 text-center" label="Min" title="Minutos" v-bind="recentState('minutes')" @sort="sortRecent('minutes')" />
+              <SortHeader class="px-3 py-2 text-center" label="G" title="Goles" v-bind="recentState('goals')" @sort="sortRecent('goals')" />
+              <SortHeader class="col-sm px-3 py-2 text-center" label="A" title="Asistencias de gol" v-bind="recentState('assists')" @sort="sortRecent('assists')" />
+              <SortHeader class="px-3 py-2 text-center" label="Nota" v-bind="recentState('rating')" @sort="sortRecent('rating')" />
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="item in data.recentPerformances" :key="item.performance.id" class="hover:bg-slate-50">
+            <tr v-for="item in recentSorted" :key="item.performance.id" class="hover:bg-slate-50">
               <td class="px-3 py-2">
                 <RouterLink :to="{ name: 'match', params: { matchId: item.match.id } }" class="font-medium text-slate-800 hover:text-accent-400">
                   J{{ item.match.matchday }} · <TeamName prefix="vs" :name="opponentOf(item.match, squad.teamId).name" :crest-url="opponentOf(item.match, squad.teamId).crestUrl" />
@@ -389,9 +414,5 @@ async function leave() {
       </div>
     </section>
 
-    <section class="mt-10 border-t border-slate-200 pt-4">
-      <Alert v-if="leaveError" kind="error" class="mb-3">{{ leaveError }}</Alert>
-      <button type="button" class="btn-ghost text-red-600 hover:bg-red-50" @click="leave">Desvincularme de la plantilla</button>
-    </section>
   </template>
 </template>

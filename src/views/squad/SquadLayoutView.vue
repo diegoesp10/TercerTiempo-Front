@@ -2,16 +2,18 @@
 import { computed, provide, ref, shallowRef, toRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '@/api';
-import { ApiError, errorMessage } from '@/api/http';
+import { ApiError, errorMessage, revalidated, staleReads } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
+import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
 import Spinner from '@/components/ui/Spinner.vue';
+import type { TabItem } from '@/components/ui/tabs';
 import TeamCrest from '@/components/teams/TeamCrest.vue';
 import { squadKey } from '@/composables/useSquad';
 import { useViewer } from '@/composables/useViewer';
 import { useAuthStore } from '@/stores/auth';
 import type { SquadDetailDto } from '@/types/api';
-import { levelLabels, staffRoleLabels, visibilityLabels } from '@/utils/format';
+import { levelLabel, staffRoleLabels, visibilityLabels } from '@/utils/format';
 
 const props = defineProps<{ squadId: string }>();
 
@@ -28,8 +30,10 @@ async function reload() {
   loading.value = true;
   error.value = null;
   forbidden.value = false;
+  const staleBefore = staleReads();
   try {
     detail.value = await api.squads.get(props.squadId);
+    if (staleReads() !== staleBefore) void refreshDetail();
   } catch (e) {
     error.value = errorMessage(e);
     forbidden.value = e instanceof ApiError && e.status === 403;
@@ -39,23 +43,37 @@ async function reload() {
   }
 }
 
+// Al volver a la plantilla se pinta la de la caché; cuando llega la nueva, se cambia solo si algo cambió.
+async function refreshDetail() {
+  const squadId = props.squadId;
+  await revalidated();
+  try {
+    const fresh = await api.squads.get(squadId);
+    if (squadId === props.squadId && JSON.stringify(fresh) !== JSON.stringify(detail.value)) detail.value = fresh;
+  } catch {
+    // Se queda la que se estaba viendo.
+  }
+}
+
 watch(() => props.squadId, () => void reload(), { immediate: true });
 
 provide(squadKey, { squadId: toRef(props, 'squadId'), detail, reload });
 
 const summary = computed(() => detail.value?.summary ?? null);
 const isMyPlayerSquad = computed(() => auth.playerSquad?.squadId === props.squadId);
-
 const { isAdmin } = useViewer();
-// Entrenamientos y convocatorias: lo interno de la plantilla (club, cuerpo técnico y sus jugadores; el administrador mira).
-const tabs = computed(() => [
-  { name: 'squad', label: 'Plantilla' },
-  { name: 'squad-matches', label: 'Partidos y actas' },
-  ...(detail.value?.canManage || isMyPlayerSquad.value || isAdmin.value ? [{ name: 'squad-trainings', label: 'Entrenamientos' }] : []),
-  { name: 'squad-stats', label: 'Estadísticas' },
-  { name: 'squad-compare', label: 'Comparador' },
-]);
-const activeTab = computed(() => (route.name === 'squad-callup' ? 'squad-trainings' : route.name));
+
+// La agenda (entrenamientos y partidos) ya no es una pestaña: está en la agenda de cada cuenta, en la cabecera. El
+// administrador, que no tiene agenda propia, la abre en su página con el botón «Agenda» de la cabecera de la plantilla.
+const tabs = computed<TabItem[]>(() =>
+  [
+    { name: 'squad', label: 'Plantilla' },
+    { name: 'squad-matches', label: 'Partidos y actas' },
+    { name: 'squad-stats', label: 'Estadísticas' },
+    { name: 'squad-compare', label: 'Comparador' },
+  ].map((tab) => ({ key: tab.name, label: tab.label, to: { name: tab.name, params: { squadId: props.squadId } } })),
+);
+const activeTab = computed(() => String(route.name ?? ''));
 </script>
 
 <template>
@@ -63,7 +81,7 @@ const activeTab = computed(() => (route.name === 'squad-callup' ? 'squad-trainin
 
   <template v-else-if="error">
     <Alert v-if="licenseCode === 'license.required'" kind="warning">
-      <strong>Este equipo no tiene licencia vigente en Tercer Tiempo.</strong> Sus actas, estadísticas, lesiones y vídeos se conservan, pero nadie del equipo puede verlos hasta que el club renueve la licencia.
+      <strong>Este equipo no tiene licencia vigente en Atilen.</strong> Sus actas, estadísticas, lesiones y vídeos se conservan, pero nadie del equipo puede verlos hasta que el club renueve la licencia.
       <template v-if="auth.isClub"> <RouterLink :to="{ name: 'licenses' }" class="font-medium underline">Renovar la licencia</RouterLink>.</template>
       <template v-else> Pídeselo a tu club.</template>
     </Alert>
@@ -86,29 +104,26 @@ const activeTab = computed(() => (route.name === 'squad-callup' ? 'squad-trainin
         <h1 class="text-2xl font-semibold tracking-tight text-slate-900">
           <RouterLink :to="{ name: 'team', params: { teamId: summary.teamId } }" class="hover:text-accent-400">{{ summary.teamName }}</RouterLink>
         </h1>
-        <p class="text-sm text-slate-500">{{ levelLabels[summary.competitionLevel] }} · {{ summary.competitionName }} · {{ summary.seasonLabel }}</p>
+        <p class="text-sm text-slate-500">{{ levelLabel(summary.competitionLevel) }} · {{ summary.competitionName }} · {{ summary.seasonLabel }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <Badge :tone="summary.visibility === 'Public' ? 'green' : 'slate'">Plantilla {{ visibilityLabels[summary.visibility].toLowerCase() }}</Badge>
         <Badge v-if="summary.myRole" tone="blue">{{ staffRoleLabels[summary.myRole] }}</Badge>
-        <Badge v-else-if="auth.isClub && detail?.canManage" tone="blue" title="El club hace todo lo que hace su cuerpo técnico">Tu club</Badge>
+        <Badge v-else-if="auth.isClub && detail?.canSupervise" tone="blue" title="El club consulta todo lo de la plantilla; la lleva su cuerpo técnico">Tu club · consulta</Badge>
         <Badge v-else-if="isMyPlayerSquad" tone="green">Tu plantilla</Badge>
         <span class="text-xs text-slate-500">{{ summary.playersCount }} jugadores · {{ summary.staffCount }} en el staff</span>
+        <RouterLink
+          v-if="isAdmin"
+          :to="{ name: 'squad-trainings', params: { squadId } }"
+          class="btn-secondary btn-sm"
+          title="Los entrenamientos y partidos de la plantilla en un calendario, en solo lectura"
+        >
+          <Icon icon="calendar-check" class="mr-1.5 h-3.5 w-3.5" />Agenda
+        </RouterLink>
       </div>
     </div>
 
-    <nav class="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200 whitespace-nowrap" aria-label="Secciones de la plantilla">
-      <RouterLink
-        v-for="tab in tabs"
-        :key="tab.name"
-        :to="{ name: tab.name, params: { squadId } }"
-        class="-mb-px border-b-2 px-4 py-2 text-sm font-semibold transition"
-        :class="activeTab === tab.name ? 'border-brand-500 text-brand-500' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'"
-        :aria-current="activeTab === tab.name ? 'page' : undefined"
-      >
-        {{ tab.label }}
-      </RouterLink>
-    </nav>
+    <ResponsiveTabs :items="tabs" :model-value="activeTab" label="Secciones de la plantilla" class="mb-6" />
 
     <!-- Las pestañas se cambian con un fundido corto; la cabecera de la plantilla se queda montada. -->
     <RouterView v-slot="{ Component, route: tabRoute }">

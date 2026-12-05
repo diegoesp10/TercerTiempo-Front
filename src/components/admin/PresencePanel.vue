@@ -4,7 +4,10 @@ import { adminApi } from '@/api/admin';
 import { ApiError, errorMessage } from '@/api/http';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
+import { useSort } from '@/composables/useSort';
 import type { AccountType, PresenceOverviewDto, PresenceSessionDto } from '@/types/api';
 import { accountTypeLabels, formatTime } from '@/utils/format';
 
@@ -27,6 +30,8 @@ const now = ref(Date.now());
 let poll: ReturnType<typeof setTimeout> | null = null;
 let typing: ReturnType<typeof setTimeout> | null = null;
 let tick: ReturnType<typeof setInterval> | null = null;
+// Tras salir del panel no se programa nada más, aunque quede una respuesta en camino.
+let disposed = false;
 
 async function load() {
   if (poll) clearTimeout(poll);
@@ -40,7 +45,7 @@ async function load() {
     }
     error.value = errorMessage(e);
   }
-  if (!document.hidden) poll = setTimeout(() => void load(), REFRESH_MS);
+  if (!disposed && !document.hidden) poll = setTimeout(() => void load(), REFRESH_MS);
 }
 
 watch(query, () => {
@@ -62,6 +67,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility);
 });
 onBeforeUnmount(() => {
+  disposed = true;
   if (poll) clearTimeout(poll);
   if (typing) clearTimeout(typing);
   if (tick) clearInterval(tick);
@@ -94,6 +100,23 @@ function ago(iso: string) {
 }
 
 const isOnline = (session: PresenceSessionDto) => session.status === 'online';
+
+type SortKey = 'status' | 'name' | 'type' | 'teams' | 'path' | 'device' | 'started' | 'lastSeen';
+const { sorted, sortBy, state } = useSort<PresenceSessionDto, SortKey>(
+  sessions,
+  {
+    status: (s) => (isOnline(s) ? 'En línea' : 'Inactivo'),
+    name: (s) => s.name,
+    type: (s) => accountTypeLabels[s.accountType],
+    teams: (s) => s.teams,
+    path: (s) => s.path,
+    device: (s) => s.device,
+    started: (s) => Date.parse(s.startedAt),
+    lastSeen: (s) => Date.parse(s.lastSeenAt),
+  },
+  'lastSeen',
+  { ascendingFirst: ['status', 'name', 'type', 'teams', 'path', 'device'] },
+);
 </script>
 
 <template>
@@ -105,7 +128,7 @@ const isOnline = (session: PresenceSessionDto) => session.status === 'online';
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div class="card py-4">
           <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <span class="relative flex h-2.5 w-2.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" /></span>
+            <span class="relative flex h-2.5 w-2.5"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" /><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" /></span>
             En línea
           </p>
           <p class="mt-1 font-figures text-3xl font-extrabold tabular-nums text-slate-900">{{ data.online }}</p>
@@ -151,7 +174,7 @@ const isOnline = (session: PresenceSessionDto) => session.status === 'online';
             role="radio"
             :aria-checked="type === item.value"
             class="rounded-full border px-3 py-1 text-xs"
-            :class="type === item.value ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
+            :class="type === item.value ? 'border-brand-400 bg-action text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
             @click="type = item.value"
           >{{ item.label }} · {{ item.count }}</button>
           <span class="mx-1 hidden w-px self-stretch bg-line sm:block" />
@@ -162,46 +185,45 @@ const isOnline = (session: PresenceSessionDto) => session.status === 'online';
             role="radio"
             :aria-checked="status === item.value"
             class="rounded-full border px-3 py-1 text-xs"
-            :class="status === item.value ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
+            :class="status === item.value ? 'border-brand-400 bg-action text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
             @click="status = item.value"
           >{{ item.label }}</button>
         </div>
 
-        <p v-if="sessions.length === 0" class="mt-4 rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-slate-500">
-          <Icon icon="users" class="mb-2 h-5 w-5 text-slate-400" /><br />
+        <EmptyState v-if="sessions.length === 0" class="mt-4" icon="users" compact>
           {{ query.trim() || type !== 'all' || status !== 'all' ? 'Nadie coincide con la búsqueda.' : 'Nadie tiene la web abierta con su cuenta ahora mismo.' }}
-        </p>
+        </EmptyState>
 
         <div v-else class="mt-4 max-h-[70vh] overflow-auto rounded-lg border border-line">
           <table class="min-w-full text-sm">
             <thead class="sticky top-0 z-10 bg-surface-2 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th class="px-3 py-2 text-left">Estado</th>
-                <th class="px-3 py-2 text-left">Cuenta</th>
-                <th class="px-3 py-2 text-left">Tipo</th>
-                <th class="px-3 py-2 text-left">Equipos</th>
-                <th class="px-3 py-2 text-left">Página</th>
-                <th class="px-3 py-2 text-left">Dispositivo</th>
-                <th class="px-3 py-2 text-right">Desde</th>
-                <th class="px-3 py-2 text-right">Última señal</th>
+                <SortHeader class="px-3 py-2 text-left" label="Estado" v-bind="state('status')" @sort="sortBy('status')" />
+                <SortHeader class="px-3 py-2 text-left" label="Cuenta" v-bind="state('name')" @sort="sortBy('name')" />
+                <SortHeader class="px-3 py-2 text-left" label="Tipo" v-bind="state('type')" @sort="sortBy('type')" />
+                <SortHeader class="px-3 py-2 text-left" label="Equipos" v-bind="state('teams')" @sort="sortBy('teams')" />
+                <SortHeader class="px-3 py-2 text-left" label="Página" v-bind="state('path')" @sort="sortBy('path')" />
+                <SortHeader class="px-3 py-2 text-left" label="Dispositivo" v-bind="state('device')" @sort="sortBy('device')" />
+                <SortHeader class="px-3 py-2 text-right" label="Desde" title="Inicio de sesión" v-bind="state('started')" @sort="sortBy('started')" />
+                <SortHeader class="px-3 py-2 text-right" label="Última señal" v-bind="state('lastSeen')" @sort="sortBy('lastSeen')" />
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="session in sessions" :key="session.sessionId">
+              <tr v-for="session in sorted" :key="session.sessionId">
                 <td class="px-3 py-2 whitespace-nowrap">
-                  <span class="inline-flex items-center gap-2 text-xs font-medium" :class="isOnline(session) ? 'text-emerald-600' : 'text-slate-500'">
-                    <span class="h-2 w-2 rounded-full" :class="isOnline(session) ? 'bg-emerald-500' : 'bg-slate-400'" />
+                  <span class="inline-flex items-center gap-2 text-xs font-medium" :class="isOnline(session) ? 'text-success' : 'text-slate-500'">
+                    <span class="h-2 w-2 rounded-full" :class="isOnline(session) ? 'bg-success' : 'bg-slate-400'" />
                     {{ isOnline(session) ? 'En línea' : 'Inactivo' }}
                   </span>
                 </td>
                 <td class="max-w-64 px-3 py-2">
-                  <span class="block truncate font-medium text-slate-900">{{ session.name }}</span>
-                  <span v-if="session.email" class="block truncate text-xs text-slate-500">{{ session.email }}</span>
+                  <span class="block break-words font-medium text-slate-900">{{ session.name }}</span>
+                  <span v-if="session.email" class="block text-xs text-slate-500 [overflow-wrap:anywhere]">{{ session.email }}</span>
                 </td>
                 <td class="px-3 py-2 whitespace-nowrap"><Badge :tone="typeTone[session.accountType]">{{ accountTypeLabels[session.accountType] }}</Badge></td>
-                <td class="max-w-56 px-3 py-2 text-xs text-slate-600"><span class="line-clamp-2" :title="session.teams ?? undefined">{{ session.teams ?? '—' }}</span></td>
+                <td class="max-w-56 px-3 py-2 text-xs text-slate-600"><span class="break-words">{{ session.teams ?? '—' }}</span></td>
                 <td class="max-w-56 px-3 py-2 text-xs">
-                  <RouterLink v-if="session.path" :to="session.path" class="block truncate text-accent-400 hover:underline" :title="session.path">{{ session.path }}</RouterLink>
+                  <RouterLink v-if="session.path" :to="session.path" class="block text-accent-400 [overflow-wrap:anywhere] hover:underline">{{ session.path }}</RouterLink>
                   <span v-else class="text-slate-400">—</span>
                 </td>
                 <td class="px-3 py-2 whitespace-nowrap text-xs text-slate-600">{{ session.device }}</td>

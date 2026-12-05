@@ -1,6 +1,6 @@
 // Constructores de opciones de Apache ECharts: funciones puras que reciben DTOs de la API y devuelven la configuración.
-import { graphic } from 'echarts/core';
 import type { EChartsOption } from 'echarts';
+import { linearGradient } from './gradient';
 import type {
   PlayerAxesDto,
   PlayerMatchPointDto,
@@ -24,7 +24,7 @@ const dot = (color: string) =>
   `<span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:${color};margin-right:6px"></span>`;
 
 const verticalGradient = (color: string, from = 0.35, to = 0) =>
-  new graphic.LinearGradient(0, 0, 0, 1, [
+  linearGradient(0, 1, [
     { offset: 0, color: hexToRgba(color, from) },
     { offset: 1, color: hexToRgba(color, to) },
   ]);
@@ -259,6 +259,69 @@ export function profileRadarOption(entries: RadarEntry[], best: PlayerAxesDto, i
   } as EChartsOption;
 }
 
+export interface LeagueRadarEntry {
+  name: string;
+  /** Percentil (0–100) en cada eje, en el orden de los ejes; null: sin dato. */
+  percentiles: (number | null)[];
+  /** El valor de cada eje ya escrito, para la ayuda. */
+  values: string[];
+  /** La media del puesto: línea discontinua, sin relleno. */
+  reference?: boolean;
+}
+
+/**
+ * Radar de la comparativa en la liga: cada eje es el percentil entre los del puesto (0–100), así cifras de escalas muy
+ * distintas (paradas, acierto en el pase, nota) se leen igual: más fuera, mejor que más jugadores.
+ */
+export function leagueRadarOption(axes: string[], entries: LeagueRadarEntry[], theme: ChartTheme = 'light'): EChartsOption {
+  const colors = chartPalettes[theme];
+  let colorIndex = 0;
+  const solid = entries.filter((e) => !e.reference).length;
+  const data = entries.map((e) => {
+    const color = e.reference ? palette.slate : seriesColors[colorIndex++ % seriesColors.length];
+    return {
+      name: e.name,
+      value: e.percentiles.map((p) => p ?? 0),
+      symbol: e.reference ? 'none' : 'circle',
+      lineStyle: { color, width: e.reference ? 1.5 : 2.5, type: e.reference ? ('dashed' as const) : ('solid' as const) },
+      itemStyle: { color },
+      areaStyle: e.reference ? undefined : { color: hexToRgba(color, solid > 1 ? 0.12 : 0.28) },
+    };
+  });
+
+  // La leyenda pasa de línea en vez de desplazarse (no esconde a nadie ni la línea de la mitad); con varios jugadores
+  // puede ocupar dos, así que el radar sube un poco.
+  const crowded = entries.length > 3;
+  return {
+    legend: { bottom: 0 },
+    tooltip: {
+      trigger: 'item',
+      formatter: (raw: unknown) => {
+        const p = raw as { name: string; dataIndex: number };
+        const entry = entries[p.dataIndex];
+        if (!entry) return '';
+        const rows = axes.map((label, i) => {
+          const percentile = entry.percentiles[i];
+          return `${label}: <b>${entry.values[i] ?? '—'}</b>${entry.reference || percentile === null ? '' : ` · P${Math.round(percentile)}`}`;
+        });
+        return `<b>${entry.name}</b><br/>${rows.join('<br/>')}`;
+      },
+    },
+    radar: {
+      indicator: axes.map((name) => ({ name, min: 0, max: 100 })),
+      radius: crowded ? '58%' : '64%',
+      center: ['50%', crowded ? '43%' : '47%'],
+      splitNumber: 4,
+      shape: 'polygon',
+      axisName: { color: colors.text, fontSize: 11 },
+      splitArea: { areaStyle: { color: colors.radarArea } },
+      splitLine: { lineStyle: { color: colors.gridLine } },
+      axisLine: { lineStyle: { color: colors.gridLine } },
+    },
+    series: [{ type: 'radar', data, emphasis: { lineStyle: { width: 4 } } }],
+  } as EChartsOption;
+}
+
 /** Barras agrupadas por métrica (por 90') para comparar jugadores. */
 export function per90BarsOption(entries: RadarEntry[]): EChartsOption {
   const metrics = radarAxes.filter((a) => a.per90);
@@ -429,9 +492,37 @@ export function goalsDonutOption(rows: SquadPlayerStatsDto[], metric: 'goals' | 
 }
 
 /** Minutos jugados por jugador (barras horizontales), con el porcentaje de participación. */
-export function minutesBarsOption(rows: SquadPlayerStatsDto[], limit = 16, theme: ChartTheme = 'light'): EChartsOption {
+/**
+ * Las filas de un ranking de barras, de abajo arriba: las primeras `limit` y, si quien mira (`highlightId`) se queda fuera,
+ * él en el último hueco, para que siempre se vea dónde está.
+ */
+function rankedWithMe(rows: SquadPlayerStatsDto[], limit: number, highlightId: string | null | undefined): SquadPlayerStatsDto[] {
+  const top = rows.slice(0, limit);
+  const me = highlightId ? rows.find((r) => r.player.id === highlightId) : undefined;
+  return (me && !top.includes(me) ? [...top.slice(0, limit - 1), me] : top).reverse();
+}
+
+/** Alto de un ranking de barras horizontales: 30 px por fila, para que un nombre largo quepa en dos líneas. */
+export const rankingChartHeight = (rows: number) => Math.max(220, rows * 30);
+
+/** Quién entra en el ranking de nota media: con nota y al menos 90'. */
+export const ratingRankingPool = (rows: SquadPlayerStatsDto[]) => rows.filter((r) => r.stats.averageRating !== null && r.stats.minutes >= 90);
+
+/** Etiqueta del eje con el nombre de quien mira en negrita; un nombre largo baja de línea (nunca «…»). */
+function highlightLabel(ranked: SquadPlayerStatsDto[], highlightId: string | null | undefined, theme: ChartTheme) {
+  return {
+    width: 130,
+    overflow: 'break',
+    lineHeight: 13,
+    formatter: (value: string, index: number) => (highlightId && ranked[index]?.player.id === highlightId ? `{me|${value}}` : value),
+    rich: { me: { fontWeight: 'bold', color: chartPalettes[theme].textStrong, lineHeight: 13 } },
+  };
+}
+
+export function minutesBarsOption(rows: SquadPlayerStatsDto[], limit = 16, theme: ChartTheme = 'light', highlightId?: string | null): EChartsOption {
   const colors = chartPalettes[theme];
-  const top = rows.filter((r) => r.stats.minutes > 0).sort((a, b) => b.stats.minutes - a.stats.minutes).slice(0, limit).reverse();
+  const top = rankedWithMe(rows.filter((r) => r.stats.minutes > 0).sort((a, b) => b.stats.minutes - a.stats.minutes), limit, highlightId);
+  const bar = linearGradient(1, 0, [{ offset: 0, color: '#6ee7b7' }, { offset: 1, color: palette.emerald }]);
 
   return {
     grid: { left: 8, right: 56, top: 8, bottom: 8, containLabel: true },
@@ -446,39 +537,50 @@ export function minutesBarsOption(rows: SquadPlayerStatsDto[], limit = 16, theme
       },
     },
     xAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: colors.gridLine } } },
-    yAxis: { type: 'category', data: top.map((r) => r.player.fullName), axisLabel: { width: 130, overflow: 'truncate' } },
+    yAxis: { type: 'category', data: top.map((r) => r.player.fullName), axisLabel: highlightLabel(top, highlightId, theme) },
     series: [
       {
         type: 'bar',
         barMaxWidth: 16,
-        itemStyle: { borderRadius: [0, 6, 6, 0], color: new graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#6ee7b7' }, { offset: 1, color: palette.emerald }]) },
         label: { show: true, position: 'right', formatter: (p: { dataIndex: number }) => `${Math.round(top[p.dataIndex].impact.participationPct)} %`, color: colors.textMuted, fontSize: 11 },
-        data: top.map((r) => r.stats.minutes),
+        // Quien mira, en azul; el resto, en verde.
+        data: top.map((r) => ({
+          value: r.stats.minutes,
+          itemStyle: { borderRadius: [0, 6, 6, 0], color: r.player.id === highlightId ? palette.sky : bar },
+        })),
       },
     ],
   } as EChartsOption;
 }
 
 /** Ranking de nota media (jugadores con al menos 90'), cada barra con el color de su nota. */
-export function ratingRankingOption(rows: SquadPlayerStatsDto[], limit = 12, theme: ChartTheme = 'light'): EChartsOption {
+export function ratingRankingOption(rows: SquadPlayerStatsDto[], limit = 12, theme: ChartTheme = 'light', highlightId?: string | null): EChartsOption {
   const colors = chartPalettes[theme];
-  const ranked = rows
-    .filter((r) => r.stats.averageRating !== null && r.stats.minutes >= 90)
-    .sort((a, b) => b.stats.averageRating! - a.stats.averageRating!)
-    .slice(0, limit)
-    .reverse();
+  const ranked = rankedWithMe(
+    ratingRankingPool(rows).sort((a, b) => b.stats.averageRating! - a.stats.averageRating!),
+    limit,
+    highlightId,
+  );
 
   return {
     grid: { left: 8, right: 40, top: 8, bottom: 8, containLabel: true },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v) => n1(Number(v)) },
     xAxis: { type: 'value', min: 3, max: 10, splitLine: { lineStyle: { type: 'dashed', color: colors.gridLine } } },
-    yAxis: { type: 'category', data: ranked.map((r) => r.player.fullName), axisLabel: { width: 130, overflow: 'truncate' } },
+    yAxis: { type: 'category', data: ranked.map((r) => r.player.fullName), axisLabel: highlightLabel(ranked, highlightId, theme) },
     series: [
       {
         type: 'bar',
         barMaxWidth: 16,
         label: { show: true, position: 'right', formatter: (p: { value: number }) => n1(p.value), fontWeight: 600, color: colors.text },
-        data: ranked.map((r) => ({ value: r.stats.averageRating!, itemStyle: { color: ratingColor(r.stats.averageRating), borderRadius: [0, 6, 6, 0] } })),
+        // La barra de quien mira lleva un borde: el color ya es el de su nota.
+        data: ranked.map((r) => ({
+          value: r.stats.averageRating!,
+          itemStyle: {
+            color: ratingColor(r.stats.averageRating),
+            borderRadius: [0, 6, 6, 0],
+            ...(r.player.id === highlightId ? { borderColor: colors.textStrong, borderWidth: 2 } : {}),
+          },
+        })),
       },
     ],
   } as EChartsOption;

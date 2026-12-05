@@ -92,7 +92,7 @@ async function resolve(s: SuggestionDto, approve: boolean) {
         </h2>
         <p class="text-xs text-slate-500">Lo que cada jugador propone corregir o añadir en su línea del acta. Al aprobar, se escribe en el acta.</p>
       </div>
-      <button v-if="resolved.length" type="button" class="btn-ghost px-3 py-1 text-xs" @click="showResolved = !showResolved">
+      <button v-if="resolved.length" type="button" class="btn-ghost btn-sm" @click="showResolved = !showResolved">
         {{ showResolved ? 'Ocultar resueltas' : `Ver resueltas (${resolved.length})` }}
       </button>
     </div>
@@ -104,7 +104,7 @@ async function resolve(s: SuggestionDto, approve: boolean) {
     <ul v-else class="mt-4 space-y-4">
       <li v-for="s in showResolved ? suggestions : pending" :key="s.id" class="rounded-xl border border-line bg-surface-2 p-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             <p class="font-semibold text-slate-900">
               <PlayerName :name="s.player.fullName" :photo-url="s.player.photoUrl" size="sm" />
               <span class="font-normal text-slate-500">ha sugerido {{ s.current ? 'una corrección' : 'una entrada nueva' }}</span>
@@ -149,14 +149,14 @@ async function resolve(s: SuggestionDto, approve: boolean) {
           </table>
         </div>
 
-        <p v-if="s.status === 'Pending' && readonly" class="mt-3 text-xs text-slate-500">Pendiente: la revisan el club o el cuerpo técnico.</p>
+        <p v-if="s.status === 'Pending' && readonly" class="mt-3 text-xs text-slate-500">Pendiente: la revisa el cuerpo técnico.</p>
         <div v-else-if="s.status === 'Pending'" class="mt-3 flex flex-wrap items-end gap-2">
           <div class="min-w-56 flex-1">
             <label class="label" :for="`note-${s.id}`">Nota para el jugador <span class="font-normal text-slate-400">(opcional)</span></label>
             <input :id="`note-${s.id}`" v-model="notes[s.id]" type="text" maxlength="500" class="input" placeholder="Por ejemplo: «Revisado con el vídeo, tienes razón»." />
           </div>
           <button type="button" class="btn-primary" v-busy="busy === s.id" :disabled="busy !== null" @click="resolve(s, true)"><Icon icon="check" class="mr-1.5 h-3.5 w-3.5" />Aprobar</button>
-          <button type="button" class="btn-secondary text-red-600" v-busy="busy === s.id" :disabled="busy !== null" @click="resolve(s, false)"><Icon icon="xmark" class="mr-1.5 h-3.5 w-3.5" />Rechazar</button>
+          <button type="button" class="btn-secondary text-danger" v-busy="busy === s.id" :disabled="busy !== null" @click="resolve(s, false)"><Icon icon="xmark" class="mr-1.5 h-3.5 w-3.5" />Rechazar</button>
         </div>
         <p v-else class="mt-3 text-xs text-slate-500">
           {{ s.status === 'Approved' ? 'Aprobada' : 'Rechazada' }} por {{ s.resolvedBy ?? 'el cuerpo técnico' }} el {{ s.resolvedAt ? formatKickoff(s.resolvedAt) : '' }}<template v-if="s.resolutionNote">: “{{ s.resolutionNote }}”</template>.

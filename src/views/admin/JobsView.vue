@@ -1,33 +1,52 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch, type Component } from 'vue';
 import { adminApi } from '@/api/admin';
 import { ApiError, errorMessage } from '@/api/http';
 import AdminMfaStep from '@/components/admin/AdminMfaStep.vue';
-import ClubInvitationsPanel from '@/components/admin/ClubInvitationsPanel.vue';
+import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
 import FootballSyncPanel from '@/components/admin/FootballSyncPanel.vue';
-import LicensesPanel from '@/components/admin/LicensesPanel.vue';
-import PassEarningsPanel from '@/components/admin/PassEarningsPanel.vue';
-import ModerationPanel from '@/components/admin/ModerationPanel.vue';
-import LicensingSettingsPanel from '@/components/admin/LicensingSettingsPanel.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
+import SortHeader from '@/components/ui/SortHeader.vue';
 import Spinner from '@/components/ui/Spinner.vue';
-import type { AdminAuthResponse, AdminMfaChallenge, JobDto, JobsOverviewDto, ScrapeRequestDto, ScrapeSourceDto } from '@/types/api';
+import { useSort } from '@/composables/useSort';
+import type { AdminAuthResponse, AdminMfaChallenge, JobDto, JobRunDto, JobsOverviewDto, ScrapeRequestDto, ScrapeSourceDto } from '@/types/api';
 import { formatKickoff } from '@/utils/format';
-import { pauseLabels, pauseText, runDuration as duration, runStatusLabels as statusLabels, runStatusTone as statusTone, scheduleText as interval, until } from '@/components/admin/jobs';
-import AnalyticsPanel from '@/components/admin/AnalyticsPanel.vue';
-import LiveDownloadsPanel from '@/components/admin/LiveDownloadsPanel.vue';
-import PresencePanel from '@/components/admin/PresencePanel.vue';
+import { pauseLabels, pauseText, pendingReview, runDuration as duration, runStatusLabels as statusLabels, runTone, scheduleText as interval, until } from '@/components/admin/jobs';
+import JobRunErrors from '@/components/admin/JobRunErrors.vue';
+import type LicensesPanelComponent from '@/components/admin/LicensesPanel.vue';
 import { useAdminSessionStore } from '@/stores/adminSession';
 import { useAuthStore } from '@/stores/auth';
-import CookiesAdminPanel from '@/components/admin/CookiesAdminPanel.vue';
+import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 
 /**
  * Página oculta del administrador (/jobs, sin enlace en el menú): cuándo y cómo se han actualizado los datos, las
  * llamadas reales a cada web externa y el lanzamiento a mano de cada trabajo. Su sesión dura lo que la pestaña y no
  * convive con la de una cuenta: entrar aquí cierra la del club, técnico o jugador (stores/adminSession).
  */
+// Cada apartado se descarga al abrirlo: el acceso y «Trabajos y scrapeos», con los que se entra, no cargan el código de
+// los demás. Si tarda más de 200 ms, el indicador de carga en su sitio.
+function panel<T extends Component>(loader: () => Promise<{ default: T }>) {
+  return defineAsyncComponent({ loader, loadingComponent: Spinner });
+}
+const ClubInvitationsPanel = panel(() => import('@/components/admin/ClubInvitationsPanel.vue'));
+const LicensesPanel = panel(() => import('@/components/admin/LicensesPanel.vue'));
+const PassEarningsPanel = panel(() => import('@/components/admin/PassEarningsPanel.vue'));
+const PassHistoryPanel = panel(() => import('@/components/admin/PassHistoryPanel.vue'));
+const ModerationPanel = panel(() => import('@/components/admin/ModerationPanel.vue'));
+const LicensingSettingsPanel = panel(() => import('@/components/admin/LicensingSettingsPanel.vue'));
+const AnalyticsPanel = panel(() => import('@/components/admin/AnalyticsPanel.vue'));
+const LiveDownloadsPanel = panel(() => import('@/components/admin/LiveDownloadsPanel.vue'));
+const PresencePanel = panel(() => import('@/components/admin/PresencePanel.vue'));
+const CookiesAdminPanel = panel(() => import('@/components/admin/CookiesAdminPanel.vue'));
+const InjuryTypesAdminPanel = panel(() => import('@/components/admin/InjuryTypesAdminPanel.vue'));
+const BodySitesAdminPanel = panel(() => import('@/components/admin/BodySitesAdminPanel.vue'));
+const VideosAdminPanel = panel(() => import('@/components/admin/VideosAdminPanel.vue'));
+const FederationContactsPanel = panel(() => import('@/components/admin/FederationContactsPanel.vue'));
+const ClubVerificationsPanel = panel(() => import('@/components/admin/ClubVerificationsPanel.vue'));
+const EmailAdminPanel = panel(() => import('@/components/admin/EmailAdminPanel.vue'));
+
 const RUNNING_EVERY_MS = 4_000;
 const IDLE_EVERY_MS = 30_000;
 
@@ -35,21 +54,32 @@ const admin = useAdminSessionStore();
 const auth = useAuthStore();
 const session = computed(() => admin.session);
 
-type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'invitations' | 'moderation' | 'analytics' | 'cookies';
+type AdminTab = 'jobs' | 'live' | 'presence' | 'licenses' | 'passes' | 'videos' | 'invitations' | 'moderation' | 'analytics' | 'cookies' | 'injuries' | 'federation' | 'email';
 const tabs: { value: AdminTab; label: string }[] = [
   { value: 'jobs', label: 'Trabajos y scrapeos' },
   { value: 'live', label: 'Descargas en directo' },
   { value: 'presence', label: 'Gente en sesión' },
   { value: 'licenses', label: 'Licencias y cobros' },
-  { value: 'invitations', label: 'Invitaciones de clubes' },
+  { value: 'passes', label: 'Histórico de pases' },
+  { value: 'videos', label: 'Vídeos' },
+  { value: 'invitations', label: 'Clubes e invitaciones' },
   { value: 'moderation', label: 'Moderación' },
   { value: 'analytics', label: 'Uso de la web' },
   { value: 'cookies', label: 'Cookies' },
+  { value: 'injuries', label: 'Lesiones' },
+  { value: 'federation', label: 'Federación' },
+  { value: 'email', label: 'Correo' },
 ];
 const tab = ref<AdminTab>('jobs');
+// En «Lesiones», los dos catálogos: los tipos y los sitios del cuerpo por los que preguntan.
+const injuryCatalog = ref<'types' | 'sites'>('types');
+const injuryCatalogOptions = [
+  { value: 'types' as const, label: 'Tipos de lesión' },
+  { value: 'sites' as const, label: 'Sitios del cuerpo' },
+];
 // Trabajo que se acaba de lanzar: «Descargas en directo» se abre en su apartado.
 const focus = ref<string | null>(null);
-const licensesPanel = ref<InstanceType<typeof LicensesPanel> | null>(null);
+const licensesPanel = ref<InstanceType<typeof LicensesPanelComponent> | null>(null);
 const form = reactive({ userName: '', password: '' });
 const loggingIn = ref(false);
 const loginError = ref<string | null>(null);
@@ -62,11 +92,19 @@ const error = ref<string | null>(null);
 const provider = ref<string | null>(null);
 const launching = ref<string | null>(null);
 const launchMessage = ref<string | null>(null);
+const markingAll = ref(false);
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 const anyRunning = computed(() => data.value?.jobs.some((j) => j.running) ?? false);
 const jobTitles = computed(() => new Map((data.value?.jobs ?? []).map((j) => [j.name, j.title])));
 const runsById = computed(() => new Map((data.value?.runs ?? []).map((r) => [r.id, r])));
+
+/** Ejecuciones con errores (o fallidas) sin marcar como vistas ni solucionadas: las de la lista y la última de cada trabajo. */
+const pendingRuns = computed(() => {
+  const all = new Map((data.value?.runs ?? []).map((r) => [r.id, r]));
+  for (const job of data.value?.jobs ?? []) if (job.lastRun) all.set(job.lastRun.id, job.lastRun);
+  return [...all.values()].filter(pendingReview);
+});
 
 /** Los datos reales (ligas, partidos, actas oficiales) los descarga un solo entorno a la vez y los demás los copian. */
 const ingester = computed(() => {
@@ -144,6 +182,13 @@ function stopPolling() {
   timer = null;
 }
 
+// Recargas sueltas (justo después de lanzar un trabajo): se cancelan al salir de la página.
+const pending = new Set<ReturnType<typeof setTimeout>>();
+function later(run: () => void, ms: number) {
+  const id = setTimeout(() => { pending.delete(id); run(); }, ms);
+  pending.add(id);
+}
+
 function onVisibilityChange() {
   if (document.hidden) stopPolling();
   else void load(true);
@@ -161,11 +206,30 @@ async function launch(job: JobDto) {
       : `«${job.title}» lanzado. Aquí lo ves en directo.`;
     watchLive(job.name);
     // El trabajo arranca en segundo plano: un instante después ya figura en marcha.
-    setTimeout(() => void load(true), 1_000);
+    later(() => void load(true), 1_000);
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
     launching.value = null;
+  }
+}
+
+const reload = () => load(true);
+
+async function markAllSeen() {
+  if (!session.value || !pendingRuns.value.length) return;
+  markingAll.value = true;
+  try {
+    await adminApi.reviewRuns(session.value.token, pendingRuns.value.slice(0, 200).map((r) => r.id), 'seen');
+    await load(true);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+      logout('La sesión de administrador ha caducado. Vuelve a entrar.');
+      return;
+    }
+    error.value = errorMessage(e);
+  } finally {
+    markingAll.value = false;
   }
 }
 
@@ -177,7 +241,7 @@ function watchLive(job: string) {
 function onSyncLaunched(message: string) {
   launchMessage.value = message;
   watchLive('football-data');
-  setTimeout(() => void load(true), 1_000);
+  later(() => void load(true), 1_000);
 }
 
 watch(tab, (value) => {
@@ -194,6 +258,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange);
   stopPolling();
+  for (const id of pending) clearTimeout(id);
+  pending.clear();
 });
 
 /** Uso del límite de peticiones (0-100), siempre dentro de la barra. */
@@ -202,19 +268,71 @@ const usage = (used: number | null, max: number | null) => (used === null || !ma
 function origin(request: ScrapeRequestDto) {
   if (!request.jobRunId) return 'Bajo demanda';
   const run = runsById.value.get(request.jobRunId);
-  if (!run) return 'Ejecución antigua';
+  if (!run) return 'Ejecución antigua o borrada';
   return `${jobTitles.value.get(run.job) ?? run.job}${run.manual ? ' (a mano)' : ''}`;
 }
 
 const statusClass = (code: number | null) =>
-  code === null ? 'text-red-600' : code >= 500 || code === 403 || code === 429 ? 'text-red-600' : code >= 300 ? 'text-amber-700' : 'text-emerald-700';
+  code === null ? 'text-danger' : code >= 500 || code === 403 || code === 429 ? 'text-danger' : code >= 300 ? 'text-warning' : 'text-success';
 
 const sourceTitle = (source: ScrapeSourceDto) =>
   ({ asturfutbol: 'asturfutbol.es (actas)', futbolasturiano: 'futbolasturiano.es (datos)', escudos: 'Escudos' } as Record<string, string>)[source.provider] ?? source.provider;
+
+const time = (iso: string | null) => (iso ? Date.parse(iso) : null);
+
+const sources = computed(() => data.value?.sources ?? []);
+type SourceSortKey = 'web' | 'hour' | 'day' | 'state' | 'last24h' | 'last';
+const { sorted: sortedSources, sortBy: sortSources, state: sourceSortState } = useSort<ScrapeSourceDto, SourceSortKey>(
+  sources,
+  {
+    web: (s) => sourceTitle(s),
+    hour: (s) => (s.maxPerHour ? s.hourRequests : null),
+    day: (s) => (s.maxPerDay ? s.dayRequests : null),
+    // En pausa, esperando turno y disponible: primero lo que frena las descargas.
+    state: (s) => (s.pausedUntil ? 0 : s.nextRequestAt ? 1 : 2),
+    last24h: (s) => s.last24h,
+    last: (s) => time(s.lastRequestAt),
+  },
+  'web',
+  { desc: false, ascendingFirst: ['web', 'state'] },
+);
+
+const runs = computed(() => data.value?.runs ?? []);
+type RunSortKey = 'started' | 'job' | 'status' | 'duration' | 'requests' | 'summary';
+const { sorted: sortedRuns, sortBy: sortRuns, state: runSortState } = useSort<JobRunDto, RunSortKey>(
+  runs,
+  {
+    started: (r) => Date.parse(r.startedAt),
+    job: (r) => jobTitles.value.get(r.job) ?? r.job,
+    status: (r) => statusLabels[r.status],
+    duration: (r) => (r.finishedAt ? Date.parse(r.finishedAt) : Date.now()) - Date.parse(r.startedAt),
+    requests: (r) => r.requests,
+    summary: (r) => [r.scope, r.summary].filter(Boolean).join(' · ') || null,
+  },
+  'started',
+  { ascendingFirst: ['job', 'status', 'summary'] },
+);
+
+const requests = computed(() => data.value?.requests ?? []);
+type RequestSortKey = 'at' | 'web' | 'code' | 'ms' | 'origin' | 'url';
+const { sorted: sortedRequests, sortBy: sortRequests, state: requestSortState } = useSort<ScrapeRequestDto, RequestSortKey>(
+  requests,
+  {
+    at: (r) => Date.parse(r.at),
+    web: (r) => r.provider,
+    // Sin respuesta cuenta como el peor código.
+    code: (r) => r.statusCode ?? 1000,
+    ms: (r) => r.durationMs,
+    origin: (r) => origin(r),
+    url: (r) => `${r.method} ${r.url}`,
+  },
+  'at',
+  { ascendingFirst: ['web', 'origin', 'url'] },
+);
 </script>
 
 <template>
-  <section v-if="!session" class="mx-auto max-w-md">
+  <section v-if="!session" class="mx-auto max-w-md" data-page-surface="transparent">
     <div v-if="mfa" class="card">
       <AdminMfaStep :challenge="mfa.challenge" :user-name="mfa.userName" @verified="start" @restart="restartLogin" />
     </div>
@@ -243,37 +361,47 @@ const sourceTitle = (source: ScrapeSourceDto) =>
     <PageHeader title="Administración" :subtitle="`Scrapeos, licencias y altas de clubes. Sesión de ${session.userName}.`">
       <template #actions>
         <button type="button" class="btn-secondary" v-busy="loading" :disabled="loading" @click="load()"><Icon icon="rotate-right" class="h-3.5 w-3.5" /> Actualizar</button>
+        <!-- El administrador no tiene perfil: el tema se elige en «Ajustes», como el club (la cabecera no lleva el botón). -->
+        <RouterLink :to="{ name: 'settings' }" class="btn-ghost" title="Ajustes: el tema de la aplicación"><Icon icon="gear" class="h-3.5 w-3.5" /> Ajustes</RouterLink>
         <button type="button" class="btn-ghost" @click="logout()"><Icon icon="right-from-bracket" class="h-3.5 w-3.5" /> Salir</button>
       </template>
     </PageHeader>
 
-    <div class="mb-6 flex flex-wrap gap-2" role="tablist">
-      <button
-        v-for="item in tabs"
-        :key="item.value"
-        type="button"
-        role="tab"
-        :aria-selected="tab === item.value"
-        class="rounded-full border px-4 py-1.5 text-sm font-medium"
-        :class="tab === item.value ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600 hover:border-brand-400/60'"
-        @click="tab = item.value"
-      >{{ item.label }}</button>
-    </div>
+    <ResponsiveTabs
+      :items="tabs.map((item) => ({ key: item.value, label: item.label }))"
+      :model-value="tab"
+      label="Apartados de la administración"
+      variant="pills"
+      class="mb-6"
+      @update:model-value="(key) => (tab = key as AdminTab)"
+    />
 
     <div v-if="tab === 'licenses'" class="space-y-6">
       <LicensingSettingsPanel :token="session.token" @saved="licensesPanel?.load()" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
       <LicensesPanel ref="licensesPanel" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
       <PassEarningsPanel :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     </div>
+    <PassHistoryPanel v-else-if="tab === 'passes'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <VideosAdminPanel v-else-if="tab === 'videos'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <div v-else-if="tab === 'live'" class="space-y-4">
       <Alert v-if="launchMessage" kind="success">{{ launchMessage }}</Alert>
       <LiveDownloadsPanel :token="session.token" :focus="focus" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     </div>
     <PresencePanel v-else-if="tab === 'presence'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
-    <ClubInvitationsPanel v-else-if="tab === 'invitations'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <div v-else-if="tab === 'invitations'" class="space-y-6">
+      <ClubInvitationsPanel :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+      <ClubVerificationsPanel :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    </div>
     <AnalyticsPanel v-else-if="tab === 'analytics'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <ModerationPanel v-else-if="tab === 'moderation'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
     <CookiesAdminPanel v-else-if="tab === 'cookies'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <FederationContactsPanel v-else-if="tab === 'federation'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <EmailAdminPanel v-else-if="tab === 'email'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    <div v-else-if="tab === 'injuries'" class="space-y-4">
+      <ChoiceToggle v-model="injuryCatalog" :options="injuryCatalogOptions" label="Qué catálogo" />
+      <InjuryTypesAdminPanel v-if="injuryCatalog === 'types'" :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+      <BodySitesAdminPanel v-else :token="session.token" @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')" />
+    </div>
 
     <template v-else>
     <Alert v-if="error" kind="error" class="mb-4">{{ error }}</Alert>
@@ -282,7 +410,7 @@ const sourceTitle = (source: ScrapeSourceDto) =>
 
     <div v-if="data" class="space-y-6">
       <p v-if="ingester" class="flex items-start gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-slate-700">
-        <Icon icon="database" class="mt-0.5 h-3.5 w-3.5 shrink-0" :class="ingester.tone === 'green' ? 'text-emerald-500' : ingester.tone === 'amber' ? 'text-amber-500' : 'text-brand-400'" />
+        <Icon icon="database" class="mt-0.5 h-3.5 w-3.5 shrink-0" :class="ingester.tone === 'green' ? 'text-success' : ingester.tone === 'amber' ? 'text-warning' : 'text-brand-400'" />
         <span><strong class="text-slate-900">Datos reales.</strong> {{ ingester.text }}</span>
       </p>
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -298,8 +426,8 @@ const sourceTitle = (source: ScrapeSourceDto) =>
             <Badge v-else tone="green">{{ interval(job) }}</Badge>
           </div>
 
-          <p v-if="job.pause" class="mt-3 flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-slate-700">
-            <Icon :icon="job.pause.kind === 'rest' ? 'mug-hot' : 'pause'" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+          <p v-if="job.pause" class="mt-3 flex items-start gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs text-slate-700">
+            <Icon :icon="job.pause.kind === 'rest' ? 'mug-hot' : 'pause'" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
             <span>
               <strong class="text-slate-900">{{ pauseText(job) }}.</strong>
               {{ job.pause.reason ?? 'La federación limita las peticiones.' }} Sigue sola a esa hora; si lo lanzas antes, queda pedido para entonces.
@@ -308,8 +436,8 @@ const sourceTitle = (source: ScrapeSourceDto) =>
 
           <div v-if="job.progress" class="mt-3">
             <div class="mb-1 flex justify-between gap-2 text-xs text-slate-600">
-              <span class="truncate">{{ job.progress.current ?? 'Preparando…' }}</span>
-              <span v-if="job.progress.total" class="tabular-nums">{{ job.progress.done }}/{{ job.progress.total }}</span>
+              <span class="min-w-0 break-words">{{ job.progress.current ?? 'Preparando…' }}</span>
+              <span v-if="job.progress.total" class="shrink-0 tabular-nums">{{ job.progress.done }}/{{ job.progress.total }}</span>
             </div>
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
               <div class="h-full rounded-full bg-brand-500 transition-[width] duration-700" :style="{ width: `${usage(job.progress.done, job.progress.total)}%` }" />
@@ -327,16 +455,19 @@ const sourceTitle = (source: ScrapeSourceDto) =>
                 <dd class="text-right text-slate-800">{{ job.lastRun.scope }}</dd>
               </template>
               <dt class="text-slate-500">Resultado</dt>
-              <dd class="text-right"><Badge :tone="statusTone[job.lastRun.status]">{{ statusLabels[job.lastRun.status] }}</Badge> <span class="text-xs text-slate-500">{{ job.lastRun.requests }} llamadas{{ job.lastRun.manual ? ' · a mano' : '' }}{{ job.realData && job.lastRun.environment ? ` · ${job.lastRun.environment}` : '' }}</span></dd>
+              <dd class="text-right"><Badge :tone="runTone(job.lastRun)">{{ statusLabels[job.lastRun.status] }}</Badge> <span class="text-xs text-slate-500">{{ job.lastRun.requests }} llamadas{{ job.lastRun.manual ? ' · a mano' : '' }}{{ job.realData && job.lastRun.environment ? ` · ${job.lastRun.environment}` : '' }}</span></dd>
             </template>
           </dl>
           <p v-if="job.lastRun?.summary" class="mt-2 text-xs text-slate-600">{{ job.lastRun.summary }}</p>
-          <details v-if="job.lastRun?.errors.length" class="mt-2 text-xs">
-            <summary class="cursor-pointer text-amber-700">{{ job.lastRun.errors.length }} {{ job.lastRun.errors.length === 1 ? 'error' : 'errores' }}</summary>
-            <ul class="mt-1 max-h-40 space-y-1 overflow-y-auto text-slate-600">
-              <li v-for="(message, i) in job.lastRun.errors" :key="i" class="break-words">{{ message }}</li>
-            </ul>
-          </details>
+          <JobRunErrors
+            v-if="job.lastRun"
+            :run="job.lastRun"
+            :title="job.title"
+            :token="session.token"
+            :reload="reload"
+            class="mt-2"
+            @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')"
+          />
 
           <FootballSyncPanel
             v-if="job.name === 'football-data'"
@@ -377,16 +508,16 @@ const sourceTitle = (source: ScrapeSourceDto) =>
           <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th class="px-3 py-2 text-left">Web</th>
-                <th class="px-3 py-2 text-left">Esta hora</th>
-                <th class="px-3 py-2 text-left">Hoy (UTC)</th>
-                <th class="px-3 py-2 text-left">Estado</th>
-                <th class="px-3 py-2 text-right">24 h</th>
-                <th class="px-3 py-2 text-right">Última llamada</th>
+                <SortHeader class="px-3 py-2 text-left" label="Web" v-bind="sourceSortState('web')" @sort="sortSources('web')" />
+                <SortHeader class="px-3 py-2 text-left" label="Esta hora" title="Peticiones de esta hora" v-bind="sourceSortState('hour')" @sort="sortSources('hour')" />
+                <SortHeader class="px-3 py-2 text-left" label="Hoy (UTC)" title="Peticiones de hoy (UTC)" v-bind="sourceSortState('day')" @sort="sortSources('day')" />
+                <SortHeader class="px-3 py-2 text-left" label="Estado" v-bind="sourceSortState('state')" @sort="sortSources('state')" />
+                <SortHeader class="px-3 py-2 text-right" label="24 h" title="Llamadas en las últimas 24 h" v-bind="sourceSortState('last24h')" @sort="sortSources('last24h')" />
+                <SortHeader class="px-3 py-2 text-right" label="Última llamada" v-bind="sourceSortState('last')" @sort="sortSources('last')" />
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="source in data.sources" :key="source.provider">
+              <tr v-for="source in sortedSources" :key="source.provider">
                 <td class="px-3 py-2 font-medium whitespace-nowrap text-slate-800">{{ sourceTitle(source) }}</td>
                 <td class="px-3 py-2">
                   <template v-if="source.maxPerHour">
@@ -403,13 +534,13 @@ const sourceTitle = (source: ScrapeSourceDto) =>
                   <span v-else class="text-slate-400">—</span>
                 </td>
                 <td class="px-3 py-2 text-xs whitespace-nowrap">
-                  <span v-if="source.pausedUntil" class="font-semibold" :class="source.pauseKind === 'blocked' ? 'text-red-600' : 'text-amber-600'" :title="source.pauseReason ?? undefined">
+                  <span v-if="source.pausedUntil" class="font-semibold" :class="source.pauseKind === 'blocked' ? 'text-danger' : 'text-warning'" :title="source.pauseReason ?? undefined">
                     {{ source.pauseKind ? pauseLabels[source.pauseKind] : 'En pausa' }} hasta {{ formatKickoff(source.pausedUntil) }}
                   </span>
                   <span v-else-if="source.nextRequestAt" class="text-slate-600">Siguiente desde {{ formatKickoff(source.nextRequestAt) }}</span>
-                  <span v-else class="text-emerald-700">Disponible</span>
+                  <span v-else class="text-success">Disponible</span>
                 </td>
-                <td class="px-3 py-2 text-right tabular-nums">{{ source.last24h }}<span v-if="source.failed24h" class="text-red-600"> ({{ source.failed24h }} fallos)</span></td>
+                <td class="px-3 py-2 text-right tabular-nums">{{ source.last24h }}<span v-if="source.failed24h" class="text-danger"> ({{ source.failed24h }} fallos)</span></td>
                 <td class="px-3 py-2 text-right text-xs whitespace-nowrap text-slate-600">{{ source.lastRequestAt ? formatKickoff(source.lastRequestAt) : '—' }}</td>
               </tr>
             </tbody>
@@ -418,7 +549,19 @@ const sourceTitle = (source: ScrapeSourceDto) =>
       </section>
 
       <section class="card">
-        <h2 class="mb-3 font-semibold text-slate-900">Ejecuciones</h2>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div class="min-w-0">
+            <h2 class="font-semibold text-slate-900">Ejecuciones</h2>
+            <p v-if="pendingRuns.length" class="text-xs text-slate-500">
+              {{ pendingRuns.length === 1 ? 'Una ejecución' : `${pendingRuns.length} ejecuciones` }} con errores sin revisar: ábrelos para
+              marcarlos como vistos o solucionados, o para borrar la ejecución.
+            </p>
+            <p v-else class="text-xs text-slate-500">Ningún error sin revisar.</p>
+          </div>
+          <button v-if="pendingRuns.length" type="button" class="btn-secondary btn-sm" v-busy="markingAll" :disabled="markingAll" @click="markAllSeen">
+            <Icon icon="eye" class="h-3 w-3" /> {{ pendingRuns.length === 1 ? 'Marcar la pendiente como vista' : `Marcar las ${pendingRuns.length} como vistas` }}
+          </button>
+        </div>
         <p v-if="!data.runs.length" class="text-sm text-slate-500">Todavía no hay ejecuciones guardadas.</p>
         <!-- Unas 15 ejecuciones a la vista (el resumen ocupa como mucho dos líneas; entero, al pasar el ratón); el resto, con
              scroll y la cabecera fija, como en «Últimas llamadas». -->
@@ -426,24 +569,32 @@ const sourceTitle = (source: ScrapeSourceDto) =>
           <table class="min-w-full text-sm">
             <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th class="px-3 py-2 text-left">Inicio</th>
-                <th class="px-3 py-2 text-left">Trabajo</th>
-                <th class="px-3 py-2 text-left">Estado</th>
-                <th class="px-3 py-2 text-right">Duración</th>
-                <th class="px-3 py-2 text-right">Llamadas</th>
-                <th class="px-3 py-2 text-left">Resumen</th>
+                <SortHeader class="px-3 py-2 text-left" label="Inicio" v-bind="runSortState('started')" @sort="sortRuns('started')" />
+                <SortHeader class="px-3 py-2 text-left" label="Trabajo" v-bind="runSortState('job')" @sort="sortRuns('job')" />
+                <SortHeader class="px-3 py-2 text-left" label="Estado" v-bind="runSortState('status')" @sort="sortRuns('status')" />
+                <SortHeader class="px-3 py-2 text-right" label="Duración" v-bind="runSortState('duration')" @sort="sortRuns('duration')" />
+                <SortHeader class="px-3 py-2 text-right" label="Llamadas" v-bind="runSortState('requests')" @sort="sortRuns('requests')" />
+                <SortHeader class="px-3 py-2 text-left" label="Resumen" v-bind="runSortState('summary')" @sort="sortRuns('summary')" />
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="run in data.runs" :key="run.id">
+              <tr v-for="run in sortedRuns" :key="run.id">
                 <td class="px-3 py-2 whitespace-nowrap text-slate-700">{{ formatKickoff(run.startedAt) }}</td>
                 <td class="px-3 py-2 whitespace-nowrap">{{ jobTitles.get(run.job) ?? run.job }}<span class="text-xs text-slate-500"> · {{ run.manual ? 'a mano' : 'automática' }}{{ run.environment ? ` · ${run.environment}` : '' }}</span></td>
-                <td class="px-3 py-2"><Badge :tone="statusTone[run.status]">{{ statusLabels[run.status] }}</Badge></td>
+                <td class="px-3 py-2"><Badge :tone="runTone(run)">{{ statusLabels[run.status] }}</Badge></td>
                 <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">{{ duration(run) }}</td>
                 <td class="px-3 py-2 text-right tabular-nums">{{ run.requests }}</td>
-                <td class="min-w-80 max-w-xl px-3 py-2 text-xs text-slate-600" :title="[run.scope, run.summary].filter(Boolean).join('\n')">
-                  <span v-if="run.scope" class="block truncate font-medium text-slate-700">{{ run.scope }}</span>
-                  <span class="line-clamp-2">{{ run.summary ?? '—' }}<span v-if="run.errors.length" class="text-amber-700"> · {{ run.errors.length }} {{ run.errors.length === 1 ? 'error' : 'errores' }}</span></span>
+                <td class="min-w-80 max-w-xl px-3 py-2 text-xs text-slate-600">
+                  <span v-if="run.scope" class="block break-words font-medium text-slate-700">{{ run.scope }}</span>
+                  <span class="block break-words">{{ run.summary ?? '—' }}</span>
+                  <JobRunErrors
+                    :run="run"
+                    :title="jobTitles.get(run.job) ?? run.job"
+                    :token="session.token"
+                    :reload="reload"
+                    class="mt-1"
+                    @unauthorized="logout('La sesión de administrador ha caducado. Vuelve a entrar.')"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -457,39 +608,35 @@ const sourceTitle = (source: ScrapeSourceDto) =>
             <h2 class="font-semibold text-slate-900">Últimas llamadas</h2>
             <p class="text-xs text-slate-500">Cada petición real a una web externa (lo servido desde la caché no aparece). Se guardan 30 días.</p>
           </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" class="rounded-full border px-3 py-1 text-xs" :class="provider === null ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600'" @click="provider = null">Todas</button>
-            <button
-              v-for="source in data.sources"
-              :key="source.provider"
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs"
-              :class="provider === source.provider ? 'border-brand-400 bg-brand-500 text-white' : 'border-line text-slate-600'"
-              @click="provider = source.provider"
-            >{{ sourceTitle(source) }}</button>
-          </div>
+          <ChoiceToggle
+            :options="[{ value: '', label: 'Todas' }, ...data.sources.map((source) => ({ value: source.provider, label: sourceTitle(source) }))]"
+            :model-value="provider ?? ''"
+            label="Qué web"
+            size="xs"
+            @update:model-value="provider = $event || null"
+          />
         </div>
         <p v-if="!data.requests.length" class="text-sm text-slate-500">Sin llamadas guardadas.</p>
         <div v-else class="max-h-[32rem] overflow-auto rounded-lg border border-slate-200">
           <table class="min-w-full text-sm">
             <thead class="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th class="px-3 py-2 text-left">Hora</th>
-                <th class="px-3 py-2 text-left">Web</th>
-                <th class="px-3 py-2 text-right">Código</th>
-                <th class="px-3 py-2 text-right">ms</th>
-                <th class="px-3 py-2 text-left">Origen</th>
-                <th class="px-3 py-2 text-left">URL</th>
+                <SortHeader class="px-3 py-2 text-left" label="Hora" v-bind="requestSortState('at')" @sort="sortRequests('at')" />
+                <SortHeader class="px-3 py-2 text-left" label="Web" v-bind="requestSortState('web')" @sort="sortRequests('web')" />
+                <SortHeader class="px-3 py-2 text-right" label="Código" title="Código de respuesta" v-bind="requestSortState('code')" @sort="sortRequests('code')" />
+                <SortHeader class="px-3 py-2 text-right" label="ms" title="Duración (ms)" v-bind="requestSortState('ms')" @sort="sortRequests('ms')" />
+                <SortHeader class="px-3 py-2 text-left" label="Origen" v-bind="requestSortState('origin')" @sort="sortRequests('origin')" />
+                <SortHeader class="px-3 py-2 text-left" label="URL" v-bind="requestSortState('url')" @sort="sortRequests('url')" />
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="request in data.requests" :key="request.id">
+              <tr v-for="request in sortedRequests" :key="request.id">
                 <td class="px-3 py-1.5 whitespace-nowrap text-xs text-slate-600">{{ formatKickoff(request.at) }}</td>
                 <td class="px-3 py-1.5 whitespace-nowrap text-xs">{{ request.provider }}</td>
                 <td class="px-3 py-1.5 text-right font-semibold tabular-nums" :class="statusClass(request.statusCode)" :title="request.error ?? undefined">{{ request.statusCode ?? 'Error' }}</td>
                 <td class="px-3 py-1.5 text-right tabular-nums text-slate-600">{{ request.durationMs }}</td>
                 <td class="px-3 py-1.5 whitespace-nowrap text-xs text-slate-600">{{ origin(request) }}</td>
-                <td class="px-3 py-1.5 text-xs text-slate-500" :title="request.url"><span class="block max-w-[28rem] truncate">{{ request.method }} {{ request.url }}</span></td>
+                <td class="px-3 py-1.5 text-xs text-slate-500"><span class="block max-w-[28rem] [overflow-wrap:anywhere]">{{ request.method }} {{ request.url }}</span></td>
               </tr>
             </tbody>
           </table>

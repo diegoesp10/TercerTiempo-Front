@@ -4,6 +4,8 @@
  */
 export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 128;
+/** Lo que vale el enlace del correo para poner una contraseña nueva (PasswordPolicy.ResetLinkLifetime en la API). */
+export const PASSWORD_RESET_LINK_VALID_FOR = '1 hora';
 const MIN_UNIQUE_CHARS = 5;
 
 export interface PasswordCheck {

@@ -5,7 +5,7 @@ import { errorMessage } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * El jugador decide si su perfil completo (actas de Tercer Tiempo, asistencias de gol, nota) se ve desde fuera de su
+ * El jugador decide si su perfil completo (actas de Atilen, asistencias de gol, nota) se ve desde fuera de su
  * club. La ficha básica con las actas oficiales la ve siempre cualquier cuenta con sesión.
  */
 const emit = defineEmits<{ changed: [isPublic: boolean] }>();
@@ -46,10 +46,10 @@ async function toggle() {
     <div class="min-w-0 text-sm">
       <p class="font-semibold text-slate-900">{{ auth.player.publicProfile ? 'Perfil completo público' : 'Perfil completo solo para tu club' }}</p>
       <p class="text-xs text-slate-500">
-        <template v-if="auth.player.publicProfile">Cualquier cuenta con sesión ve tus actas de Tercer Tiempo, asistencias de gol y nota (nunca las observaciones del técnico).</template>
-        <template v-else>Fuera de tu club solo se ve tu ficha básica con las actas oficiales. Actívalo para enseñar también tus actas de Tercer Tiempo.</template>
+        <template v-if="auth.player.publicProfile">Cualquier cuenta con sesión ve tus actas de Atilen, asistencias de gol y nota (nunca las observaciones del técnico).</template>
+        <template v-else>Fuera de tu club solo se ve tu ficha básica con las actas oficiales. Actívalo para enseñar también tus actas de Atilen.</template>
       </p>
-      <p v-if="error" class="mt-1 text-xs text-red-500">{{ error }}</p>
+      <p v-if="error" class="mt-1 text-xs text-danger">{{ error }}</p>
     </div>
   </div>
 </template>

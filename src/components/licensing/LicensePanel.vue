@@ -14,8 +14,10 @@ import {
   licenseStatusLabels,
   licenseStatusTone,
   staffCountLabel,
+  storagePacksLabel,
 } from '@/utils/format';
 import { isSubscribed, subscriptionLabel } from './plans';
+import StorageMeter from './StorageMeter.vue';
 import { confirmResumeRenewal } from './resumeRenewal';
 import { useAlertsStore } from '@/stores/alerts';
 import TeamName from '@/components/teams/TeamName.vue';
@@ -24,7 +26,8 @@ import TeamName from '@/components/teams/TeamName.vue';
  * Licencia del club: la licencia de club, que cubre el primer equipo y sus filiales con todas las funciones para el
  * club, más sus licencias de técnico (una bolsa para todos sus equipos), con su facturación y su renovación. Empieza con
  * la prueba (con unos técnicos incluidos); sin licencia vigente, ningún equipo del club puede ver sus datos privados
- * hasta que el club la renueve. Se contrata y se amplía en /licencias.
+ * hasta que el club la renueve. Se contrata y se amplía en /licencias. También el espacio de vídeo de todos sus equipos,
+ * con el detalle de cada partido en /club/espacio.
  */
 const catalog = shallowRef<LicensingCatalogDto | null>(null);
 const license = ref<ClubLicenseDto | null>(null);
@@ -49,6 +52,7 @@ onMounted(load);
 
 const currency = computed(() => catalog.value?.currency ?? 'EUR');
 const plansLink = { name: 'licenses' };
+const storageLink = { name: 'club-storage' };
 
 /** Parte consumida del periodo actual (prueba o lo pagado), para la barra. */
 const progress = computed(() => {
@@ -101,14 +105,15 @@ async function act(call: () => Promise<ClubLicenseDto>) {
       <div>
         <h2 class="font-semibold text-slate-900">Licencia del club</h2>
         <p class="mt-1 max-w-2xl text-xs text-slate-500">
-          La <strong class="text-slate-700">licencia de club</strong> cubre el primer equipo y todos sus filiales, y el club puede hacerlo todo él solo. Las
-          <strong class="text-slate-700">licencias de técnico</strong> dan cuenta propia al cuerpo técnico de cualquiera de tus equipos y se añaden cuando las necesites.
-          Sin licencia vigente, los datos privados se conservan pero nadie de los equipos puede verlos.
+          La <strong class="text-slate-700">licencia de club</strong> cubre el primer equipo y todos sus filiales: el club lleva la taquilla, los pases y los
+          nombramientos y consulta todo lo de sus plantillas. Las <strong class="text-slate-700">licencias de técnico</strong> dan cuenta propia al cuerpo
+          técnico de cualquiera de tus equipos, que es quien lleva las plantillas, y se añaden cuando las necesites.
+          Sin licencia vigente, los datos privados de los equipos y la taquilla se conservan, pero no se pueden ver hasta renovarla.
         </p>
       </div>
       <div class="flex items-center gap-2">
         <Badge v-if="catalog?.provider === 'mock'" tone="amber">Pagos simulados</Badge>
-        <RouterLink :to="plansLink" class="btn-secondary px-3 py-1.5 text-xs">Precios</RouterLink>
+        <RouterLink :to="plansLink" class="btn-secondary btn-sm py-1.5">Precios</RouterLink>
       </div>
     </div>
 
@@ -121,9 +126,9 @@ async function act(call: () => Promise<ClubLicenseDto>) {
     <article v-else-if="license" class="mt-4 rounded-xl border border-line bg-surface-2 p-4">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0">
-          <p class="truncate font-semibold text-slate-900">{{ license.clubName }}</p>
+          <p class="break-words font-semibold text-slate-900">{{ license.clubName }}</p>
           <p class="text-xs text-slate-500">
-            <template v-if="license.contracted">{{ subscriptionLabel(license.staffSeats) }} · {{ billingIntervalLabels[license.interval!].toLowerCase() }}</template>
+            <template v-if="license.contracted">{{ subscriptionLabel(license.staffSeats, license.storage.packs) }} · {{ billingIntervalLabels[license.interval!].toLowerCase() }}</template>
             <template v-else>Prueba con {{ staffCountLabel(license.staffLimit) }} · sin contratar</template>
           </p>
         </div>
@@ -143,7 +148,7 @@ async function act(call: () => Promise<ClubLicenseDto>) {
         <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
           <div
             class="h-full rounded-full"
-            :class="license.status === 'Expired' ? 'bg-red-600' : license.daysLeft <= 7 && !license.renewsOn ? 'bg-amber-400' : 'bg-brand-500'"
+            :class="license.status === 'Expired' ? 'bg-danger' : license.daysLeft <= 7 && !license.renewsOn ? 'bg-warning' : 'bg-brand-500'"
             :style="{ width: `${progress}%` }"
           />
         </div>
@@ -153,7 +158,7 @@ async function act(call: () => Promise<ClubLicenseDto>) {
       <div class="mt-4">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Equipos que cubre · técnicos</p>
-          <p class="text-xs" :class="license.staffInUse >= license.staffLimit ? 'font-semibold text-amber-500' : 'text-slate-600'">
+          <p class="text-xs" :class="license.staffInUse >= license.staffLimit ? 'font-semibold text-warning' : 'text-slate-600'">
             <Icon icon="user-group" class="mr-1 h-3 w-3 text-slate-400" />{{ license.staffInUse }} de {{ staffCountLabel(license.staffLimit) }} nombrados
           </p>
         </div>
@@ -170,38 +175,52 @@ async function act(call: () => Promise<ClubLicenseDto>) {
         </p>
       </div>
 
+      <!-- Espacio de vídeo de todos los equipos del club -->
+      <div class="mt-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Espacio de vídeo</p>
+          <RouterLink :to="storageLink" class="text-xs font-medium text-accent-400 hover:underline">Qué ocupa cada partido</RouterLink>
+        </div>
+        <StorageMeter :storage="license.storage" size="sm" class="mt-2" />
+        <p class="mt-1.5 text-xs text-slate-500">
+          {{ license.storage.includedGb }} GB incluidos<template v-if="license.storage.packsInEffect > 0"> + {{ storagePacksLabel(license.storage.packsInEffect) }} de {{ license.storage.packGb }} GB</template>.
+          <template v-if="license.storage.full">No caben más vídeos: borrad alguno que ya no necesitéis o <RouterLink :to="storageLink" class="font-medium text-accent-400 hover:underline">amplía el espacio</RouterLink>.</template>
+        </p>
+      </div>
+
       <ul class="mt-4 space-y-1.5 text-xs text-slate-600">
         <li v-if="license.renewsOn && license.status !== 'Expired'" class="flex items-center gap-2">
           <Icon icon="credit-card" class="h-3 w-3 text-slate-400" />
           <span>Próximo cobro: <strong class="text-slate-800">{{ formatPrice(license.renewalPriceCents ?? 0, currency) }}</strong> el {{ formatDate(license.renewsOn) }}</span>
         </li>
         <li v-else-if="license.contracted && license.status !== 'Expired'" class="flex items-center gap-2">
-          <Icon icon="circle-info" class="h-3 w-3 text-amber-400" />
+          <Icon icon="circle-info" class="h-3 w-3 text-warning" />
           <span>No se renueva: el acceso acaba el {{ formatDate(license.validUntil) }}.</span>
         </li>
         <li v-else-if="license.status === 'Trial'" class="flex items-center gap-2">
           <Icon icon="circle-info" class="h-3 w-3 text-slate-400" />
           <span>Contrata la licencia antes del {{ formatDate(license.trialEndsOn) }}: no se cobra nada hasta que acabe la prueba.</span>
         </li>
-        <li v-if="license.nextStaffSeats !== null || license.nextInterval" class="flex items-center gap-2">
+        <li v-if="license.nextStaffSeats !== null || license.storage.nextPacks !== null || license.nextInterval" class="flex items-center gap-2">
           <Icon icon="calendar-check" class="h-3 w-3 text-slate-400" />
-          <span>En la renovación pasa a {{ subscriptionLabel(license.nextStaffSeats ?? license.staffSeats) }} {{ billingIntervalLabels[license.nextInterval ?? license.interval!].toLowerCase() }}.</span>
+          <span>En la renovación pasa a {{ subscriptionLabel(license.nextStaffSeats ?? license.staffSeats, license.storage.nextPacks ?? license.storage.packs) }} {{ billingIntervalLabels[license.nextInterval ?? license.interval!].toLowerCase() }}.</span>
         </li>
       </ul>
 
       <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        <RouterLink v-if="license.status === 'Expired'" :to="plansLink" class="btn-primary px-3 py-1.5 text-xs">
+        <RouterLink v-if="license.status === 'Expired'" :to="plansLink" class="btn-primary btn-sm py-1.5">
           <Icon icon="credit-card" class="h-3.5 w-3.5" />Renovar licencia
         </RouterLink>
-        <RouterLink v-else-if="!license.contracted" :to="plansLink" class="btn-primary px-3 py-1.5 text-xs">
+        <RouterLink v-else-if="!license.contracted" :to="plansLink" class="btn-primary btn-sm py-1.5">
           <Icon icon="star" class="h-3.5 w-3.5" />Contratar licencia
         </RouterLink>
-        <RouterLink v-else :to="plansLink" class="btn-secondary px-3 py-1.5 text-xs"><Icon icon="user-group" class="h-3.5 w-3.5" />Técnicos y facturación</RouterLink>
+        <RouterLink v-else :to="plansLink" class="btn-secondary btn-sm py-1.5"><Icon icon="user-group" class="h-3.5 w-3.5" />Técnicos y facturación</RouterLink>
+        <RouterLink :to="storageLink" class="btn-secondary btn-sm py-1.5"><Icon icon="hard-drive" class="h-3.5 w-3.5" />Espacio de vídeo</RouterLink>
 
         <button
           v-if="isSubscribed(license)"
           type="button"
-          class="btn-ghost px-3 py-1.5 text-xs"
+          class="btn-ghost btn-sm py-1.5"
           v-busy="busy"
           :disabled="busy"
           @click="cancelRenewal"
@@ -209,7 +228,7 @@ async function act(call: () => Promise<ClubLicenseDto>) {
         <button
           v-else-if="license.contracted && !license.autoRenew && license.status !== 'Expired'"
           type="button"
-          class="btn-ghost px-3 py-1.5 text-xs"
+          class="btn-ghost btn-sm py-1.5"
           v-busy="busy"
           :disabled="busy"
           @click="resumeRenewal"

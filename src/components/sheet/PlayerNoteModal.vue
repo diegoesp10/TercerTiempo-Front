@@ -43,8 +43,8 @@ function apply() {
       <div class="flex min-w-0 items-center gap-3">
         <PlayerAvatar :src="photoUrl" :name="playerName" size="lg" />
         <div class="min-w-0">
-          <p class="eyebrow flex items-center gap-1.5"><Icon icon="comment-dots" class="text-[11px]" />Notas del partido</p>
-          <h2 class="truncate text-lg font-bold text-slate-900">{{ playerName }}</h2>
+          <p class="eyebrow flex items-center gap-1.5"><Icon icon="comment-dots" class="text-2xs" />Notas del partido</p>
+          <h2 class="min-w-0 break-words text-lg font-bold text-slate-900">{{ playerName }}</h2>
           <p v-if="context" class="text-xs text-slate-500">{{ context }}</p>
         </div>
       </div>
@@ -69,13 +69,13 @@ function apply() {
       />
       <div class="mt-1 flex justify-between gap-3 text-xs text-slate-500">
         <span>Ctrl + Enter para aplicarla. Se guarda con el acta al pulsar «Guardar acta».</span>
-        <span class="shrink-0 tabular-nums" :class="nearLimit ? 'font-semibold text-amber-600' : ''">{{ draft.length }}/{{ MAX_LENGTH }}</span>
+        <span class="shrink-0 tabular-nums" :class="nearLimit ? 'font-semibold text-warning' : ''">{{ draft.length }}/{{ MAX_LENGTH }}</span>
       </div>
     </template>
 
     <template #footer>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <button v-if="!readonly && hadNote" type="button" class="btn-ghost text-red-600" @click="emit('save', null)">
+        <button v-if="!readonly && hadNote" type="button" class="btn-ghost-danger" @click="emit('save', null)">
           <Icon icon="trash" class="text-xs" />Quitar la nota
         </button>
         <span v-else />
