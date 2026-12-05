@@ -471,6 +471,28 @@ administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 | `pnpm preview` | Sirve el build de producción |
 | `pnpm typecheck` | Solo type-check |
 | `pnpm lint:colors` | Solo la comprobación de la paleta: falla con un tono de Tailwind sin token ni justificación |
+| `pnpm test` | Tests unitarios y de componentes (Vitest), en modo vigilancia; `pnpm test run`, una sola pasada, y con `CI=true` (la CI), una pasada con cobertura |
+| `pnpm test:coverage` | Una pasada con cobertura: resumen en la consola e informe en `coverage/` (HTML y `lcov.info`) |
+| `pnpm test:e2e` | Tests de punta a punta (Playwright) contra el build servido, con la API simulada |
+
+## Tests
+
+**Unitarios y de componentes** (Vitest + Vue Test Utils + happy-dom): junto al código, en `src/**/__tests__/*.spec.ts`.
+`src/test/setup.ts` deja cada test limpio (Pinia nuevo, almacenamiento vacío y `fetch` que falla: ningún test sale a
+la red) y `src/test/factories.ts` fabrica los datos de la API (equipos, partidos, sesiones con su token...). La API
+se simula con `vi.spyOn(api.recurso, 'funcion')`, y los reintentos y esperas con `vi.useFakeTimers()`. La zona horaria
+es la de Madrid (`vitest.config.ts`), para que las fechas salgan igual en cualquier máquina. Cubren la capa de
+llamadas (`api/http.ts`, `api/videoUpload.ts`), los stores, las guardas del router y lo más delicado de actas,
+convocatorias, entrenamientos, vídeos y taquilla. El type-check de `pnpm build` incluye los tests
+(`tsconfig.vitest.json`).
+
+**De punta a punta** (Playwright), en `e2e/`: `pnpm test:e2e` hace el build con `--mode e2e` (`.env.e2e`: la API en
+`api.e2e.test`, un dominio que no existe) en `dist-e2e/`, lo sirve en el puerto 4173 y abre Chromium de escritorio y
+de móvil. Cada test dice qué responde la API (`e2e/support/mockApi.ts`), así que no hace falta el backend ni una base
+de datos, y comprueba lo que la web le manda. La primera vez hay que instalar el navegador:
+`pnpm exec playwright install chromium` (en Linux, con `--with-deps`). Con `E2E_BASE_URL` se prueba contra una web
+ya servida (construida también con `--mode e2e`). Si algo falla, la traza y la captura quedan en `test-results/` (y el informe, en CI, en
+`playwright-report/`).
 
 ## Docker
 
@@ -530,6 +552,7 @@ public/           theme-init.js (tema antes de pintar), favicon, textures/grass 
                   vendor/mediapipe (recorte de fotos), vendor/plyr (iconos y vídeo vacío del reproductor);
                   manifest.webmanifest, sw.js, offline.html e icons/ (la app instalable y las notificaciones)
 scripts/          check-palette.mjs: ningún tono de Tailwind sin token o sin justificar
+e2e/              tests de punta a punta (Playwright) y support/mockApi.ts (la API simulada de cada test)
 src/
 ├── pwa.ts        la app instalable: registra el service worker, abre lo que se toca en una notificación y la
 │                 suscripción de cada sesión
