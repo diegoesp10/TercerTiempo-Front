@@ -1,0 +1,214 @@
+# Despliegue a producción desde main. Tres trabajos:
+#   1. ci: el mismo CI que en las pull requests (ci.yml), salvo la imagen, que se construye en el paso siguiente.
+#   2. image: construye la imagen (amd64 y arm64) y la publica en GHCR como ghcr.io/<repo>:sha-<commit>, :main y
+#      :latest. Se publica siempre, aunque el despliegue esté apagado: así hay imagen lista cuando exista el servidor.
+#   3. deploy: copia compose.yaml al servidor por SSH y ejecuta deploy/remote-deploy.sh, que baja la imagen, la arranca
+#      y espera a que esté sana (si no, vuelve a la anterior). Después, si hay PRODUCTION_URL, prueba la web desde fuera.
+#      Solo corre con la variable DEPLOY_ENABLED=true y desde main.
+#
+# Para volver a una versión anterior: Actions → Despliegue → Run workflow (en main) con la etiqueta de la imagen, p. ej.
+# sha-1a2b3c4. Se salta el CI y el build y despliega esa imagen tal cual.
+#
+# Variables y secretos: ver la sección «CI/CD» del README.
+name: Despliegue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Etiqueta ya publicada que desplegar sin construir (p. ej. sha-1a2b3c4). Vacío: construye main.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# Un despliegue cada vez y sin cancelar el que está en marcha: el siguiente espera.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    if: ${{ inputs.image_tag == '' }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      skip-docker: true
+
+  image:
+    name: Imagen en GHCR
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # GHCR solo admite minúsculas, y el repositorio es Atilen-Front.
+      - name: Nombre de la imagen
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Etiquetas
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.name.outputs.image }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=branch
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Web, API y vídeo comparten origen detrás del Nginx de la imagen, así que VITE_API_URL y VITE_MEDIA_URL van
+      # vacías salvo que se decida otra cosa (variables del repositorio con el mismo nombre).
+      - name: Construir y publicar
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64,linux/arm64' }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL }}
+            VITE_MEDIA_URL=${{ vars.VITE_MEDIA_URL }}
+          cache-from: type=gha,scope=atilen-web
+          cache-to: type=gha,scope=atilen-web,mode=max
+
+      # La etiqueta inmutable (sha-<commit>) es la que se despliega: así se sabe qué commit hay en producción.
+      - name: Imagen que se despliega
+        id: ref
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}
+        run: |
+          image="$IMAGE:sha-${GITHUB_SHA::7}"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "Publicada \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Desplegar en producción
+    needs: image
+    # always(): el trabajo se evalúa también cuando image se salta (redespliegue de una etiqueta ya publicada).
+    if: >-
+      ${{
+        always() &&
+        vars.DEPLOY_ENABLED == 'true' &&
+        github.ref == 'refs/heads/main' &&
+        (needs.image.result == 'success' || (needs.image.result == 'skipped' && inputs.image_tag != ''))
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/atilen/frontend' }}
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            compose.yaml
+            deploy
+          sparse-checkout-cone-mode: false
+
+      - name: Imagen y configuración
+        id: target
+        env:
+          BUILT_IMAGE: ${{ needs.image.outputs.image }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          HAS_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+          HAS_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS != '' }}
+        run: |
+          if [[ -n "$IMAGE_TAG" ]]; then
+            if [[ ! "$IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+              echo "::error::Etiqueta no válida: $IMAGE_TAG"
+              exit 1
+            fi
+            image="ghcr.io/${GITHUB_REPOSITORY,,}:$IMAGE_TAG"
+          else
+            image="$BUILT_IMAGE"
+          fi
+          missing=()
+          [[ -n "$DEPLOY_HOST" ]] || missing+=("variable DEPLOY_HOST")
+          [[ -n "$DEPLOY_USER" ]] || missing+=("variable DEPLOY_USER")
+          [[ "$HAS_SSH_KEY" == 'true' ]] || missing+=("secreto DEPLOY_SSH_KEY")
+          [[ "$HAS_KNOWN_HOSTS" == 'true' ]] || missing+=("secreto DEPLOY_SSH_KNOWN_HOSTS")
+          if (( ${#missing[@]} )); then
+            echo "::error::Falta configurar: ${missing[*]} (ver «CI/CD» en el README)"
+            exit 1
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "Desplegando \`$image\` en \`$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clave SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host production
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 15
+          EOF
+
+      - name: Copiar compose.yaml
+        run: |
+          # La ruta se expande aquí a propósito, ya escapada con %q.
+          # shellcheck disable=SC2029
+          ssh production "mkdir -p $(printf '%q' "$DEPLOY_PATH")"
+          scp compose.yaml "production:$DEPLOY_PATH/compose.yaml"
+
+      # Las variables van delante del script, por la entrada estándar: el token no aparece en la línea de comandos.
+      - name: Desplegar
+        env:
+          IMAGE: ${{ steps.target.outputs.image }}
+          TT_WEB_BIND: ${{ vars.TT_WEB_BIND }}
+          TT_WEB_PORT: ${{ vars.TT_WEB_PORT }}
+          GHCR_USER: ${{ vars.GHCR_PULL_USER || github.repository_owner }}
+          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+        run: |
+          {
+            printf 'export ATILEN_WEB_IMAGE=%q DEPLOY_PATH=%q\n' "$IMAGE" "$DEPLOY_PATH"
+            printf 'export TT_WEB_BIND=%q TT_WEB_PORT=%q\n' "$TT_WEB_BIND" "$TT_WEB_PORT"
+            printf 'export GHCR_USER=%q GHCR_TOKEN=%q\n' "$GHCR_USER" "$GHCR_TOKEN"
+            cat deploy/remote-deploy.sh
+          } | ssh production 'bash -s'
+
+      - name: Probar la web publicada
+        if: ${{ env.PRODUCTION_URL != '' }}
+        run: |
+          url="${PRODUCTION_URL%/}"
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --max-time 10 "$url/healthz"
+          curl --fail --silent --show-error --max-time 10 --output /dev/null "$url/"
+          echo "Responde: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar la clave
+        if: ${{ always() }}
+        run: rm -f ~/.ssh/deploy_key
