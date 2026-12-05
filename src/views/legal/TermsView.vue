@@ -205,7 +205,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
     <section>
       <h2>14. Baja, suspensión y cambios</h2>
       <ul>
-        <li>Puedes darte de baja en cualquier momento escribiendo a <MailLink :email="legalEntity.email" />; los datos se tratan según la política de privacidad.</li>
+        <li>Puedes darte de baja en cualquier momento escribiendo a <MailLink :email="legalEntity.supportEmail" />; los datos se tratan según la política de privacidad.</li>
         <li>Podemos suspender o cancelar una cuenta que incumpla estas condiciones, con aviso previo salvo urgencia o requerimiento legal.</li>
         <li>Podemos modificar estas condiciones; avisaremos a los usuarios registrados con antelación razonable y los cambios no se aplicarán retroactivamente a compras ya realizadas.</li>
       </ul>

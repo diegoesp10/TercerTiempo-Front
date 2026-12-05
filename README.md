@@ -179,8 +179,8 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
 
 La **política de privacidad** (`/privacidad`), las **condiciones de uso** (`/condiciones`) y la **política de cookies**
 (`/cookies`) están en `src/views/legal/` sobre `components/legal/LegalPage.vue`; se enlazan desde el pie y el registro
-exige aceptar las dos primeras. Los datos del titular (razón social, NIF, domicilio, correo, alojamiento, pasarela de
-pago, envío de correos), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
+exige aceptar las dos primeras. Los datos del titular (razón social, NIF, domicilio, correos de contacto —`info@`,
+`privacidad@` y `soporte@` de atilen.com, alias del buzón del dominio—, alojamiento, pasarela de pago, envío de correos), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
 valores entre corchetes son marcadores que hay que rellenar antes de abrir el servicio al público. El catálogo de
 cookies sale de la base de datos (se edita en `/jobs`, *Cookies*; publicar una versión nueva vuelve a pedir el
 consentimiento) y la política explica cada dato por lo que hace, sin su nombre técnico. `CookieBanner` tiene dos piezas:

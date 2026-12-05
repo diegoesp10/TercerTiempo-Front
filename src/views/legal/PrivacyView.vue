@@ -11,7 +11,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <p>
         <strong>{{ legalEntity.name }}</strong>, NIF {{ legalEntity.nif }}, con domicilio en {{ legalEntity.address }}
         (en adelante, «Atilen»). Contacto para cualquier cuestión sobre datos personales:
-        <MailLink :email="legalEntity.email" />.
+        <MailLink :email="legalEntity.privacyEmail" />.
       </p>
     </section>
 
@@ -260,7 +260,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <p>
         Puedes ejercer los derechos de <strong>acceso, rectificación, supresión, oposición, limitación del tratamiento y
         portabilidad</strong>, y retirar un consentimiento prestado, escribiendo a
-        <MailLink :email="legalEntity.email" /> con una copia de un documento que acredite tu
+        <MailLink :email="legalEntity.privacyEmail" /> con una copia de un documento que acredite tu
         identidad. Respondemos en el plazo de un mes. También puedes reclamar ante la Agencia Española de Protección de
         Datos (<a href="https://www.aepd.es" target="_blank" rel="noopener">www.aepd.es</a>).
       </p>

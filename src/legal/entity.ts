@@ -1,14 +1,18 @@
 /**
  * Datos del titular de Atilen que aparecen en la política de privacidad y en las condiciones de uso.
  * Los valores entre corchetes son marcadores: hay que rellenarlos con los datos reales (sociedad o persona física,
- * NIF, domicilio y correos) antes de abrir el servicio al público.
+ * NIF y domicilio) antes de abrir el servicio al público.
  */
 export const legalEntity = {
   name: '[Nombre o razón social del titular]',
   nif: '[NIF]',
   address: '[Domicilio completo]',
-  /** Correo de contacto general y para el ejercicio de derechos. */
-  email: 'diegoespinarodriguez@gmail.com',
+  /** Correo de contacto general (condiciones de uso e invitaciones a la beta). */
+  email: 'info@atilen.com',
+  /** Correo para las cuestiones de datos personales y el ejercicio de derechos. */
+  privacyEmail: 'privacidad@atilen.com',
+  /** Correo de ayuda a los usuarios, también para pedir la baja. */
+  supportEmail: 'soporte@atilen.com',
   /** Proveedor de alojamiento (encargado del tratamiento). */
   hosting: '[Proveedor de alojamiento, p. ej. Hetzner Online GmbH (Alemania)]',
   /** Pasarela de pago de los vídeos (encargado del tratamiento). */
@@ -20,7 +24,7 @@ export const legalEntity = {
 };
 
 /** Fecha de la última versión de los textos legales. */
-export const legalVersion = '3 de diciembre de 2026';
+export const legalVersion = '5 de diciembre de 2026';
 
 /** Fuentes públicas de datos deportivos que usa la plataforma, con atribución. */
 export const dataSources = [
