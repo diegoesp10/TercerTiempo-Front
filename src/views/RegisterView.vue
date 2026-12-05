@@ -208,7 +208,8 @@ async function submit() {
             @click="form.accountType = type.value"
           >
             <p class="font-medium text-slate-900">{{ type.title }}</p>
-            <p class="mt-1 text-xs text-slate-500">{{ type.description }}</p>
+            <!-- Sobre el azul de la elegida, slate-500 no llega a 4,5:1 en el tema claro. -->
+            <p class="mt-1 text-xs" :class="form.accountType === type.value ? 'text-slate-600' : 'text-slate-500'">{{ type.description }}</p>
           </button>
         </div>
 
