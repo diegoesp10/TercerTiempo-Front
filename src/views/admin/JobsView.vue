@@ -1,16 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch, type Component } from 'vue';
 import { adminApi } from '@/api/admin';
 import { ApiError, errorMessage } from '@/api/http';
 import AdminMfaStep from '@/components/admin/AdminMfaStep.vue';
 import ResponsiveTabs from '@/components/ui/ResponsiveTabs.vue';
-import ClubInvitationsPanel from '@/components/admin/ClubInvitationsPanel.vue';
 import FootballSyncPanel from '@/components/admin/FootballSyncPanel.vue';
-import LicensesPanel from '@/components/admin/LicensesPanel.vue';
-import PassEarningsPanel from '@/components/admin/PassEarningsPanel.vue';
-import PassHistoryPanel from '@/components/admin/PassHistoryPanel.vue';
-import ModerationPanel from '@/components/admin/ModerationPanel.vue';
-import LicensingSettingsPanel from '@/components/admin/LicensingSettingsPanel.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -21,17 +15,9 @@ import type { AdminAuthResponse, AdminMfaChallenge, JobDto, JobRunDto, JobsOverv
 import { formatKickoff } from '@/utils/format';
 import { pauseLabels, pauseText, pendingReview, runDuration as duration, runStatusLabels as statusLabels, runTone, scheduleText as interval, until } from '@/components/admin/jobs';
 import JobRunErrors from '@/components/admin/JobRunErrors.vue';
-import AnalyticsPanel from '@/components/admin/AnalyticsPanel.vue';
-import LiveDownloadsPanel from '@/components/admin/LiveDownloadsPanel.vue';
-import PresencePanel from '@/components/admin/PresencePanel.vue';
+import type LicensesPanelComponent from '@/components/admin/LicensesPanel.vue';
 import { useAdminSessionStore } from '@/stores/adminSession';
 import { useAuthStore } from '@/stores/auth';
-import CookiesAdminPanel from '@/components/admin/CookiesAdminPanel.vue';
-import InjuryTypesAdminPanel from '@/components/admin/InjuryTypesAdminPanel.vue';
-import BodySitesAdminPanel from '@/components/admin/BodySitesAdminPanel.vue';
-import VideosAdminPanel from '@/components/admin/VideosAdminPanel.vue';
-import FederationContactsPanel from '@/components/admin/FederationContactsPanel.vue';
-import ClubVerificationsPanel from '@/components/admin/ClubVerificationsPanel.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 
 /**
@@ -39,6 +25,27 @@ import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
  * llamadas reales a cada web externa y el lanzamiento a mano de cada trabajo. Su sesión dura lo que la pestaña y no
  * convive con la de una cuenta: entrar aquí cierra la del club, técnico o jugador (stores/adminSession).
  */
+// Cada apartado se descarga al abrirlo: el acceso y «Trabajos y scrapeos», con los que se entra, no cargan el código de
+// los demás. Si tarda más de 200 ms, el indicador de carga en su sitio.
+function panel<T extends Component>(loader: () => Promise<{ default: T }>) {
+  return defineAsyncComponent({ loader, loadingComponent: Spinner });
+}
+const ClubInvitationsPanel = panel(() => import('@/components/admin/ClubInvitationsPanel.vue'));
+const LicensesPanel = panel(() => import('@/components/admin/LicensesPanel.vue'));
+const PassEarningsPanel = panel(() => import('@/components/admin/PassEarningsPanel.vue'));
+const PassHistoryPanel = panel(() => import('@/components/admin/PassHistoryPanel.vue'));
+const ModerationPanel = panel(() => import('@/components/admin/ModerationPanel.vue'));
+const LicensingSettingsPanel = panel(() => import('@/components/admin/LicensingSettingsPanel.vue'));
+const AnalyticsPanel = panel(() => import('@/components/admin/AnalyticsPanel.vue'));
+const LiveDownloadsPanel = panel(() => import('@/components/admin/LiveDownloadsPanel.vue'));
+const PresencePanel = panel(() => import('@/components/admin/PresencePanel.vue'));
+const CookiesAdminPanel = panel(() => import('@/components/admin/CookiesAdminPanel.vue'));
+const InjuryTypesAdminPanel = panel(() => import('@/components/admin/InjuryTypesAdminPanel.vue'));
+const BodySitesAdminPanel = panel(() => import('@/components/admin/BodySitesAdminPanel.vue'));
+const VideosAdminPanel = panel(() => import('@/components/admin/VideosAdminPanel.vue'));
+const FederationContactsPanel = panel(() => import('@/components/admin/FederationContactsPanel.vue'));
+const ClubVerificationsPanel = panel(() => import('@/components/admin/ClubVerificationsPanel.vue'));
+
 const RUNNING_EVERY_MS = 4_000;
 const IDLE_EVERY_MS = 30_000;
 
@@ -70,7 +77,7 @@ const injuryCatalogOptions = [
 ];
 // Trabajo que se acaba de lanzar: «Descargas en directo» se abre en su apartado.
 const focus = ref<string | null>(null);
-const licensesPanel = ref<InstanceType<typeof LicensesPanel> | null>(null);
+const licensesPanel = ref<InstanceType<typeof LicensesPanelComponent> | null>(null);
 const form = reactive({ userName: '', password: '' });
 const loggingIn = ref(false);
 const loginError = ref<string | null>(null);
