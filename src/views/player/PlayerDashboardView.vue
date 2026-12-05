@@ -127,7 +127,8 @@ const hasPercentiles = computed(() => league.value !== null && league.value.play
 
 const suggestions = useAsync(() => (auth.playerSquad ? api.players.suggestions() : Promise.resolve([])), { redirectOnError: false });
 
-// Lo que el jugador tiene que contestar: convocatorias publicadas sin firmar y los próximos entrenamientos.
+// Lo que viene: la próxima convocatoria de partido (para firmarla, en «Agenda › Mis convocatorias») y, aparte, los
+// próximos entrenamientos (en el calendario de la agenda), que no se firman.
 const callUps = useAsync(() => (auth.playerSquad ? api.trainings.myCallUps() : Promise.resolve([] as MyCallUpDto[])), { redirectOnError: false });
 const trainings = useAsync(() => (auth.playerSquad ? api.trainings.mine() : Promise.resolve([] as MyTrainingDto[])), { redirectOnError: false });
 const pendingCallUps = computed(() => (callUps.data.value ?? []).filter((c) => !c.closed && c.mine.response === 'Pending'));
@@ -182,7 +183,7 @@ const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
       <div class="card" :class="pendingCallUps.length > 0 ? 'border-brand-500/50' : ''">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 class="flex items-center gap-2 font-semibold text-slate-900"><Icon icon="futbol" class="h-4 w-4 text-accent-400" />Convocatorias de partido</h2>
-          <RouterLink to="/mis-convocatorias" class="text-sm text-accent-400 hover:underline">Ver todas</RouterLink>
+          <RouterLink :to="{ name: 'my-callups' }" class="text-sm text-accent-400 hover:underline">Ver todas</RouterLink>
         </div>
         <p v-if="!nextCallUp" class="text-sm text-slate-500">Ninguna convocatoria enviada para los próximos partidos.</p>
         <template v-else>
@@ -196,7 +197,7 @@ const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
             <Badge :tone="nextCallUp.mine.called ? callUpResponseTone[nextCallUp.mine.response] : nextCallUp.mine.response === 'Acknowledged' ? 'slate' : 'amber'">
               {{ nextCallUp.mine.called ? callUpResponseLabels[nextCallUp.mine.response] : nextCallUp.mine.response === 'Acknowledged' ? 'Enterado' : 'Sin firmar' }}
             </Badge>
-            <RouterLink v-if="nextCallUp.mine.response === 'Pending'" to="/mis-convocatorias" class="btn-primary btn-sm">{{ nextCallUp.mine.called ? 'Firmar' : 'Darme por enterado' }}</RouterLink>
+            <RouterLink v-if="nextCallUp.mine.response === 'Pending'" :to="{ name: 'my-callups' }" class="btn-primary btn-sm">{{ nextCallUp.mine.called ? 'Firmar' : 'Darme por enterado' }}</RouterLink>
           </p>
         </template>
       </div>

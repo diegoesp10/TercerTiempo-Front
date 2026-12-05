@@ -59,8 +59,8 @@ const links = computed<NavLink[]>(() => {
     if (squad) {
       items.push({ to: `/plantillas/${squad.squadId}`, label: 'Mi plantilla', exact: true });
       items.push({ to: `/plantillas/${squad.squadId}/partidos`, label: 'Partidos' });
-      items.push({ to: '/mis-convocatorias', label: 'Mis convocatorias' });
-      // La agenda de su plantilla (el calendario y «Lo próximo»): la plantilla ya no tiene pestaña «Agenda».
+      // La agenda de su plantilla (el calendario, con «Lo próximo», y sus convocatorias de partido, en pestañas): la
+      // plantilla ya no tiene pestaña «Agenda» y «Mis convocatorias» ya no va suelta en la cabecera.
       items.push({ to: '/mi-agenda', label: 'Agenda' });
     }
   }

@@ -117,6 +117,23 @@ describe('cada cuenta, a su sitio', () => {
     expect((await go('/agenda')).name).toBe('club-agenda');
   });
 
+  it('«Mis convocatorias» del jugador es una pestaña de su agenda; la dirección de antes lleva a ella', async () => {
+    storeSession({ account: playerAccount() });
+    expect((await go('/mi-agenda/convocatorias')).name).toBe('my-callups');
+    expect((await go('/mis-convocatorias')).fullPath).toBe('/mi-agenda/convocatorias');
+
+    // Las demás cuentas no firman convocatorias: van a su propia agenda.
+    setActivePinia(createPinia());
+    storeSession({ account: coachAccount() });
+    await go('/liga');
+    expect((await go('/mis-convocatorias')).name).toBe('agenda');
+
+    setActivePinia(createPinia());
+    storeSession({ account: clubAccount() });
+    await go('/liga');
+    expect((await go('/mi-agenda/convocatorias')).name).toBe('club-agenda');
+  });
+
   it('el seguimiento: el técnico lo tiene en su agenda; el club, no lo tiene', async () => {
     storeSession({ account: coachAccount() });
     expect((await go('/seguimiento')).name).toBe('agenda-follows');

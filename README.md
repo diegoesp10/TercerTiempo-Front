@@ -369,16 +369,25 @@ el árbitro acaba de cerrar).
 
 **Jugador**: el cuerpo técnico genera el código personal de su ficha (o le pasa el «Enlace de alta») → *Darme de alta*
 → «Jugador» → «Con código de mi club» y el código: aparece la única ficha que autoriza → **«Crear mi cuenta y vincular
-mi ficha»** (la cuenta se crea con el nombre de la ficha y el código solo vale una vez) → *Mi panel*: convocatorias y
-entrenamientos pendientes, su temporada, sus dorsales, su aporte al equipo, frente a la liga (y «Compárate con los de
-tu puesto», que abre *En la liga*), sus gráficos, sus sugerencias al acta y sus últimas actas. *Mi plantilla* y *Partidos* muestran la plantilla y las actas de su equipo;
-*Mis convocatorias*, las que tiene que firmar y los entrenamientos a los que puede avisar de que falta. *Agenda*
-(`/mi-agenda`, `PlayerAgendaView` con `components/trainings/SquadAgendaBoard`) es la de su plantilla, la única que
-tiene (la plantilla ya no tiene pestaña «Agenda»): el calendario (`TrainingCalendar`: Mes, Semana, Día y Lista) con los
-entrenamientos y partidos de `GET /api/squads/{id}/agenda`, «Lo próximo» al lado (`AgendaList`), el entrenamiento
-abierto ahí mismo (`TrainingSessionModal`: sus ejercicios y «No podré ir» / «Al final sí voy»; `?sesion=` lo abre al
-entrar, como llegan los avisos y los enlaces de *Mi panel* y *Mis convocatorias*), el partido en su convocatoria, para
-firmarla, y la biblioteca de la plantilla en solo lectura. En *Mi perfil*
+mi ficha»** (la cuenta se crea con el nombre de la ficha y el código solo vale una vez) → *Mi panel*: su próxima
+convocatoria de partido y, aparte, sus próximos entrenamientos, su temporada, sus dorsales, su aporte al equipo, frente a la liga (y «Compárate con los de
+tu puesto», que abre *En la liga*), sus gráficos, sus sugerencias al acta y sus últimas actas. *Mi plantilla* y *Partidos* muestran la plantilla y las actas de su equipo.
+*Agenda* (`/mi-agenda`, `PlayerAgendaLayoutView`) es la de su plantilla, la única que tiene (la plantilla ya no tiene
+pestaña «Agenda»), con dos pestañas (`ResponsiveTabs`):
+
+- *Calendario* (`/mi-agenda`, `PlayerAgendaView` con `components/trainings/SquadAgendaBoard`): el calendario
+  (`TrainingCalendar`: Mes, Semana, Día y Lista) con los entrenamientos y partidos de `GET /api/squads/{id}/agenda`,
+  «Lo próximo» al lado (`AgendaList`), el entrenamiento abierto ahí mismo (`TrainingSessionModal`: sus ejercicios y «No
+  podré ir» / «Al final sí voy»; `?sesion=` lo abre al entrar, como llegan los avisos de entrenamiento y los enlaces de
+  *Mi panel*), el partido en su convocatoria, para firmarla, y la biblioteca de la plantilla en solo lectura.
+- *Mis convocatorias* (`/mi-agenda/convocatorias`, `MyCallUpsView`), solo de partidos: las que tiene que firmar (o, si
+  no va, darse por enterado), con la cita y las notas, y las de los partidos ya jugados, plegadas. La pestaña cuenta las
+  que faltan por contestar (`composables/usePlayerCallUps`: la agenda y la pestaña leen las mismas, así que al firmar
+  el número cambia a la vez). Los entrenamientos no están aquí: no son convocatorias ni se firman. Hasta el 05-12-2026
+  era una entrada propia de la cabecera; `/mis-convocatorias` (la de los avisos de antes) lleva a esta pestaña, y las
+  demás cuentas que abren cualquiera de las dos van a su propia agenda.
+
+En *Mi perfil*
 (icono de la cabecera): foto (asistente con recorte automático y editor a mano, todo en el navegador), quién ve su
 perfil, ajustes y desvincularse. Una cuenta de jugador sin plantilla se vincula luego en `/invitacion` («Vincular mi
 ficha»).
@@ -708,7 +717,7 @@ src/
     │             ClubAgendaView (/club/agenda), ClubStorageView (/club/espacio)
     ├── attendance/ DoorBoxOfficeView (/taquilla/:token): la taquilla con el enlace de la puerta, sin cuenta
     ├── coach/    CoachHomeView, CoachProfileView, RedeemView (/codigo-acceso)
-    ├── player/   PlayerDashboardView, MyCallUpsView, PlayerAgendaView (/mi-agenda), MyProfileView
+    ├── player/   PlayerDashboardView, PlayerAgendaLayoutView (/mi-agenda, con PlayerAgendaView y MyCallUpsView), MyProfileView
     ├── squad/    SquadLayoutView (cabecera y pestañas) con SquadPlayersView, SquadMatchesView, SquadStatsView,
     │             SquadCompareView, SquadPlayerProfileView y MatchSheetView (el partido); las antiguas direcciones de
     │             la convocatoria y de la agenda redirigen (a su pestaña y a la agenda de cada cuenta), salvo la de

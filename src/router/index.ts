@@ -147,9 +147,19 @@ const router = createRouter({
     { path: '/liga', name: 'league', component: () => import('@/views/LeagueView.vue'), meta: { root: true } },
     // Pases por partido: canjear un código (o el enlace /pase/CÓDIGO), los pases propios y, para el club, solicitudes, precios y ventas.
     { path: '/pase/:code?', name: 'pass', component: () => import('@/views/passes/PassRedeemView.vue'), props: true, meta: { requiresAuth: true, profileOnly: true } },
-    { path: '/mis-convocatorias', name: 'my-callups', component: () => import('@/views/player/MyCallUpsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
-    // La agenda del jugador: la de su plantilla (el calendario y «Lo próximo»).
-    { path: '/mi-agenda', name: 'player-agenda', component: () => import('@/views/player/PlayerAgendaView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
+    // La agenda del jugador: la de su plantilla, con el calendario («Lo próximo» incluido) y sus convocatorias de partido
+    // en pestañas. «Mis convocatorias» tenía su propia entrada en la cabecera hasta el 05-12-2026: su dirección (la de
+    // los avisos de antes) sigue valiendo.
+    {
+      path: '/mi-agenda',
+      component: () => import('@/views/player/PlayerAgendaLayoutView.vue'),
+      meta: { requiresAuth: true, profileOnly: true, root: true },
+      children: [
+        { path: '', name: 'player-agenda', component: () => import('@/views/player/PlayerAgendaView.vue') },
+        { path: 'convocatorias', name: 'my-callups', component: () => import('@/views/player/MyCallUpsView.vue') },
+      ],
+    },
+    { path: '/mis-convocatorias', redirect: { name: 'my-callups' } },
     { path: '/mis-pases', name: 'my-passes', component: () => import('@/views/passes/MyPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     // Herramientas propias del jugador y del técnico, con club o sin él. El jugador tiene su seguimiento (y, con plantilla,
     // la agenda de esta, arriba); el técnico, su Agenda: el calendario (sus sesiones y, con plantilla, sus partidos y
@@ -246,6 +256,8 @@ router.beforeEach(async (to) => {
   }
   if (AGENDA_ROUTES.has(String(to.name)) && auth.isAuthenticated && !auth.isCoach) return { name: 'home' };
 
+  // Las convocatorias de partido que se firman son solo del jugador: a las otras cuentas, su propia agenda.
+  if (to.name === 'my-callups' && auth.isAuthenticated && !auth.isPlayer) return { name: auth.isCoach ? 'agenda' : 'club-agenda', replace: true };
   return true;
 });
 

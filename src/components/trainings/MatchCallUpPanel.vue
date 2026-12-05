@@ -31,7 +31,7 @@ import { callUpResponseLabels, callUpResponseTone, formatKickoff, positionLabels
  * La convocatoria de un partido, en su pestaña de la página del partido (el partido, la fecha, el campo y la previa ya
  * los da la página): el cuerpo técnico elige quién va (por posición, viendo cuántos lleva de cada una), pone la cita
  * (día, hora y un campo de la liga con su mapa, o un sitio alternativo escrito a mano), la repasa y la envía (se avisa a
- * toda la plantilla, al que va y al que no); cada jugador la firma desde aquí o desde «Mis convocatorias». Como en un
+ * toda la plantilla, al que va y al que no); cada jugador la firma desde aquí o desde «Agenda › Mis convocatorias». Como en un
  * chat, el cuerpo técnico ve un check cuando le ha llegado y el doble check verde cuando el jugador la ha abierto; la
  * firma va aparte. No hay «no puedo» para los partidos: lo que cambie se habla con el cuerpo técnico. Se pone al día
  * sola mientras la pestaña está abierta: quien la tenga delante ve al momento quién firma o la abre, sin recargar.
