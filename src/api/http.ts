@@ -117,6 +117,18 @@ function sessionExpired(): ApiError {
   });
 }
 
+/**
+ * Una lectura que no acaba (cobertura mala, la API colgada) se corta a los 20 s, en vez de dejar la barra de carga
+ * encendida para siempre, y se trata como una falta de conexión (status 0): useAsync lleva a la página de error con su
+ * «Reintentar» y la taquilla pasa a sin conexión. Las escrituras no se cortan: podrían haberse hecho igual en la API, y
+ * repetirlas a ciegas guardaría dos veces.
+ */
+const READ_TIMEOUT_MS = 20_000;
+
+function tooSlow(path: string): ApiError {
+  return new ApiError(0, { title: 'Sin respuesta', detail: path.startsWith('/media') ? 'El servicio de vídeo está tardando demasiado en responder. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' : 'Atilen está tardando demasiado en responder. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' });
+}
+
 function unreachable(path = ''): ApiError {
   return new ApiError(0, { title: 'Sin conexión', detail: path.startsWith('/media') ? 'No hemos podido conectar con el servicio de vídeo. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' : 'No hemos podido conectar con Atilen. Comprueba tu conexión a internet y vuelve a intentarlo en un momento.' });
 }
@@ -259,23 +271,27 @@ async function request<T>(path: string, options: RequestOptions, retried = false
   const season = useSeasonStore().selectedId;
   if (season) headers['X-Season'] = season;
 
+  const method = options.method ?? 'GET';
+  const signal = method === 'GET' ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined;
   const loading = useLoadingStore();
-  const task = options.silent ? null : loading.start(describeRequest(options.method ?? 'GET', path));
+  const task = options.silent ? null : loading.start(describeRequest(method, path));
   try {
     let response: Response;
     let text: string;
     try {
       response = await fetch(`${originOf(path)}${path}`, {
-        method: options.method ?? 'GET',
+        method,
         headers,
         body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
         // Entrar, darse de alta y cambiar la contraseña dejan la cookie de la sesión (en desarrollo la API está en otro
         // puerto); las demás peticiones no la necesitan.
         credentials: path.startsWith('/api/auth/') ? 'include' : 'same-origin',
+        signal,
       });
+      // También cuenta lo que tarda en llegar el cuerpo: la señal corta la lectura a medias.
       text = await response.text();
     } catch {
-      throw unreachable(path);
+      throw signal?.aborted ? tooSlow(path) : unreachable(path);
     }
     let data: unknown = null;
     try { data = text ? JSON.parse(text) : null; } catch {
