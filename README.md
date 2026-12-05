@@ -183,9 +183,16 @@ exige aceptar las dos primeras. Los datos del titular (razón social, NIF, domic
 pago, envío de correos), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
 valores entre corchetes son marcadores que hay que rellenar antes de abrir el servicio al público. El catálogo de
 cookies sale de la base de datos (se edita en `/jobs`, *Cookies*; publicar una versión nueva vuelve a pedir el
-consentimiento) y la política explica cada dato por lo que hace, sin su nombre técnico. `CookieBanner` pide la elección
-al entrar (aceptar y rechazar pesan lo mismo) y «Configurar cookies», en el pie, la cambia; la analítica propia
-(`utils/analytics.ts`) no crea ni envía nada sin consentimiento y nada sale a terceros. Los textos están redactados
+consentimiento) y la política explica cada dato por lo que hace, sin su nombre técnico. `CookieBanner` es una tarjeta
+flotante con dos caras: el aviso al entrar (personalizar, rechazar todo o aceptar todo, que pesan lo mismo) y las
+preferencias por categorías, con un interruptor cada una (necesarias y preferencias fijas, analítica apagada de salida).
+Se abre en cualquier momento desde «Preferencias de cookies» del pie, con el icono del interruptor
+(`PrivacyChoicesIcon`). La elección vale un año o hasta que cambie la política, se comparte entre pestañas y, si el
+navegador manda la señal GPC, el panel lo avisa. Lo que depende del permiso arranca y se para con `whenAllowed`
+(`utils/consentScripts.ts`): la analítica propia (`utils/analytics.ts`) no escucha, no crea ni envía nada sin
+consentimiento y nada sale a terceros; un script de terceros se deja en `index.html` como
+`<script type="text/plain" data-cookie-category="Analytics" src="…">` y solo se carga con permiso (al retirarlo, se
+recarga la página). Los textos están redactados
 conforme al RGPD/LOPDGDD para el modelo actual (cuentas de club, cuerpo técnico y jugador, solo de mayores de edad;
 datos de fuentes públicas; nota calculada; pases por partido; vídeo y su análisis; lesiones con sus documentos;
 notificaciones push) y conviene que los revise un abogado antes de comercializar la aplicación.
@@ -666,7 +673,7 @@ src/
 │   ├── admin/        paneles de /jobs y AdminMfaStep (segundo factor)
 │   ├── search/       SearchPalette, SearchTrigger, DashboardSearch
 │   └── alerts/ (AlertBell), charts/, clubs/ (ClubPicker, ClubCrestEditor, VerifiedBadge), home/ (escaparates de la portada),
-│       legal/, privacy/ (CookieBanner), settings/ (PushSettingsCard: las notificaciones) y suggestions/
+│       legal/, privacy/ (CookieBanner, PrivacyChoicesIcon), settings/ (PushSettingsCard: las notificaciones) y suggestions/
 │       (sugerencias de los jugadores al acta)
 └── views/        HomeView (portada o panel de cada cuenta), LoginView, RegisterView, ForgotPasswordView
                   (/recuperar-contrasena), ResetPasswordView (/contrasena-nueva), VerifyAccountView
