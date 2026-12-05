@@ -553,8 +553,9 @@ GitHub Actions, en `.github/workflows/`:
   `pnpm install --frozen-lockfile` (Node 24 y pnpm 10.33.0, como la imagen) y pasa la paleta, el type-check y el build,
   y también `pnpm lint` y `pnpm test` en cuanto existan esos scripts, sin tocar el workflow. El resumen de cada ejecución
   lleva el tamaño del build, del archivo más pesado al más ligero y en gzip (`scripts/bundle-report.mjs`), y si los tests
-  dejan `coverage/`, se guarda como artefacto. En paralelo construye la imagen de Docker (amd64 y arm64) sin publicarla,
-  para que un cambio que rompe el Dockerfile o el Nginx se vea en la pull request.
+  dejan `coverage/`, se guarda como artefacto. En paralelo pasa los tests de punta a punta (`pnpm test:e2e`, en
+  Chromium; si fallan, guarda `playwright-report/` y `test-results/` como artefacto) y construye la imagen de Docker
+  (amd64 y arm64) sin publicarla, para que un cambio que rompe el Dockerfile o el Nginx se vea en la pull request.
 - **Despliegue** (`deploy.yml`): en cada push a `main`. Pasa el mismo CI, publica la imagen en GHCR
   (`ghcr.io/diegoesp10/atilen-front`, con las etiquetas `sha-<commit>`, `main` y `latest`) y, si el despliegue está
   encendido, la arranca en el servidor por SSH: copia `compose.yaml` y ejecuta allí `deploy/remote-deploy.sh`, que baja la

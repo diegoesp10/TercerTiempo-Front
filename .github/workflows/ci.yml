@@ -1,7 +1,8 @@
 # Integración continua del frontal: en cada pull request a develop o main, en cada push a develop y, antes de
-# desplegar, desde deploy.yml (workflow_call). Dos trabajos en paralelo:
+# desplegar, desde deploy.yml (workflow_call). Tres trabajos en paralelo:
 #   - checks: instalación con el lockfile, paleta, lint (si existe), type-check, tests (si existen) y build, con el
 #     informe del tamaño del build en el resumen de la ejecución.
+#   - e2e: los tests de punta a punta (Playwright, con la API simulada) en Chromium, si hay script "test:e2e".
 #   - docker: construye la imagen de producción (sin publicarla) para que un cambio que rompe el Dockerfile o el
 #     Nginx se vea en la pull request y no al desplegar.
 name: CI
@@ -79,6 +80,59 @@ jobs:
         with:
           name: coverage
           path: coverage/
+          retention-days: 14
+
+  e2e:
+    name: Tests de punta a punta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      # Sin script "test:e2e" el trabajo termina aquí, en verde.
+      - name: ¿Hay tests de punta a punta?
+        id: e2e
+        run: |
+          if jq -e '.scripts["test:e2e"]' package.json >/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Sin script \`test:e2e\`: no hay tests de punta a punta que ejecutar." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - if: steps.e2e.outputs.run == 'true'
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          cache: true
+
+      - if: steps.e2e.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Instalar dependencias
+        if: steps.e2e.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+
+      # Solo Chromium: el proyecto de móvil (Pixel 7) también lo usa.
+      - name: Instalar Chromium
+        if: steps.e2e.outputs.run == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      # playwright.config.ts construye la web con --mode e2e en dist-e2e/ y la sirve con vite preview.
+      - name: Tests de punta a punta
+        if: steps.e2e.outputs.run == 'true'
+        run: pnpm test:e2e
+
+      - name: Guardar el informe y las trazas
+        if: ${{ failure() && steps.e2e.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
           retention-days: 14
 
   docker:
