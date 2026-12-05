@@ -14,3 +14,5 @@ playwright-report
 *.ps1
 compose*.yaml
 package-lock.json
+.github
+deploy

@@ -62,14 +62,13 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // Librerías pesadas en chunks propios con nombre estable: se cachean entre despliegues y solo se descargan
-        // en las páginas que las usan (ECharts en estadísticas y comparador, Three.js para el campo de fondo).
+        // en las páginas que las usan (ECharts en estadísticas y comparador, FullCalendar en las agendas).
         // Cada grupo arrastra sus dependencias, así que Vue va primero (más prioridad): si no, vue-echarts se llevaría
         // el runtime de Vue al chunk de ECharts y la carga inicial de cualquier página descargaría ECharts entero.
         codeSplitting: {
           groups: [
             { name: 'vue', test: /[\\/]node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:vue|@vue|vue-router|pinia)[\\/]/, priority: 40 },
             { name: 'echarts', test: /[\\/]node_modules[\\/].*(?:echarts|zrender)[\\/]/, priority: 30 },
-            { name: 'three', test: /[\\/]node_modules[\\/].*[\\/]three[\\/]/, priority: 20 },
             // El calendario de la agenda con lo que arrastra (preact y el polyfill de Temporal): aparte de la vista, que
             // así se pinta sin esperarlo.
             { name: 'fullcalendar', test: /[\\/]node_modules[\\/].*(?:@fullcalendar|preact|temporal-polyfill)[\\/]/, priority: 10 },
@@ -77,7 +76,7 @@ export default defineConfig({
         },
       },
     },
-    // ECharts y Three.js superan los 500 kB sin comprimir por naturaleza; el aviso por defecto no aporta nada aquí.
+    // ECharts supera los 500 kB sin comprimir por naturaleza; el aviso por defecto no aporta nada aquí.
     chunkSizeWarningLimit: 750,
   },
 });

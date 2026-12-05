@@ -5,7 +5,9 @@ name: atilen-front
 # la misma en los dos. Start-Docker.ps1 arranca antes la API si hace falta.
 services:
   web:
-    image: atilen-web:local
+    # En local se construye aquí (atilen-web:local). En el servidor, el despliegue (deploy/remote-deploy.sh) pone la
+    # imagen ya publicada en GHCR con ATILEN_WEB_IMAGE y arranca sin construir.
+    image: ${ATILEN_WEB_IMAGE:-atilen-web:local}
     container_name: atilen-web
     build:
       context: .

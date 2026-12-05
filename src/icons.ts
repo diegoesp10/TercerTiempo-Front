@@ -1,5 +1,6 @@
-import { config, library } from '@fortawesome/fontawesome-svg-core';
+import { defineComponent, h, type PropType } from 'vue';
 import {
+  type IconDefinition,
   faArrowDownWideShort,
   faArrowLeft,
   faArrowRightArrowLeft,
@@ -127,16 +128,17 @@ import {
   faHandshake,
   faEnvelope,
 } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
 /**
- * Iconos de Font Awesome que usa la interfaz (solo los registrados aquí entran en el bundle).
- * Se usan como <Icon icon="chevron-down" />.
+ * Iconos de Font Awesome que usa la interfaz (solo los de esta lista entran en el bundle). Se usan como
+ * <Icon icon="chevron-down" />, con `spin` para que gire.
+ *
+ * El <svg> lo pinta este componente con el dibujo de cada icono, sin el núcleo de Font Awesome ni su componente de Vue:
+ * eran unos 65 kB del chunk de entrada (más de 20 kB comprimidos) para hacer lo mismo. Sale el mismo marcado que antes
+ * (clases svg-inline--fa y fa-<nombre>, data-icon, role="img"), así que las clases de tamaño y color de cada vista no
+ * cambian. Sus reglas de CSS, las pocas que se usan, están en style.css.
  */
-// Su CSS entra por style.css en la capa base: inyectado sin capa pisaría los h-*/w-* de cada icono (1em × 1.25em).
-config.autoAddCss = false;
-
-library.add(
+const definitions: IconDefinition[] = [
   faArrowDownWideShort,
   faArrowLeft,
   faArrowRightArrowLeft,
@@ -263,6 +265,49 @@ library.add(
   faDesktop,
   faHandshake,
   faEnvelope,
-);
+];
 
-export { FontAwesomeIcon as Icon };
+/** Cada icono por su nombre y por sus alias (`times` es `xmark`), como los registraba library.add. */
+const byName = new Map<string, IconDefinition>();
+for (const definition of definitions) {
+  byName.set(definition.iconName, definition);
+  for (const alias of definition.icon[2]) if (typeof alias === 'string') byName.set(alias, definition);
+}
+
+export const Icon = defineComponent({
+  name: 'Icon',
+  props: {
+    icon: { type: String, required: true },
+    spin: { type: Boolean, default: false },
+    /** Texto del icono: sale al pasar el ratón y es lo que lee el lector de pantalla. */
+    title: { type: String as PropType<string | null>, default: null },
+  },
+  setup(props, { attrs }) {
+    return () => {
+      const definition = byName.get(props.icon);
+      if (!definition) {
+        if (import.meta.env.DEV) console.warn(`<Icon>: «${props.icon}» no está en src/icons.ts`);
+        return null;
+      }
+      const [width, height, , , path] = definition.icon;
+      // Decorativo salvo que tenga nombre propio: sin él, el lector de pantalla se lo salta. Un aria-hidden explícito
+      // (atributo del que lo usa) manda sobre esto.
+      const labelled = !!props.title || attrs['aria-label'] != null || attrs['aria-labelledby'] != null;
+      return h(
+        'svg',
+        {
+          class: ['svg-inline--fa', `fa-${definition.iconName}`, { 'fa-spin': props.spin }],
+          'data-prefix': definition.prefix,
+          'data-icon': definition.iconName,
+          role: 'img',
+          viewBox: `0 0 ${width} ${height}`,
+          'aria-hidden': labelled ? undefined : 'true',
+        },
+        [
+          props.title ? h('title', props.title) : null,
+          ...(Array.isArray(path) ? path : [path]).map((d) => h('path', { fill: 'currentColor', d })),
+        ],
+      );
+    };
+  },
+});

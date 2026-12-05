@@ -36,64 +36,11 @@ async function startWind() {
   const context = target.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
   if (!context) return;
 
-  const THREE = await import('three');
+  const { createGrassWind } = await import('./grassWind');
   if (unmounted) return;
-
-  const renderer = new THREE.WebGLRenderer({ canvas: target, context, alpha: false, antialias: false });
-  const scene = new THREE.Scene();
-  const camera = new THREE.Camera();
-  const texture = new THREE.Texture(image);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  const uniforms = {
-    uPhoto: { value: texture },
-    uCrop: { value: new THREE.Vector2(1, 1) },
-    uPhotoPixel: { value: new THREE.Vector2(1, 1) },
-    uTime: { value: 0 },
-  };
-  const material = new THREE.ShaderMaterial({
-    uniforms,
-    depthTest: false,
-    depthWrite: false,
-    vertexShader: `
-      varying vec2 vPhoto;
-      uniform vec2 uCrop;
-      void main() {
-        vPhoto = vec2(0.5 + (uv.x - 0.5) * uCrop.x, 1.0 - (1.0 - uv.y) * uCrop.y);
-        gl_Position = vec4(position.xy, 0.0, 1.0);
-      }
-    `,
-    fragmentShader: `
-      varying vec2 vPhoto;
-      uniform sampler2D uPhoto;
-      uniform vec2 uPhotoPixel;
-      uniform float uTime;
-
-      float grassMask(vec3 color) {
-        return smoothstep(0.014, 0.055, color.g - max(color.r, color.b));
-      }
-
-      void main() {
-        vec3 original = texture2D(uPhoto, vPhoto).rgb;
-        float foreground = 1.0 - smoothstep(0.10, 0.53, vPhoto.y);
-        float grass = grassMask(original) * foreground;
-
-        // Rachas superpuestas de menos de dos píxeles. La pintura y el horizonte quedan fijos.
-        float gust = sin(dot(vPhoto, vec2(19.0, 24.0)) - 0.95 * uTime);
-        float flutter = sin(dot(vPhoto, vec2(58.0, -47.0)) + 1.65 * uTime);
-        vec2 drift = vec2(1.3 * gust + 0.5 * flutter, 0.35 * gust - 0.15 * flutter);
-        vec3 displaced = texture2D(uPhoto, vPhoto + drift * uPhotoPixel * foreground).rgb;
-        vec3 color = mix(original, displaced, grass * grassMask(displaced));
-
-        gl_FragColor = vec4(color, 1.0);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const geometry = new THREE.PlaneGeometry(2, 2);
-  const plate = new THREE.Mesh(geometry, material);
-  plate.frustumCulled = false;
-  scene.add(plate);
+  const wind = createGrassWind(context, image);
+  if (!wind) return;
+  let time = 0;
 
   let frame = 0;
   let lastDraw = 0;
@@ -101,7 +48,7 @@ async function startWind() {
   let contextLost = false;
   const canAnimate = () => !contextLost && !reducedMotion.matches && !smallScreen.matches;
   const shouldAnimate = () => canAnimate() && !document.hidden && !anyLayerOpen.value && performance.now() - lastInput < IDLE_MS;
-  const draw = () => renderer.render(scene, camera);
+  const draw = () => wind.draw(time);
 
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = stage;
@@ -111,11 +58,14 @@ async function startWind() {
     const displayHeight = image.naturalHeight * fit;
     // En pantallas de alta densidad, tantos píxeles como tiene la foto y no más: si no, al empezar el viento el césped
     // se vería más borroso que la imagen fija.
-    renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio || 1, 1 / fit)));
-    renderer.setSize(width, height, false);
     // Mismo encuadre que object-fit: cover y object-position: center top.
-    uniforms.uCrop.value.set(width / displayWidth, height / displayHeight);
-    uniforms.uPhotoPixel.value.set(1 / displayWidth, 1 / displayHeight);
+    wind.resize(
+      width,
+      height,
+      Math.max(1, Math.min(window.devicePixelRatio || 1, 1 / fit)),
+      [width / displayWidth, height / displayHeight],
+      [1 / displayWidth, 1 / displayHeight],
+    );
     if (showMotion.value && !document.hidden) draw();
   };
 
@@ -131,7 +81,7 @@ async function startWind() {
     }
     frame = requestAnimationFrame(tick);
     if (lastDraw && now - lastDraw < FRAME_MS) return;
-    if (lastDraw) uniforms.uTime.value += Math.min(now - lastDraw, 100) / 1000;
+    if (lastDraw) time += Math.min(now - lastDraw, 100) / 1000;
     lastDraw = now;
     draw();
     showMotion.value = true;
@@ -169,10 +119,7 @@ async function startWind() {
     reducedMotion.removeEventListener('change', onActivity);
     smallScreen.removeEventListener('change', onActivity);
     target.removeEventListener('webglcontextlost', onContextLost);
-    geometry.dispose();
-    material.dispose();
-    texture.dispose();
-    renderer.dispose();
+    wind.dispose();
   };
 }
 

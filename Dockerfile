@@ -1,5 +1,7 @@
 # Contexto de build: la raíz de este repositorio.
-FROM node:24-alpine AS build
+# El build de Vue corre en la arquitectura de quien construye ($BUILDPLATFORM): su resultado son archivos estáticos que
+# valen para cualquiera, y así la imagen de arm64 del CI no necesita emular Node.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 COPY package.json pnpm-lock.yaml ./

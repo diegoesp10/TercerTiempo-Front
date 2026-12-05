@@ -40,12 +40,12 @@ La API vive en su propio repositorio: [Atilen-Back](https://github.com/diegoesp1
   (`src/charts/theme.ts`) y en un chunk aparte que solo se descarga en las páginas con gráficos
 - [FullCalendar 7](https://fullcalendar.io) (`@fullcalendar/vue3`, con `temporal-polyfill`) para las agendas (la del
   técnico y la del club), también en su propio chunk
-- [Three.js](https://threejs.org) usado directamente y solo para mover con el viento el césped del fondo (`GrassField`)
 - [Plyr](https://plyr.io) para el reproductor de vídeo, jsPDF para el acta en papel y `qrcode` para el QR del segundo
   factor del administrador
 - MediaPipe Tasks Vision (`@mediapipe/tasks-vision`) para recortar en el navegador la foto de la ficha: modelo en
   `public/models` y motor WASM en `public/vendor/mediapipe`, servidos desde la propia web
-- Font Awesome 7 (`src/icons.ts` registra solo los que se usan; `<Icon icon="chevron-down" />`) y la tipografía
+- Los iconos de Font Awesome 7 (`@fortawesome/free-solid-svg-icons`): `src/icons.ts` lista solo los que se usan y los
+  pinta su propio `<Icon icon="chevron-down" />`, sin el núcleo de Font Awesome ni su componente de Vue; y la tipografía
   **Archivo**, también servida desde la propia web (`@fontsource-variable/archivo`)
 
 Solo dependencias con licencia libre para publicar y vender el servicio: MIT o Apache 2.0 (la fuente, OFL 1.1; los
@@ -96,7 +96,7 @@ seguir el enlace.
 
 Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
 la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en escritorio, se mueve con el viento con
-un shader de Three.js; se queda quieta con «reducir movimiento», en pantallas pequeñas o táctiles, con poca memoria o
+un shader de WebGL 2 escrito a mano (`grassWind.ts`, sin librerías); se queda quieta con «reducir movimiento», en pantallas pequeñas o táctiles, con poca memoria o
 sin WebGL 2, se para con una ventana abierta o tras 20 s sin actividad, y con «ahorro de datos» no se carga. Las
 pantallas de acceso (`AuthPanel`) llevan la pizarra táctica de `AuthPitchPlay`, una jugada que se dibuja sola en bucle;
 lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo (`BrandMark`, el mismo dibujo
@@ -467,7 +467,7 @@ administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 | Script | Qué hace |
 |---|---|
 | `pnpm dev` | Servidor de desarrollo con HMR |
-| `pnpm build` | Comprobación de la paleta (`scripts/check-palette.mjs`), type-check (`vue-tsc -b`) y build de producción en `dist/`, con un `.gz` de cada archivo de texto. Las librerías pesadas van en chunks propios y estables (`vite.config.ts` → `codeSplitting.groups`): `vue` (con `vue-router` y `pinia`), `echarts` (solo en las páginas con gráficos), `three` (el césped del fondo) y `fullcalendar` (la agenda) |
+| `pnpm build` | Comprobación de la paleta (`scripts/check-palette.mjs`), type-check (`vue-tsc -b`) y build de producción en `dist/`, con un `.gz` de cada archivo de texto. Las librerías pesadas van en chunks propios y estables (`vite.config.ts` → `codeSplitting.groups`): `vue` (con `vue-router` y `pinia`), `echarts` (solo en las páginas con gráficos) y `fullcalendar` (la agenda) |
 | `pnpm preview` | Sirve el build de producción |
 | `pnpm typecheck` | Solo type-check |
 | `pnpm lint:colors` | Solo la comprobación de la paleta: falla con un tono de Tailwind sin token ni justificación |
@@ -545,13 +545,63 @@ con https como el del piloto.
   en memoria y 64 MB de memoria; el puerto solo escucha en `127.0.0.1` (en toda la red local con `-Red`) y
   `GET /healthz` es su comprobación de salud.
 
+## CI/CD
+
+GitHub Actions, en `.github/workflows/`:
+
+- **CI** (`ci.yml`): en cada pull request a `develop` o `main` y en cada push a `develop`. Instala con
+  `pnpm install --frozen-lockfile` (Node 24 y pnpm 10.33.0, como la imagen) y pasa la paleta, el type-check y el build,
+  y también `pnpm lint` y `pnpm test` en cuanto existan esos scripts, sin tocar el workflow. El resumen de cada ejecución
+  lleva el tamaño del build, del archivo más pesado al más ligero y en gzip (`scripts/bundle-report.mjs`), y si los tests
+  dejan `coverage/`, se guarda como artefacto. En paralelo construye la imagen de Docker (amd64 y arm64) sin publicarla,
+  para que un cambio que rompe el Dockerfile o el Nginx se vea en la pull request.
+- **Despliegue** (`deploy.yml`): en cada push a `main`. Pasa el mismo CI, publica la imagen en GHCR
+  (`ghcr.io/diegoesp10/atilen-front`, con las etiquetas `sha-<commit>`, `main` y `latest`) y, si el despliegue está
+  encendido, la arranca en el servidor por SSH: copia `compose.yaml` y ejecuta allí `deploy/remote-deploy.sh`, que baja la
+  imagen, la arranca y espera a que `/healthz` responda; si no llega a estar sana, vuelve a la que había y el despliegue
+  falla. Después prueba la web publicada. Hay un solo despliegue a la vez, y el siguiente espera.
+- **Volver a una versión**: *Actions → Despliegue → Run workflow* en `main` con la etiqueta de la imagen (p. ej.
+  `sha-1a2b3c4`) despliega esa imagen tal cual, sin CI ni build. En el servidor, `deployments.log` apunta cada despliegue.
+- Dependabot abre una pull request al mes contra `develop` con las acciones de los workflows al día.
+
+**Encender el despliegue** (hasta entonces, cada push a `main` solo publica la imagen):
+
+1. En el servidor: Docker con Compose v2, un usuario para desplegar en el grupo `docker` con su propia clave SSH y, delante,
+   un proxy con https (Caddy, Nginx, un túnel de Cloudflare…) hacia `127.0.0.1:8180`. La API y el servicio de vídeo
+   (Atilen-Back) van en la misma red `atilen-net`, como `api` y `videos`; el despliegue crea la red si no existe.
+2. En GitHub, *Settings → Environments*: crear `production`, limitado a la rama `main` (y con aprobación manual, si se
+   quiere un botón antes de cada despliegue), con los secretos de abajo.
+3. En *Settings → Secrets and variables → Actions → Variables*: las variables del repositorio. `DEPLOY_ENABLED=true` lo
+   enciende; si falta alguna obligatoria, el despliegue falla diciendo cuál.
+4. El paquete de GHCR nace privado: hacerlo público en sus ajustes (solo lleva la web ya compilada, la misma que descarga
+   cualquier navegador) o dar al servidor un token con `read:packages` en `GHCR_PULL_TOKEN`.
+
+| Nombre | Dónde | Para qué |
+|---|---|---|
+| `DEPLOY_ENABLED` | variable | `true` para desplegar. Sin ella, solo se publica la imagen |
+| `DEPLOY_HOST` | variable | servidor, por nombre o IP (obligatoria) |
+| `DEPLOY_USER` | variable | usuario SSH del servidor (obligatoria) |
+| `DEPLOY_PORT` | variable | puerto SSH (22 por defecto) |
+| `DEPLOY_PATH` | variable | carpeta del servidor donde va `compose.yaml` (`/opt/atilen/frontend` por defecto) |
+| `PRODUCTION_URL` | variable | dirección pública, p. ej. `https://atilen.example`: enlace del entorno y prueba tras desplegar |
+| `TT_WEB_BIND`, `TT_WEB_PORT` | variables | dónde escucha la web en el servidor (`127.0.0.1` y `8180` por defecto) |
+| `VITE_API_URL`, `VITE_MEDIA_URL` | variables | solo si la API o el vídeo no comparten origen con la web (vacías por defecto) |
+| `IMAGE_PLATFORMS` | variable | arquitecturas de la imagen (`linux/amd64,linux/arm64` por defecto) |
+| `GHCR_PULL_USER` | variable | dueño del token de GHCR (por defecto, el dueño del repositorio) |
+| `DEPLOY_SSH_KEY` | secreto de `production` | clave privada SSH del usuario de despliegue (obligatorio) |
+| `DEPLOY_SSH_KNOWN_HOSTS` | secreto de `production` | huella del servidor, la salida de `ssh-keyscan -p <puerto> <servidor>` (obligatorio) |
+| `GHCR_PULL_TOKEN` | secreto de `production` | token con `read:packages`, solo si el paquete de GHCR es privado |
+
 ## Estructura
 
 ```
+.github/          workflows/ci.yml (CI) y workflows/deploy.yml (imagen en GHCR y despliegue), dependabot.yml
+deploy/           remote-deploy.sh: lo que ejecuta el despliegue en el servidor (bajar, arrancar, volver atrás)
 public/           theme-init.js (tema antes de pintar), favicon, textures/grass (césped del fondo), models y
                   vendor/mediapipe (recorte de fotos), vendor/plyr (iconos y vídeo vacío del reproductor);
                   manifest.webmanifest, sw.js, offline.html e icons/ (la app instalable y las notificaciones)
-scripts/          check-palette.mjs: ningún tono de Tailwind sin token o sin justificar
+scripts/          check-palette.mjs: ningún tono de Tailwind sin token o sin justificar; bundle-report.mjs: tamaño
+                  del build para el resumen del CI
 src/
 ├── pwa.ts        la app instalable: registra el service worker, abre lo que se toca en una notificación y la
 │                 suscripción de cada sesión
