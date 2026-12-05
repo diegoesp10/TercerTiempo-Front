@@ -141,23 +141,26 @@ const { sorted, sortBy, state } = useSort<Row, SortKey>(rows, getters, 'match', 
 
     <template v-else>
       <!-- Con quién comparar: la media de todos los rivales o uno solo (su media, la ida o la vuelta). -->
-      <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm">
+      <!-- En estrecho, el desplegable arriba y «Media / Ida / Vuelta» debajo: en la misma fila el desplegable se aplasta;
+           y si tampoco cabe junto a «Comparar con», baja a su propia línea. -->
+      <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:w-96 sm:flex-nowrap">
           <span class="shrink-0 text-xs font-medium text-slate-600">Comparar con</span>
-          <SearchSelect v-model="compareWith" class="min-w-0 flex-1" :options="rivalOptions" size="sm" aria-label="Comparar con" nowrap />
+          <SearchSelect v-model="compareWith" class="min-w-36 flex-1" :options="rivalOptions" size="sm" aria-label="Comparar con" nowrap />
           <InfoTip label="Cómo se compara con un rival">
             Elige un rival para ver tus datos frente a los suyos: la media de los partidos contra él, la ida o la vuelta.
             Solo salen los rivales con datos apuntados en el acta interna. La ida y la vuelta van por el orden de las
             jornadas del calendario, aunque se jueguen en otro orden.
           </InfoTip>
         </div>
-        <ChoiceToggle v-if="rival" v-model="leg" class="w-full sm:w-auto" :options="legOptions" label="Qué partido contra este rival" size="xs" />
+        <ChoiceToggle v-if="rival" v-model="leg" class="self-start" :options="legOptions" label="Qué partido contra este rival" size="xs" />
       </div>
 
-      <!-- De quién es cada lado: tu equipo con su escudo a la izquierda y, a la derecha, sus rivales o el elegido. -->
+      <!-- De quién es cada lado: tu equipo con su escudo a la izquierda y, a la derecha, sus rivales o el elegido. En lo
+           más estrecho, sin escudos, para que los nombres no se partan letra a letra. -->
       <div class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
         <div class="flex min-w-0 items-center gap-2.5">
-          <TeamCrest v-if="ownTeam" :src="ownTeam.crestUrl" :name="ownTeam.name" :short-name="ownTeam.shortName" size="md" />
+          <TeamCrest v-if="ownTeam" class="max-[359px]:hidden" :src="ownTeam.crestUrl" :name="ownTeam.name" :short-name="ownTeam.shortName" size="md" />
           <div class="min-w-0">
             <p class="flex items-center gap-1.5 whitespace-nowrap text-2xs font-semibold uppercase tracking-wide text-accent-400">
               <span class="h-2 w-2 shrink-0 rounded-full bg-accent-400" />Tu equipo
@@ -172,10 +175,10 @@ const { sorted, sortBy, state } = useSort<Row, SortKey>(rows, getters, 'match', 
               {{ rivalCaption }}<span class="h-2 w-2 shrink-0 rounded-full bg-slate-400" />
             </p>
             <p class="break-words text-sm font-semibold leading-snug text-slate-900">{{ rival?.team.name ?? 'Sus rivales' }}</p>
-            <p v-if="legRow" class="text-xs text-slate-500">{{ venue(legRow.match) }} · {{ score(legRow.match) }}</p>
+            <p v-if="legRow" class="whitespace-nowrap text-xs text-slate-500">{{ venue(legRow.match) }} · {{ score(legRow.match) }}</p>
           </div>
-          <TeamCrest v-if="rival" :src="rival.team.crestUrl" :name="rival.team.name" :short-name="rival.team.shortName" size="md" />
-          <span v-else class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 text-slate-500 ring-1 ring-line">
+          <TeamCrest v-if="rival" class="max-[359px]:hidden" :src="rival.team.crestUrl" :name="rival.team.name" :short-name="rival.team.shortName" size="md" />
+          <span v-else class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 text-slate-500 ring-1 ring-line max-[359px]:hidden">
             <Icon icon="users" class="text-sm" />
           </span>
         </div>
