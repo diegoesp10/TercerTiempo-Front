@@ -2,7 +2,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { api } from '@/api';
 import { errorMessage } from '@/api/http';
+import AccountVerificationCard from '@/components/auth/AccountVerificationCard.vue';
 import ChangePasswordCard from '@/components/auth/ChangePasswordCard.vue';
+import VerifiedBadge from '@/components/clubs/VerifiedBadge.vue';
 import PlayerPhotoWizard from '@/components/players/PlayerPhotoWizard.vue';
 import PublicProfileToggle from '@/components/players/PublicProfileToggle.vue';
 import MyClubFirstCard from '@/components/settings/MyClubFirstCard.vue';
@@ -16,7 +18,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import { confirmDialog } from '@/composables/useConfirm';
 import { useAuthStore } from '@/stores/auth';
 import type { PlayerDto } from '@/types/api';
-import { positionLabels } from '@/utils/format';
+import { formatDate, positionLabels } from '@/utils/format';
 
 /**
  * «Mi perfil» del jugador: su cuenta, no sus números (esos están en «Mi panel»). La foto, quién ve su perfil completo,
@@ -76,10 +78,14 @@ async function leave() {
         <button type="button" class="btn-secondary btn-sm mt-3 py-1.5" @click="photoOpen = true">
           <Icon icon="camera" class="h-3 w-3" />{{ auth.player.photoUrl ? 'Cambiar mi foto' : 'Subir mi foto' }}
         </button>
-        <h2 class="mt-4 break-words font-display text-2xl font-bold leading-tight text-slate-900">{{ auth.displayName }}</h2>
+        <h2 class="mt-4 break-words font-display text-2xl font-bold leading-tight text-slate-900">
+          {{ auth.displayName }}
+          <VerifiedBadge v-if="auth.account?.verifiedAt" :since="auth.account.verifiedAt" :name="auth.displayName" kind="player" size="md" class="ml-1" />
+        </h2>
         <div class="mt-2 flex flex-wrap justify-center gap-1.5">
           <Badge tone="green">Jugador</Badge>
           <Badge tone="slate">{{ positionLabels[auth.player.position] }}</Badge>
+          <Badge v-if="!auth.account?.verifiedAt" tone="amber">Sin verificar</Badge>
         </div>
         <dl class="mt-5 w-full space-y-3 border-t border-line pt-4 text-left text-sm">
           <div>
@@ -94,6 +100,10 @@ async function leave() {
           <div v-if="squad">
             <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Competición</dt>
             <dd class="mt-0.5 text-slate-700">{{ squad.competitionName }} · {{ squad.seasonLabel }}</dd>
+          </div>
+          <div v-if="auth.account?.verifiedAt">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Verificación</dt>
+            <dd class="mt-0.5 text-slate-700">Verificada desde el {{ formatDate(auth.account.verifiedAt) }}</dd>
           </div>
         </dl>
       </aside>
@@ -113,6 +123,9 @@ async function leave() {
         </section>
 
         <h2 id="ajustes" class="pt-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Ajustes</h2>
+        <!-- Sin verificar, lo primero de los ajustes (a donde lleva «Ajustes» del menú): a qué correo llega el enlace y el
+             botón para mandarlo. -->
+        <AccountVerificationCard />
         <ThemeSettingsCard />
         <MyClubFirstCard />
         <PushSettingsCard />

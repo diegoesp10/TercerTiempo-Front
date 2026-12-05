@@ -138,8 +138,12 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
 - **Verificar la cuenta**: al terminar el alta llega al correo un enlace a `/verificar-cuenta#token` (`VerifyAccountView`,
   sin sesión y con el token tratado igual que el de la contraseña): `POST /api/auth/verify` verifica la cuenta y la página
   enseña la insignia con desde cuándo (si la cuenta de este navegador es esa, `auth.setAccount` la marca ya). Mientras
-  `account.verifiedAt` sea null, `VerificationBanner` (bajo la cabecera, en `AppShell`) lo recuerda con «Mandarme otro
-  correo» (`POST /api/auth/verification`, con el porqué en la «i»); se puede apartar hasta recargar.
+  `account.verifiedAt` sea null, `VerificationBanner` (bajo la cabecera, en `AppShell`) lo recuerda en cada página, con
+  el correo de la cuenta (el del token, `tokenEmail`) y «Mandarme otro correo» (`POST /api/auth/verification`, con el
+  porqué en la «i»); se puede apartar hasta recargar. En Ajustes (club y técnico) y en los ajustes de «Mi perfil»
+  (jugador) la banda no sale: va `AccountVerificationCard`, «Verifica tu cuenta», con el aviso, a qué correo llega y
+  «Mandarme el correo»; al volver a la pestaña pide la cuenta otra vez (`refreshAccount`) y, si ya está verificada, se
+  va. Verificada, «Cuenta» (o la ficha de «Mi perfil») dice «Verificada desde el…» con la insignia; si no, «Sin verificar».
 - **App instalable**: `public/manifest.webmanifest` (iconos en `public/icons/`, que salen del favicon con
   `node scripts/build-icons.mjs` (Chrome sin ventana); el de la pantalla de inicio del iPhone, en `index.html`) y el
   service worker `public/sw.js`, que `utils/serviceWorker.ts` registra cuando la página ya ha cargado (`src/pwa.ts`,

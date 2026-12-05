@@ -6,15 +6,19 @@ import { errorMessage } from '@/api/http';
 import InfoTip from '@/components/ui/InfoTip.vue';
 import { useAdminSessionStore } from '@/stores/adminSession';
 import { useAuthStore } from '@/stores/auth';
+import { tokenEmail } from '@/utils/password';
 
 /**
  * Banda bajo la cabecera mientras la cuenta no está verificada: darse de alta no basta, hay que abrir el enlace del
- * correo que llegó al terminar el alta. Desde aquí se pide otro (no llegó o caducó). Se puede apartar hasta que se
- * recargue la página. En la página del propio enlace no sale.
+ * correo que llegó al terminar el alta (dice a qué dirección). Desde aquí se pide otro (no llegó o caducó). Se puede
+ * apartar hasta que se recargue la página. En la página del propio enlace no sale, ni en Ajustes ni en «Mi perfil», que
+ * llevan su tarjeta «Verifica tu cuenta».
  */
 const auth = useAuthStore();
 const admin = useAdminSessionStore();
 const route = useRoute();
+const email = computed(() => tokenEmail(auth.token));
+const PAGES_WITH_CARD = new Set(['verify-account', 'settings', 'my-profile']);
 
 const hidden = ref(false);
 const sending = ref(false);
@@ -22,7 +26,7 @@ const sentTo = ref<string | null>(null);
 const error = ref<string | null>(null);
 
 const show = computed(
-  () => auth.isAuthenticated && !admin.isActive && !!auth.account && !auth.account.verifiedAt && !hidden.value && route.name !== 'verify-account',
+  () => auth.isAuthenticated && !admin.isActive && !!auth.account && !auth.account.verifiedAt && !hidden.value && !PAGES_WITH_CARD.has(String(route.name)),
 );
 
 // Otra cuenta en este navegador: lo de la anterior no vale.
@@ -54,7 +58,8 @@ async function resend() {
           Te hemos mandado el correo a <strong class="break-all">{{ sentTo }}</strong>: abre el enlace para verificar tu cuenta.
         </template>
         <template v-else>
-          <strong>Verifica tu cuenta:</strong> abre el enlace del correo que te mandamos al darte de alta.
+          <strong>Verifica tu cuenta:</strong> abre el enlace del correo que te mandamos al darte de alta<template v-if="email">
+            a <strong class="break-all">{{ email }}</strong></template>.
         </template>
         <InfoTip label="Por qué hay que verificar la cuenta" class="ml-1 align-middle">
           Darse de alta no basta: la cuenta queda verificada cuando abres el enlace del correo con el que te diste de alta.

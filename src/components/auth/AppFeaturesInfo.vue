@@ -28,7 +28,7 @@ const sections: { icon: string; title: string; items: string[] }[] = [
       'El buscador (también con Ctrl+F) y la ficha de cada jugador con sus actas oficiales.',
       'El perfil de cada técnico: sus equipos, su balance, la posición de cada equipo que ha tenido y sus tarjetas de la temporada.',
       'La insignia de verificado también en jugadores y técnicos (en el buscador, las fichas, la plantilla y el cuerpo técnico de cada equipo): han confirmado su cuenta desde su correo y están dentro de Atilen, con desde cuándo.',
-      'Tu cuenta verificada: al darte de alta te llega un correo y, al aceptarlo, tu nombre sale con la insignia y desde cuándo; si no te llegó, lo pides otra vez desde el aviso de arriba.',
+      'Tu cuenta verificada: al darte de alta te llega un correo y, al aceptarlo, tu nombre sale con la insignia y desde cuándo; si no te llegó, lo pides otra vez desde el aviso de arriba o desde tus ajustes.',
       'Con el pase de un partido, su acta interna entera, como la ve el cuerpo técnico pero sin poder cambiarla ni leer sus notas: cada jugador con todas sus casillas, ordenable y agrupable por posición, y los datos del equipo; y el vídeo, si el pase lo incluye.',
       '«Mis pases», todo en una página: los que has canjeado, los que tienes por canjear (los de tus solicitudes aprobadas y los que te manda un club o un técnico, con un aviso en la campanita y hasta cuándo vale cada uno) y en qué quedó cada solicitud.',
       'Tu sesión se renueva sola mientras usas la web, sin cortarte a mitad de nada; con «Mantener la sesión iniciada» sigue abierta 30 días aunque cierres el navegador, sin marcarlo se cierra con él, y «Salir» la cierra de verdad, también en el servidor.',
