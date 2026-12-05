@@ -5,6 +5,12 @@ dist-ssr/
 .vite/
 *.tsbuildinfo
 
+# --- Tests ---
+coverage/
+dist-e2e/
+test-results/
+playwright-report/
+
 # --- Logs ---
 logs/
 *.log

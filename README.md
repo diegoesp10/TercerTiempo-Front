@@ -471,6 +471,28 @@ administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 | `pnpm preview` | Sirve el build de producción |
 | `pnpm typecheck` | Solo type-check |
 | `pnpm lint:colors` | Solo la comprobación de la paleta: falla con un tono de Tailwind sin token ni justificación |
+| `pnpm test` | Tests unitarios y de componentes (Vitest), en modo vigilancia; `pnpm test run`, una sola pasada, y con `CI=true` (la CI), una pasada con cobertura |
+| `pnpm test:coverage` | Una pasada con cobertura: resumen en la consola e informe en `coverage/` (HTML y `lcov.info`) |
+| `pnpm test:e2e` | Tests de punta a punta (Playwright) contra el build servido, con la API simulada |
+
+## Tests
+
+**Unitarios y de componentes** (Vitest + Vue Test Utils + happy-dom): junto al código, en `src/**/__tests__/*.spec.ts`.
+`src/test/setup.ts` deja cada test limpio (Pinia nuevo, almacenamiento vacío y `fetch` que falla: ningún test sale a
+la red) y `src/test/factories.ts` fabrica los datos de la API (equipos, partidos, sesiones con su token...). La API
+se simula con `vi.spyOn(api.recurso, 'funcion')`, y los reintentos y esperas con `vi.useFakeTimers()`. La zona horaria
+es la de Madrid (`vitest.config.ts`), para que las fechas salgan igual en cualquier máquina. Cubren la capa de
+llamadas (`api/http.ts`, `api/videoUpload.ts`), los stores, las guardas del router y lo más delicado de actas,
+convocatorias, entrenamientos, vídeos y taquilla. El type-check de `pnpm build` incluye los tests
+(`tsconfig.vitest.json`).
+
+**De punta a punta** (Playwright), en `e2e/`: `pnpm test:e2e` hace el build con `--mode e2e` (`.env.e2e`: la API en
+`api.e2e.test`, un dominio que no existe) en `dist-e2e/`, lo sirve en el puerto 4173 y abre Chromium de escritorio y
+de móvil. Cada test dice qué responde la API (`e2e/support/mockApi.ts`), así que no hace falta el backend ni una base
+de datos, y comprueba lo que la web le manda. La primera vez hay que instalar el navegador:
+`pnpm exec playwright install chromium` (en Linux, con `--with-deps`). Con `E2E_BASE_URL` se prueba contra una web
+ya servida (construida también con `--mode e2e`). Si algo falla, la traza y la captura quedan en `test-results/` (y el informe, en CI, en
+`playwright-report/`).
 
 ## Docker
 
@@ -531,8 +553,9 @@ GitHub Actions, en `.github/workflows/`:
   `pnpm install --frozen-lockfile` (Node 24 y pnpm 10.33.0, como la imagen) y pasa la paleta, el type-check y el build,
   y también `pnpm lint` y `pnpm test` en cuanto existan esos scripts, sin tocar el workflow. El resumen de cada ejecución
   lleva el tamaño del build, del archivo más pesado al más ligero y en gzip (`scripts/bundle-report.mjs`), y si los tests
-  dejan `coverage/`, se guarda como artefacto. En paralelo construye la imagen de Docker (amd64 y arm64) sin publicarla,
-  para que un cambio que rompe el Dockerfile o el Nginx se vea en la pull request.
+  dejan `coverage/`, se guarda como artefacto. En paralelo pasa los tests de punta a punta (`pnpm test:e2e`, en
+  Chromium; si fallan, guarda `playwright-report/` y `test-results/` como artefacto) y construye la imagen de Docker
+  (amd64 y arm64) sin publicarla, para que un cambio que rompe el Dockerfile o el Nginx se vea en la pull request.
 - **Despliegue** (`deploy.yml`): en cada push a `main`. Pasa el mismo CI, publica la imagen en GHCR
   (`ghcr.io/diegoesp10/atilen-front`, con las etiquetas `sha-<commit>`, `main` y `latest`) y, si el despliegue está
   encendido, la arranca en el servidor por SSH: copia `compose.yaml` y ejecuta allí `deploy/remote-deploy.sh`, que baja la
@@ -679,6 +702,8 @@ Convenciones:
 - Al usuario nunca se le enseña el nombre técnico de una cookie o de un dato guardado en el navegador: solo qué hace.
 - Cada función nueva tiene su línea en «Qué incluye» (`components/auth/AppFeaturesInfo.vue`) y su sitio en las
   condiciones, la privacidad o la política de cookies, subiendo `legalVersion` (`src/legal/entity.ts`).
+- Los tests van junto al código, en la carpeta `__tests__/` de cada sitio (`src/test/` tiene el arranque y las
+  fábricas de datos); los recorridos por la web, en `e2e/`. Ver «Tests».
 
 ## Siguientes pasos sugeridos
 
