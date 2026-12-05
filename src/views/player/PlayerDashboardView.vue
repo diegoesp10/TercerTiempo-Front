@@ -213,7 +213,7 @@ const nextTrainings = computed(() => (trainings.data.value ?? []).slice(0, 3));
               {{ formatDayHeading(t.session.startsAt) }} · {{ t.session.title }}
             </RouterLink>
             <Badge v-if="t.session.mine?.injured" tone="red">Lesionado</Badge>
-            <MyAttendanceBadge v-else-if="t.session.mine" :status="t.session.mine.status" />
+            <MyAttendanceBadge v-else-if="t.session.mine" :status="t.session.mine.status" :confirmed="!!t.session.mine.respondedAt" />
           </li>
         </ul>
       </div>

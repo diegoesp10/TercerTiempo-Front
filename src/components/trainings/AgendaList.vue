@@ -152,7 +152,7 @@ const dueLabel = (item: AgendaCalendarItem) => callUpDueLabel(item.callUp?.statu
             {{ day(item.startsAt) }} · {{ formatTime(item.startsAt) }} · {{ formatDurationMinutes(item.training!.durationMinutes) }}
             <template v-if="item.training!.location && !compact"> · {{ item.training!.location }}</template>
           </span>
-          <span v-if="!compact || item.done || item.training!.counts.willMiss || item.training!.counts.injured || item.training!.mine?.status === 'WillMiss' || item.training!.mine?.injured" class="mt-1 flex flex-wrap gap-1 text-xs">
+          <span v-if="!compact || item.done || item.training!.counts.willMiss || item.training!.counts.injured || item.training!.mine?.status === 'WillMiss' || item.training!.mine?.injured || item.training!.mine?.respondedAt" class="mt-1 flex flex-wrap gap-1 text-xs">
             <Badge v-if="item.done" tone="slate">Ya realizado</Badge>
             <Badge v-if="!compact" tone="slate">{{ item.training!.itemsCount }} ejercicios</Badge>
             <Badge v-if="item.done && item.training!.counts.attended" tone="green">{{ item.training!.counts.attended }} vinieron</Badge>
@@ -160,6 +160,7 @@ const dueLabel = (item: AgendaCalendarItem) => callUpDueLabel(item.callUp?.statu
             <Badge v-if="item.training!.counts.injured && !item.training!.mine" tone="slate" title="No entrenan: no cuentan como faltas">{{ item.training!.counts.injured }} {{ item.training!.counts.injured === 1 ? 'lesionado' : 'lesionados' }}</Badge>
             <Badge v-if="item.training!.mine?.injured" tone="red">Estás lesionado</Badge>
             <Badge v-else-if="item.training!.mine?.status === 'WillMiss'" tone="amber">Has avisado</Badge>
+            <Badge v-else-if="!item.done && item.training!.mine?.respondedAt" tone="green">Has confirmado</Badge>
           </span>
         </span>
       </button>

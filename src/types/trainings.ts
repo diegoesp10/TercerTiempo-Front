@@ -108,6 +108,8 @@ export interface TrainingAttendanceDto {
   injuredHere?: boolean;
   /** La lesión que se hizo aquí; null si no se lesionó en ella o si quien mira no puede verla. */
   hereInjury?: InjuryBriefDto | null;
+  /** Cuándo contestó el propio jugador desde la app (voy o no podré ir); null si no ha contestado. Con Expected, ha confirmado que va. */
+  respondedAt?: string | null;
 }
 
 /** Lo justo de una lesión para explicar por qué un jugador no entrena o no va convocado. */
@@ -168,6 +170,14 @@ export interface AttendanceCountsDto {
   missed: number;
   /** Lesionados ese día: no cuentan en los demás. */
   injured: number;
+  /** Jugadores de la plantilla a los que les toca la sesión, lesionados incluidos (sin los de prueba). */
+  players: number;
+  /** De la plantilla y sin lesionar, los que han contestado ellos mismos desde la app (voy o no podré ir). */
+  answered: number;
+  /** De los que han contestado, los que han confirmado que van (o vinieron, acabada la sesión). */
+  confirmed: number;
+  /** Jugadores de prueba apuntados que cuentan con venir (o vinieron, acabada la sesión). */
+  trials: number;
 }
 
 export interface TrainingSummaryDto {
@@ -210,6 +220,7 @@ export interface TrainingSessionDto {
   /** Ya ha acabado: no se cambia; solo se pasa lista de quién vino y quién faltó. */
   finished: boolean;
   items: TrainingItemDto[];
+  /** El cuerpo técnico y el club, toda la plantilla; un jugador, solo su línea (de los demás tiene el resumen de `counts`). */
   attendance: TrainingAttendanceDto[];
   counts: AttendanceCountsDto;
   canEdit: boolean;

@@ -57,7 +57,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
             <td data-label="Base jurídica">Ejecución del contrato con el club y su cuerpo técnico; respecto de los jugadores, interés legítimo del club en analizar el rendimiento deportivo de su propia plantilla (art. 6.1.f), ponderado con la privacidad por defecto del apartado 7.</td>
           </tr>
           <tr>
-            <td data-label="Datos"><strong>Entrenamientos y convocatorias</strong>: sesiones y ejercicios; asistencia de cada jugador (vino, faltó, avisó) y el motivo de la falta; jugadores a prueba (nombre y notas); convocatorias: quién va, la cita, la firma del jugador y cuándo le llegó y la abrió.</td>
+            <td data-label="Datos"><strong>Entrenamientos y convocatorias</strong>: sesiones y ejercicios; asistencia de cada jugador (vino, faltó, avisó), si contestó él mismo que iba o que no podría ir y cuándo, y el motivo de la falta; jugadores a prueba (nombre y notas); convocatorias: quién va, la cita, la firma del jugador y cuándo le llegó y la abrió.</td>
             <td data-label="Origen">El club y su cuerpo técnico; el jugador, al avisar de una falta o firmar; la llegada y la apertura, automáticamente.</td>
             <td data-label="Finalidad">Organizar los entrenamientos y los partidos del equipo y saber con quién se cuenta.</td>
             <td data-label="Base jurídica">Ejecución del contrato con el club y con el jugador que tiene cuenta; interés legítimo del club respecto de quien no la tiene (art. 6.1.b y f).</td>
@@ -195,6 +195,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
       <h2>7. Quién ve qué: privacidad por defecto</h2>
       <ul>
         <li>Cada plantilla es <strong>privada</strong>: sus actas internas, notas, estadísticas, vídeos, entrenamientos, asistencia, convocatorias y lesiones solo los ven su club, su cuerpo técnico vigente y los jugadores vinculados a ella, cada uno en lo que le corresponde.</li>
+        <li>En cada <strong>entrenamiento</strong>, quién va, quién falta y por qué, y quién ha contestado, solo lo ven el club y el cuerpo técnico. Cada jugador ve su propia respuesta y, de sus compañeros, solo cuántos han contestado, cuántos van, cuántos están lesionados y cuántos vienen a prueba, sin nombres.</li>
         <li>Las cuentas <strong>sin club</strong> no ven nada interno de ninguna plantilla (actas internas, vídeos, entrenamientos, convocatorias ni lesiones) salvo con un pase; de lo que siguen, solo ven lo público. Las notas del seguimiento, la biblioteca de ejercicios y la planificación propias solo las ve quien las crea: ni el equipo o el jugador seguido, ni su club, ni el club en el que entre después.</li>
         <li>Las <strong>posibles lesiones</strong> de las crónicas solo las ven el club y el cuerpo técnico de la plantilla del jugador (el administrador de la plataforma, sin poder tocarlas); ni el jugador ni sus compañeros las ven mientras nadie las registra. Registrada (o enlazada con la lesión que el jugador ya tenía abierta), es una lesión más.</li>
         <li>Una lesión que dice <strong>dónde fue</strong> sale como registrada en los sucesos del acta de ese partido o, si fue en un entrenamiento, en esa sesión («Se lesionó aquí»), solo para quien puede ver esa lesión: el club, su cuerpo técnico y el propio jugador.</li>

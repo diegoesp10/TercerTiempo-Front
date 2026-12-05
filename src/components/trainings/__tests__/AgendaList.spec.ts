@@ -27,7 +27,7 @@ const matchItem = (overrides: Partial<AgendaCalendarItem> = {}): AgendaCalendarI
 const training = (overrides: Partial<TrainingSummaryDto> = {}): TrainingSummaryDto => ({
   id: 'training-1', squadId: 'squad-1', seriesId: null, kind: 'Season', kindLabel: 'Entrenamiento', title: 'Táctico', startsAt: '2099-12-10T19:00:00+01:00',
   endsAt: '2099-12-10T20:30:00+01:00', durationMinutes: 90, location: 'Campo anexo', itemsCount: 5, plannedMinutes: 85, started: false, finished: false,
-  counts: { expected: 20, willMiss: 2, attended: 0, missed: 0, injured: 1 }, mine: null, ...overrides,
+  counts: { expected: 20, willMiss: 2, attended: 0, missed: 0, injured: 1, players: 23, answered: 12, confirmed: 10, trials: 0 }, mine: null, ...overrides,
 });
 
 const callUp = (overrides: Partial<CallUpSummaryDto> = {}): CallUpSummaryDto => ({
@@ -94,5 +94,14 @@ describe('agenda de la plantilla en lista', () => {
     await wrapper.find('button').trigger('click');
 
     expect(wrapper.emitted('training')).toEqual([[session]]);
+  });
+
+  it('el jugador ve en la lista los entrenamientos a los que ya ha dicho que va', () => {
+    const mine = { status: 'Expected', injured: false, respondedAt: '2099-12-09T18:00:00Z' } as TrainingSummaryDto['mine'];
+    const session = training({ mine, counts: { ...training().counts, willMiss: 0, injured: 0 } });
+
+    const text = render([{ kind: 'Training', startsAt: session.startsAt, done: false, training: session, match: null, callUp: null }], { compact: true }).text();
+
+    expect(text).toContain('Has confirmado');
   });
 });

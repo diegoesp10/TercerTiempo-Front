@@ -384,9 +384,11 @@ pestaña «Agenda»), con dos pestañas (`ResponsiveTabs`):
 
 - *Calendario* (`/mi-agenda`, `PlayerAgendaView` con `components/trainings/SquadAgendaBoard`): el calendario
   (`TrainingCalendar`: Mes, Semana, Día y Lista) con los entrenamientos y partidos de `GET /api/squads/{id}/agenda`,
-  «Lo próximo» al lado (`AgendaList`), el entrenamiento abierto ahí mismo (`TrainingSessionModal`: sus ejercicios y «No
-  podré ir» / «Al final sí voy»; `?sesion=` lo abre al entrar, como llegan los avisos de entrenamiento y los enlaces de
-  *Mi panel*), el partido en su convocatoria, para firmarla, y la biblioteca de la plantilla en solo lectura.
+  «Lo próximo» al lado (`AgendaList`, con «Has confirmado» en los que ya ha dicho que va), el entrenamiento abierto ahí
+  mismo (`TrainingSessionModal`: sus ejercicios, su asistencia con «Voy» / «No podré ir» con motivo / «Al final sí voy»
+  y, de sus compañeros, solo el resumen sin nombres de `TrainingAttendanceSummary`; `?sesion=` lo abre al entrar, como
+  llegan los avisos de entrenamiento y los enlaces de *Mi panel*), el partido en su convocatoria, para firmarla, y la
+  biblioteca de la plantilla en solo lectura.
 - *Mis convocatorias* (`/mi-agenda/convocatorias`, `MyCallUpsView`), solo de partidos: las que tiene que firmar (o, si
   no va, darse por enterado), con la cita y las notas, y las de los partidos ya jugados, plegadas. La pestaña cuenta las
   que faltan por contestar (`composables/usePlayerCallUps`: la agenda y la pestaña leen las mismas, así que al firmar
@@ -428,8 +430,10 @@ con tres pestañas (`ResponsiveTabs`) y, si es del cuerpo técnico de alguna pla
   (`TrialPlayersModal`); la asistencia va en su pestaña, no debajo. Lo de cada plantilla (su ficha, su
   biblioteca y los de prueba) se pide una vez y se guarda en `components/trainings/squadDesks.ts`, el mismo que usa la
   agenda del club. La sesión propia se
-  abre en su ventana (`PlannedSessionModal`); el entrenamiento, aquí mismo (`TrainingSessionModal`; `?sesion=` lo abre
-  al entrar), y el partido, en su página (antes de jugarse, en la convocatoria). Dos botones crean cosas distintas:
+  abre en su ventana (`PlannedSessionModal`); el entrenamiento, aquí mismo (`TrainingSessionModal`, con la lista para
+  pasar lista, el doble check de quien ha contestado desde la app y el resumen de `TrainingAttendanceSummary`;
+  `?sesion=` lo abre al entrar), y el partido, en su página (antes de jugarse, en la convocatoria). Dos botones crean
+  cosas distintas:
   «Nueva sesión propia» (`PlannedSession`, `POST /api/coaches/me/planner`: solo del técnico, sin jugadores) y, con
   plantillas, «Nuevo entrenamiento» (`TrainingSession`, `POST /api/squads/{id}/trainings`: citación y lista), que es
   entonces el principal; el «i» de al lado explica la diferencia. Al pulsar un hueco, con plantillas,

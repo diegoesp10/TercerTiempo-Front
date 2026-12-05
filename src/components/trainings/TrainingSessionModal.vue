@@ -6,12 +6,14 @@ import PlayerName from '@/components/players/PlayerName.vue';
 import InjuryFormModal, { type InjuryFormMode, type InjuryFormPlayer, type InjuryFormPreset } from '@/components/squads/InjuryFormModal.vue';
 import InjuryNote from '@/components/trainings/InjuryNote.vue';
 import MyAttendanceBadge from '@/components/trainings/MyAttendanceBadge.vue';
+import TrainingAttendanceSummary from '@/components/trainings/TrainingAttendanceSummary.vue';
 import TrainingItemsEditor from '@/components/trainings/TrainingItemsEditor.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import ChoiceToggle from '@/components/ui/ChoiceToggle.vue';
 import type { ChoiceOption } from '@/components/ui/choice';
 import GroupByPositionToggle from '@/components/ui/GroupByPositionToggle.vue';
+import InfoTip from '@/components/ui/InfoTip.vue';
 import Modal from '@/components/ui/Modal.vue';
 import SearchSelect, { type SelectOption } from '@/components/ui/SearchSelect.vue';
 import Spinner from '@/components/ui/Spinner.vue';
@@ -33,12 +35,13 @@ import type {
   TrainingSessionDto,
   TrialPlayerDto,
 } from '@/types/api';
-import { attendanceStatusLabels, attendanceStatusTone, formatDayHeading, formatDurationMinutes, formatTime, positionLabels, toDateKey } from '@/utils/format';
+import { attendanceStatusLabels, attendanceStatusTone, formatDate, formatDayHeading, formatDurationMinutes, formatTime, positionLabels, toDateKey } from '@/utils/format';
 
 /**
- * Una sesión de entrenamiento: sus datos, los ejercicios preparados y quién viene. El cuerpo técnico (o el club) lo
- * edita todo, apunta a los que vienen a prueba sin ficha y, si les hace ficha, los pasa a la plantilla; el jugador de
- * la plantilla ve la sesión y avisa de si falta.
+ * Una sesión de entrenamiento: sus datos, los ejercicios preparados y quién viene. El cuerpo técnico lo edita todo,
+ * apunta a los que vienen a prueba sin ficha y, si les hace ficha, los pasa a la plantilla; el club lo consulta. El
+ * jugador de la plantilla ve la sesión, contesta si va o no podrá ir (y por qué) y, de sus compañeros, solo el resumen:
+ * cuántos han contestado, cuántos van, cuántos están lesionados y cuántos vienen a prueba, sin nombres.
  */
 const props = defineProps<{
   open: boolean;
@@ -76,6 +79,8 @@ const promoteFor = ref<string | null>(null);
 const promoteForm = ref<{ position: Position | null; shirtNumber: number | null }>({ position: null, shirtNumber: null });
 
 const canEdit = computed(() => session.value?.canEdit ?? false);
+// La lista con nombres es del cuerpo técnico y del club; al jugador solo le llega su línea.
+const supervises = computed(() => canEdit.value || (session.value?.canSupervise ?? false));
 const finished = computed(() => session.value?.finished ?? false);
 // Lo que ya pasó es historia: datos y ejercicios se quedan como fueron; solo se sigue pasando lista.
 const canChange = computed(() => canEdit.value && !finished.value);
@@ -126,6 +131,11 @@ const rollCallGroups = computed<PositionGroup<AttendanceInput>[]>(() => {
 const lineOf = (key: string): TrainingAttendanceDto | undefined => session.value?.attendance.find((a) => keyOf(a) === key);
 // Lesionado ese día: no entrena, así que no se le pasa lista (ni entra al marcar a todos).
 const injured = (a: AttendanceInput) => lineOf(keyOf(a))?.injured ?? false;
+// Cuándo contestó él mismo (voy o no podré ir), para el doble check de su línea.
+const answeredAt = (a: AttendanceInput) => {
+  const at = lineOf(keyOf(a))?.respondedAt;
+  return at ? `${formatDate(at)} a las ${formatTime(at)}` : null;
+};
 
 // --- Lesiones de esta sesión ---
 // El cuerpo técnico apunta quién se lesionó aquí (ya empezada) o corrige esa lesión: la sesión queda como el sitio donde
@@ -489,30 +499,39 @@ async function remove() {
       <!-- Asistencia -->
       <section>
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Asistencia</h3>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <h3 class="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Asistencia
+            <InfoTip label="Cómo se cuenta la asistencia">
+              <p>Cada jugador contesta desde su agenda si va o si no podrá ir, con el motivo si quiere; hasta que empieza la sesión puede cambiar de idea.</p>
+              <p class="mt-1.5">El doble check cuenta a los que han contestado y el verificado, a los que han confirmado que van. Los lesionados no entrenan: no tienen que contestar ni cuentan como faltas.</p>
+              <p class="mt-1.5">{{ supervises ? 'Quién ha contestado y qué, y el motivo de cada falta, solo lo veis el cuerpo técnico y el club: cada jugador ve su línea y este resumen, sin nombres.' : 'Tu respuesta y tu motivo solo los ven el cuerpo técnico y el club. De tus compañeros ves cuántos, nunca quiénes.' }}</p>
+            </InfoTip>
+          </h3>
+          <div v-if="supervises" class="flex flex-wrap items-center gap-1.5 text-xs">
             <Badge v-if="session.counts.expected || !session.started" tone="blue">{{ session.counts.expected }} cuentan con venir</Badge>
             <Badge v-if="session.counts.willMiss" tone="amber">{{ session.counts.willMiss }} avisan que faltan</Badge>
             <Badge v-if="session.counts.attended" tone="green">{{ session.counts.attended }} vinieron</Badge>
             <Badge v-if="session.counts.missed" tone="red">{{ session.counts.missed }} faltaron</Badge>
-            <Badge v-if="session.counts.injured" tone="slate" title="No entrenan: no cuentan como faltas">{{ session.counts.injured }} {{ session.counts.injured === 1 ? 'lesionado' : 'lesionados' }}</Badge>
           </div>
         </div>
 
-        <!-- El jugador: su línea y el aviso -->
-        <div v-if="session.mine && !canEdit" class="mb-4 rounded-lg border border-line bg-surface-2 p-3">
+        <!-- El jugador: su línea, si va o no podrá ir (y por qué) -->
+        <div v-if="session.mine && !canEdit" class="mb-3 rounded-lg border border-line bg-surface-2 p-3" data-test="my-attendance">
           <div v-if="session.mine.injured" class="text-sm text-slate-700">
             <p class="mb-1">Estás lesionado: no entrenas y no tienes que avisar. Cuando te den el alta, el cuerpo técnico la apunta.</p>
             <InjuryNote :injury="session.mine.injury" />
           </div>
           <div v-else class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-slate-700">
-              <MyAttendanceBadge :status="session.mine.status" />
+              <MyAttendanceBadge :status="session.mine.status" :confirmed="!!session.mine.respondedAt" />
               <span v-if="session.mine.reason" class="ml-1 text-xs text-slate-500">({{ session.mine.reason }})</span>
             </p>
-            <div v-if="!session.started" class="flex gap-2">
+            <div v-if="!session.started" class="flex flex-wrap gap-2">
               <button v-if="session.mine.status === 'WillMiss'" type="button" class="btn-secondary btn-sm" v-busy="busy === 'absence'" :disabled="busy !== null" @click="reportAbsence(false)">Al final sí voy</button>
-              <button v-else-if="!absenceOpen" type="button" class="btn-secondary btn-sm" @click="absenceOpen = true">No podré ir</button>
+              <template v-else-if="!absenceOpen">
+                <button v-if="!session.mine.respondedAt" type="button" class="btn-primary btn-sm" v-busy="busy === 'absence'" :disabled="busy !== null" @click="reportAbsence(false)"><Icon icon="check" class="mr-1 h-3 w-3" />Voy</button>
+                <button type="button" class="btn-secondary btn-sm" :disabled="busy !== null" @click="absenceOpen = true">No podré ir</button>
+              </template>
             </div>
           </div>
           <p v-if="!session.mine.injured && session.mine.hereInjury" class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
@@ -526,123 +545,131 @@ async function remove() {
           </form>
         </div>
 
-        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
-          <GroupByPositionToggle v-model="groupedRollCall" />
-          <template v-if="canEdit">
-            <span class="text-slate-500">Marcar a todos:</span>
-            <button v-if="session.started" type="button" class="btn-secondary btn-sm px-2" @click="markAll('Attended')">Vinieron (salvo los que avisaron)</button>
-            <button v-if="!finished" type="button" class="btn-secondary btn-sm px-2" @click="markAll('Expected')">Cuentan con venir</button>
-            <button
-              v-if="canRecordInjuries"
-              type="button"
-              class="btn-secondary btn-sm px-2"
-              v-busy="injuryLoading"
-              :disabled="busy !== null || injuryLoading"
-              title="Apunta quién se lesionó en esta sesión: queda como el sitio donde se lesionó y desde ahí sale de baja"
-              @click="openInjuryNew"
-            ><Icon icon="user-injured" class="mr-1 h-3 w-3" />Se lesionó alguien</button>
-            <button
-              type="button"
-              class="btn-primary btn-sm ml-auto"
-              v-busy="busy === 'attendance'"
-              :disabled="busy !== null || !attendanceDirty"
-              :title="busy === null && !attendanceDirty ? 'No hay cambios que guardar' : undefined"
-              @click="saveAttendance"
-            >Guardar asistencia</button>
-          </template>
-        </div>
+        <TrainingAttendanceSummary :counts="session.counts" :finished="finished" :class="supervises ? 'mb-3' : ''" />
 
-        <ul class="divide-y divide-line rounded-lg border border-line">
-          <template v-for="group in rollCallGroups" :key="group.key">
-            <li v-if="group.label" class="bg-surface-2 px-3 py-1.5 font-display text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500">{{ group.label }} · {{ group.rows.length }}</li>
-            <li v-for="line in group.rows" :key="keyOf(line)" class="px-3 py-2 text-sm" :class="line.trialPlayerId ? 'bg-warning-soft/40' : ''">
-              <div class="flex flex-wrap items-center gap-2">
-                <PlayerName :name="lineOf(keyOf(line))?.playerName ?? ''" :photo-url="line.squadPlayerId ? photos[line.squadPlayerId] ?? null : null" class="min-w-0 flex-1 basis-40" />
-                <Badge v-if="line.trialPlayerId" tone="amber" title="Viene a prueba, sin ficha en la plantilla">A prueba</Badge>
-                <Badge v-if="lineOf(keyOf(line))?.warned && !injured(line)" tone="amber" title="Avisó antes de la sesión de que no iba">Avisó</Badge>
-                <template v-if="injured(line)">
-                  <InjuryNote :injury="lineOf(keyOf(line))?.injury ?? null" class="basis-full sm:basis-auto" />
+        <template v-if="supervises">
+          <div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
+            <GroupByPositionToggle v-model="groupedRollCall" />
+            <template v-if="canEdit">
+              <span class="text-slate-500">Marcar a todos:</span>
+              <button v-if="session.started" type="button" class="btn-secondary btn-sm px-2" @click="markAll('Attended')">Vinieron (salvo los que avisaron)</button>
+              <button v-if="!finished" type="button" class="btn-secondary btn-sm px-2" @click="markAll('Expected')">Cuentan con venir</button>
+              <button
+                v-if="canRecordInjuries"
+                type="button"
+                class="btn-secondary btn-sm px-2"
+                v-busy="injuryLoading"
+                :disabled="busy !== null || injuryLoading"
+                title="Apunta quién se lesionó en esta sesión: queda como el sitio donde se lesionó y desde ahí sale de baja"
+                @click="openInjuryNew"
+              ><Icon icon="user-injured" class="mr-1 h-3 w-3" />Se lesionó alguien</button>
+              <button
+                type="button"
+                class="btn-primary btn-sm ml-auto"
+                v-busy="busy === 'attendance'"
+                :disabled="busy !== null || !attendanceDirty"
+                :title="busy === null && !attendanceDirty ? 'No hay cambios que guardar' : undefined"
+                @click="saveAttendance"
+              >Guardar asistencia</button>
+            </template>
+          </div>
+
+          <ul class="divide-y divide-line rounded-lg border border-line">
+            <template v-for="group in rollCallGroups" :key="group.key">
+              <li v-if="group.label" class="bg-surface-2 px-3 py-1.5 font-display text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500">{{ group.label }} · {{ group.rows.length }}</li>
+              <li v-for="line in group.rows" :key="keyOf(line)" class="px-3 py-2 text-sm" :class="line.trialPlayerId ? 'bg-warning-soft/40' : ''">
+                <div class="flex flex-wrap items-center gap-2">
+                  <PlayerName :name="lineOf(keyOf(line))?.playerName ?? ''" :photo-url="line.squadPlayerId ? photos[line.squadPlayerId] ?? null : null" class="min-w-0 flex-1 basis-40" />
+                  <Badge v-if="line.trialPlayerId" tone="amber" title="Viene a prueba, sin ficha en la plantilla">A prueba</Badge>
+                  <Badge v-if="lineOf(keyOf(line))?.warned && !injured(line)" tone="amber" title="Avisó antes de la sesión de que no iba">Avisó</Badge>
+                  <span v-if="answeredAt(line) && !injured(line)" class="inline-flex shrink-0" :title="`Contestó desde la app el ${answeredAt(line)}`" data-test="answered">
+                    <Icon icon="check-double" class="h-3.5 w-3.5 text-brand-500" />
+                    <span class="sr-only">Contestó desde la app el {{ answeredAt(line) }}</span>
+                  </span>
+                  <template v-if="injured(line)">
+                    <InjuryNote :injury="lineOf(keyOf(line))?.injury ?? null" class="basis-full sm:basis-auto" />
+                    <button
+                      v-if="canRecordInjuries && maybeHere(line) && !leftLine(line)"
+                      type="button"
+                      class="btn-ghost btn-sm px-2 text-brand-500"
+                      v-busy="injuryLoading"
+                      :disabled="busy !== null || injuryLoading"
+                      title="El parte es de este día y no dice dónde se lesionó: si fue en esta sesión, queda enlazada a ella"
+                      @click="openInjuryEdit(lineOf(keyOf(line))!.injury!.id, true)"
+                    ><Icon icon="link" class="mr-1 h-3 w-3" />Fue en esta sesión</button>
+                  </template>
+                  <template v-else-if="canEdit">
+                    <ChoiceToggle
+                      :model-value="line.status"
+                      :options="statusOptions"
+                      :label="`Asistencia de ${lineOf(keyOf(line))?.playerName ?? 'este jugador'}`"
+                      size="xs"
+                      tone="brand"
+                      @update:model-value="setStatus(keyOf(line), $event)"
+                    />
+                    <input
+                      v-if="line.status === 'WillMiss' || line.status === 'Missed'"
+                      :value="line.reason ?? ''"
+                      type="text"
+                      maxlength="200"
+                      class="input w-full px-2 py-1 text-xs sm:w-48"
+                      placeholder="Motivo"
+                      aria-label="Motivo"
+                      @input="setReason(keyOf(line), ($event.target as HTMLInputElement).value)"
+                    />
+                    <div v-if="line.trialPlayerId" class="flex items-center gap-1">
+                      <button v-if="promoteFor !== line.trialPlayerId" type="button" class="btn-ghost btn-sm px-2 text-brand-500" :disabled="busy !== null" @click="openPromote(lineOf(keyOf(line))!)"><Icon icon="plus" class="mr-1 h-3 w-3" />Hacerle ficha</button>
+                      <button type="button" class="btn-ghost-danger px-1.5 py-1" :aria-label="`Quitar a ${lineOf(keyOf(line))?.playerName} de la sesión`" :disabled="busy !== null" @click="removeTrial(lineOf(keyOf(line))!)"><Icon icon="xmark" class="h-3 w-3" /></button>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <Badge :tone="attendanceStatusTone[line.status]">{{ attendanceStatusLabels[line.status] }}</Badge>
+                    <span v-if="line.reason" class="text-xs text-slate-500">{{ line.reason }}</span>
+                  </template>
+                </div>
+                <!-- Se lesionó en esta sesión: entrenó hasta entonces (se le pasa lista) y desde ahí está de baja -->
+                <div v-if="hereOf(line)" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:pl-9">
+                  <Badge tone="red" title="Se lesionó en esta sesión: entrenó hasta entonces y desde ahí está de baja"><Icon icon="user-injured" class="mr-1 h-2.5 w-2.5" />Se lesionó aquí</Badge>
+                  <InjuryNote :injury="hereOf(line)" :badge="false" :place="false" />
                   <button
-                    v-if="canRecordInjuries && maybeHere(line) && !leftLine(line)"
+                    v-if="canEdit && !leftLine(line)"
                     type="button"
-                    class="btn-ghost btn-sm px-2 text-brand-500"
+                    class="btn-ghost btn-sm px-2 py-0.5"
                     v-busy="injuryLoading"
                     :disabled="busy !== null || injuryLoading"
-                    title="El parte es de este día y no dice dónde se lesionó: si fue en esta sesión, queda enlazada a ella"
-                    @click="openInjuryEdit(lineOf(keyOf(line))!.injury!.id, true)"
-                  ><Icon icon="link" class="mr-1 h-3 w-3" />Fue en esta sesión</button>
-                </template>
-                <template v-else-if="canEdit">
-                  <ChoiceToggle
-                    :model-value="line.status"
-                    :options="statusOptions"
-                    :label="`Asistencia de ${lineOf(keyOf(line))?.playerName ?? 'este jugador'}`"
-                    size="xs"
-                    tone="brand"
-                    @update:model-value="setStatus(keyOf(line), $event)"
-                  />
-                  <input
-                    v-if="line.status === 'WillMiss' || line.status === 'Missed'"
-                    :value="line.reason ?? ''"
-                    type="text"
-                    maxlength="200"
-                    class="input w-full px-2 py-1 text-xs sm:w-48"
-                    placeholder="Motivo"
-                    aria-label="Motivo"
-                    @input="setReason(keyOf(line), ($event.target as HTMLInputElement).value)"
-                  />
-                  <div v-if="line.trialPlayerId" class="flex items-center gap-1">
-                    <button v-if="promoteFor !== line.trialPlayerId" type="button" class="btn-ghost btn-sm px-2 text-brand-500" :disabled="busy !== null" @click="openPromote(lineOf(keyOf(line))!)"><Icon icon="plus" class="mr-1 h-3 w-3" />Hacerle ficha</button>
-                    <button type="button" class="btn-ghost-danger px-1.5 py-1" :aria-label="`Quitar a ${lineOf(keyOf(line))?.playerName} de la sesión`" :disabled="busy !== null" @click="removeTrial(lineOf(keyOf(line))!)"><Icon icon="xmark" class="h-3 w-3" /></button>
-                  </div>
-                </template>
-                <template v-else>
-                  <Badge :tone="attendanceStatusTone[line.status]">{{ attendanceStatusLabels[line.status] }}</Badge>
-                  <span v-if="line.reason" class="text-xs text-slate-500">{{ line.reason }}</span>
-                </template>
-              </div>
-              <!-- Se lesionó en esta sesión: entrenó hasta entonces (se le pasa lista) y desde ahí está de baja -->
-              <div v-if="hereOf(line)" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:pl-9">
-                <Badge tone="red" title="Se lesionó en esta sesión: entrenó hasta entonces y desde ahí está de baja"><Icon icon="user-injured" class="mr-1 h-2.5 w-2.5" />Se lesionó aquí</Badge>
-                <InjuryNote :injury="hereOf(line)" :badge="false" :place="false" />
-                <button
-                  v-if="canEdit && !leftLine(line)"
-                  type="button"
-                  class="btn-ghost btn-sm px-2 py-0.5"
-                  v-busy="injuryLoading"
-                  :disabled="busy !== null || injuryLoading"
-                  @click="openInjuryEdit(hereOf(line)!.id)"
-                ><Icon icon="pen" class="mr-1 h-3 w-3" />Corregir la lesión</button>
-              </div>
-              <!-- Hacerle ficha: pasa a la plantilla con su nombre y sus asistencias de prueba -->
-              <form v-if="canEdit && line.trialPlayerId && promoteFor === line.trialPlayerId" class="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-brand-500/40 bg-surface-2 p-2 sm:ml-9" @submit.prevent="promote(lineOf(keyOf(line))!)">
-                <p class="basis-full text-xs text-slate-600"><strong>{{ lineOf(keyOf(line))?.playerName }}</strong> pasa a la plantilla con ficha; lo que ya se le ha anotado en los entrenamientos se queda a su nombre.</p>
-                <div class="min-w-0 flex-1 basis-40">
-                  <label class="label text-xs" :for="`pr-pos-${line.trialPlayerId}`">Posición</label>
-                  <SearchSelect :id="`pr-pos-${line.trialPlayerId}`" v-model="promoteForm.position" :options="positionOptions" size="sm" placeholder="Elige su posición" />
+                    @click="openInjuryEdit(hereOf(line)!.id)"
+                  ><Icon icon="pen" class="mr-1 h-3 w-3" />Corregir la lesión</button>
                 </div>
-                <button type="submit" class="btn-primary btn-sm py-1.5" v-busy="busy === 'promote'" :disabled="busy !== null || !promoteForm.position" :title="promoteForm.position ? undefined : 'Elige su posición'">Hacerle ficha</button>
-                <button type="button" class="btn-ghost btn-sm px-2 py-1.5" @click="promoteFor = null">Cancelar</button>
-              </form>
-            </li>
-          </template>
-        </ul>
+                <!-- Hacerle ficha: pasa a la plantilla con su nombre y sus asistencias de prueba -->
+                <form v-if="canEdit && line.trialPlayerId && promoteFor === line.trialPlayerId" class="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-brand-500/40 bg-surface-2 p-2 sm:ml-9" @submit.prevent="promote(lineOf(keyOf(line))!)">
+                  <p class="basis-full text-xs text-slate-600"><strong>{{ lineOf(keyOf(line))?.playerName }}</strong> pasa a la plantilla con ficha; lo que ya se le ha anotado en los entrenamientos se queda a su nombre.</p>
+                  <div class="min-w-0 flex-1 basis-40">
+                    <label class="label text-xs" :for="`pr-pos-${line.trialPlayerId}`">Posición</label>
+                    <SearchSelect :id="`pr-pos-${line.trialPlayerId}`" v-model="promoteForm.position" :options="positionOptions" size="sm" placeholder="Elige su posición" />
+                  </div>
+                  <button type="submit" class="btn-primary btn-sm py-1.5" v-busy="busy === 'promote'" :disabled="busy !== null || !promoteForm.position" :title="promoteForm.position ? undefined : 'Elige su posición'">Hacerle ficha</button>
+                  <button type="button" class="btn-ghost btn-sm px-2 py-1.5" @click="promoteFor = null">Cancelar</button>
+                </form>
+              </li>
+            </template>
+          </ul>
 
-        <!-- Apuntar a alguien que viene a prueba -->
-        <div v-if="canEdit" class="mt-3 rounded-lg border border-dashed border-line p-3">
-          <p class="label">Viene alguien a prueba</p>
-          <div class="grid gap-2 sm:grid-cols-2">
-            <form class="flex gap-2" @submit.prevent="addTrial(false)">
-              <input v-model="trialName" type="text" maxlength="150" class="input min-w-0 flex-1 px-2 py-1.5" placeholder="Nombre y apellidos" aria-label="Nombre del jugador de prueba" :disabled="busy !== null" />
-              <button type="submit" class="btn-secondary shrink-0 px-3" :disabled="busy !== null || !trialName.trim()" aria-label="Apuntar al jugador de prueba nuevo"><Icon icon="plus" class="h-3.5 w-3.5" /></button>
-            </form>
-            <div v-if="trialCandidates.length > 0" class="flex gap-2">
-              <SearchSelect v-model="trialKnown" :options="trialCandidates" placeholder="O uno que ya vino" class="min-w-0 flex-1" aria-label="Jugador de prueba ya conocido" :disabled="busy !== null" />
-              <button type="button" class="btn-secondary shrink-0 px-3" :disabled="busy !== null || !trialKnown" aria-label="Apuntar al jugador de prueba elegido" @click="addTrial(true)"><Icon icon="plus" class="h-3.5 w-3.5" /></button>
+          <!-- Apuntar a alguien que viene a prueba -->
+          <div v-if="canEdit" class="mt-3 rounded-lg border border-dashed border-line p-3">
+            <p class="label">Viene alguien a prueba</p>
+            <div class="grid gap-2 sm:grid-cols-2">
+              <form class="flex gap-2" @submit.prevent="addTrial(false)">
+                <input v-model="trialName" type="text" maxlength="150" class="input min-w-0 flex-1 px-2 py-1.5" placeholder="Nombre y apellidos" aria-label="Nombre del jugador de prueba" :disabled="busy !== null" />
+                <button type="submit" class="btn-secondary shrink-0 px-3" :disabled="busy !== null || !trialName.trim()" aria-label="Apuntar al jugador de prueba nuevo"><Icon icon="plus" class="h-3.5 w-3.5" /></button>
+              </form>
+              <div v-if="trialCandidates.length > 0" class="flex gap-2">
+                <SearchSelect v-model="trialKnown" :options="trialCandidates" placeholder="O uno que ya vino" class="min-w-0 flex-1" aria-label="Jugador de prueba ya conocido" :disabled="busy !== null" />
+                <button type="button" class="btn-secondary shrink-0 px-3" :disabled="busy !== null || !trialKnown" aria-label="Apuntar al jugador de prueba elegido" @click="addTrial(true)"><Icon icon="plus" class="h-3.5 w-3.5" /></button>
+              </div>
             </div>
+            <p class="mt-1 text-xs text-slate-500">Sin ficha ni cuenta: solo para pasarle lista. Si le hacéis ficha, pasa a la plantilla con lo que ya tenga anotado.</p>
           </div>
-          <p class="mt-1 text-xs text-slate-500">Sin ficha ni cuenta: solo para pasarle lista. Si le hacéis ficha, pasa a la plantilla con lo que ya tenga anotado.</p>
-        </div>
+        </template>
       </section>
 
       <InjuryFormModal
