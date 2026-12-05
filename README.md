@@ -178,7 +178,8 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
 ## Textos legales
 
 La **política de privacidad** (`/privacidad`), las **condiciones de uso** (`/condiciones`) y la **política de cookies**
-(`/cookies`) están en `src/views/legal/` sobre `components/legal/LegalPage.vue`; se enlazan desde el pie y el registro
+(`/cookies`) están en `src/views/legal/` sobre `components/legal/LegalPage.vue` (ancho `max-w-medium`; en la tabla de
+cookies la finalidad se lleva la mitad y el tipo y la duración parten en líneas); se enlazan desde el pie y el registro
 exige aceptar las dos primeras. Los datos del titular (razón social, NIF, domicilio, correos de contacto —`info@`,
 `privacidad@` y `soporte@` de atilen.com, alias del buzón del dominio—, alojamiento, pasarela de pago, envío de correos), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
 valores entre corchetes son marcadores que hay que rellenar antes de abrir el servicio al público. El catálogo de

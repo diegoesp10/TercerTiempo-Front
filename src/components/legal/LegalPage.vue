@@ -6,7 +6,7 @@ defineProps<{ title: string; subtitle: string }>();
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
+  <div class="mx-auto max-w-medium">
     <PageHeader :title="title" :subtitle="subtitle" />
     <article class="legal card space-y-6 text-sm leading-relaxed text-slate-700">
       <slot />

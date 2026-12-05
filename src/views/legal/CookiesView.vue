@@ -67,13 +67,14 @@ const state = computed(() => {
       <div class="overflow-x-auto rounded-lg border border-line">
         <table class="min-w-full text-xs">
           <thead class="bg-surface-2 text-left uppercase tracking-wide text-slate-500">
-            <tr><th class="px-3 py-2">Finalidad</th><th class="px-3 py-2">Tipo</th><th class="px-3 py-2">Duración</th><th class="px-3 py-2">Responsable</th></tr>
+            <!-- La finalidad, que es lo que se lee, se lleva la mitad de la tabla; tipo y duración parten en líneas. -->
+            <tr><th class="px-3 py-2 sm:w-1/2">Finalidad</th><th class="px-3 py-2">Tipo</th><th class="px-3 py-2">Duración</th><th class="px-3 py-2">Responsable</th></tr>
           </thead>
           <tbody class="divide-y divide-line">
             <tr v-for="cookie in cookiesOf(category)" :key="cookie.id">
               <td data-label="Finalidad" class="px-3 py-2 text-slate-800">{{ cookie.purpose }}</td>
-              <td data-label="Tipo" class="px-3 py-2 sm:whitespace-nowrap">{{ storageLabels[cookie.storage] }}</td>
-              <td data-label="Duración" class="px-3 py-2 sm:whitespace-nowrap">{{ cookie.duration }}</td>
+              <td data-label="Tipo" class="px-3 py-2">{{ storageLabels[cookie.storage] }}</td>
+              <td data-label="Duración" class="px-3 py-2">{{ cookie.duration }}</td>
               <td data-label="Responsable" class="px-3 py-2 sm:whitespace-nowrap">{{ cookie.provider }}</td>
             </tr>
             <tr v-if="cookiesOf(category).length === 0"><td colspan="4" class="px-3 py-2 text-slate-400">Ninguna.</td></tr>
