@@ -276,14 +276,18 @@ mes salen todos los de cada día (la fila crece, sin «+N más»), y a
 la misma hora, en el orden de «Lo próximo». Es la única agenda del club, con lo que antes tenía la pestaña de cada
 plantilla: el entrenamiento se abre ahí mismo (`TrainingSessionModal`, en solo lectura; `?sesion=` lo abre al entrar)
 y el partido, en su convocatoria; con un equipo elegido (`?plantilla=`, o el único), también su biblioteca de
-ejercicios y la asistencia (`TrainingAttendancePanel`). También pide la licencia del club vigente. En la ficha de cada equipo suyo corrige la
+ejercicios. Arriba, dos pestañas (`ResponsiveTabs`): *Calendario* y *Asistencia* (`?tab=asistencia`), con la asistencia
+a los entrenamientos (`TrainingAttendancePanel`) de un equipo: el elegido o, sin elegir, el primero (ahí el filtro no
+tiene «Todos»); se pide solo al abrir la pestaña, y el equipo elegido pasa de una pestaña a la otra. También pide la
+licencia del club vigente. En la ficha de cada equipo suyo corrige la
 plantilla publicada (`ClubRosterEditor`) y apunta las medidas del terreno de juego (`TeamPitchEditor`, que usa el
 analizador de vídeo); el escudo se cambia en *Ajustes* y es el que se ve en la cabecera en lugar del icono del perfil
 (entero, sin círculo: `CrestImage`; también en el pie del menú del móvil; sin escudo, el icono).
 
 **Cuerpo técnico**: *Darme de alta* → «Cuerpo técnico» → «Con código de mi club» y el código de acceso (con la cuenta
 ya creada, en `/codigo-acceso`) → *Mis plantillas* → la plantilla, con cuatro pestañas (su agenda, con los
-entrenamientos, la asistencia y los jugadores a prueba, está en la *Agenda* del menú: ver *Herramientas propias*):
+entrenamientos y los jugadores a prueba, y la asistencia, en su pestaña, están en la *Agenda* del menú: ver
+*Herramientas propias*):
 
 - *Plantilla*: fichas («Importar fichas de la federación» trae las que publica a través de futbolasturiano.es;
   «Añadir jugador» crea una a mano, con su posición), cuerpo técnico, lesiones, visibilidad («Privada» o «Abierta a
@@ -403,7 +407,7 @@ renovándose (sin sesión, esa página enseña los dos precios y lleva al alta s
 **Herramientas propias** (jugador y técnico, con club o sin él; en el menú). El jugador tiene *Seguimiento*
 (`/seguimiento`: «Seguir» en la ficha de un equipo o de un jugador, con sus próximos partidos, sus números según las
 actas oficiales y una nota que solo ve quien la escribe). El técnico tiene **Agenda** (`/agenda`, `AgendaLayoutView`),
-con tres pestañas (`ResponsiveTabs`):
+con tres pestañas (`ResponsiveTabs`) y, si es del cuerpo técnico de alguna plantilla, una cuarta, *Asistencia*:
 
 - *Calendario* (`/agenda`, `AgendaView` + `components/personal/AgendaCalendar`), la única agenda del técnico: Mes,
   Semana, Día y Lista (la vista se recuerda en `tt.calendar.view`, la misma que en la agenda del club) con sus
@@ -417,8 +421,8 @@ con tres pestañas (`ResponsiveTabs`):
   el escudo de su equipo (el filial que comparte escudo, con su letra), y la leyenda lo explica. Es también la agenda de
   cada plantilla, con lo que antes era su pestaña: con varias, `ChoiceToggle` elige «Todas» o una (`?plantilla=`); al
   lado, «Lo próximo» (`AgendaList`: lo último realizado y lo que viene, de dos semanas atrás a cinco por delante); con
-  una plantilla elegida (o la única), su biblioteca (`ExerciseLibraryModal`), los jugadores a prueba
-  (`TrialPlayersModal`) y, debajo, la asistencia (`TrainingAttendancePanel`). Lo de cada plantilla (su ficha, su
+  una plantilla elegida (o la única), su biblioteca (`ExerciseLibraryModal`) y los jugadores a prueba
+  (`TrialPlayersModal`); la asistencia va en su pestaña, no debajo. Lo de cada plantilla (su ficha, su
   biblioteca y los de prueba) se pide una vez y se guarda en `components/trainings/squadDesks.ts`, el mismo que usa la
   agenda del club. La sesión propia se
   abre en su ventana (`PlannedSessionModal`); el entrenamiento, aquí mismo (`TrainingSessionModal`; `?sesion=` lo abre
@@ -429,6 +433,10 @@ con tres pestañas (`ResponsiveTabs`):
   `AgendaPlanChooser` pregunta si es una sesión propia o un entrenamiento de qué plantilla (`TrainingPlanModal` con la
   biblioteca de esa plantilla; «Nuevo entrenamiento» va directo a la plantilla elegida); sin plantillas (cuenta sin
   club), solo lo suyo y «Nueva sesión propia» pasa a ser el principal.
+- *Asistencia* (`/agenda/asistencia`, `AgendaAttendanceView`), solo con plantillas: la asistencia a los entrenamientos
+  (`TrainingAttendancePanel`) de una plantilla, la de `?plantilla=` (la elegida en el calendario: las pestañas
+  *Calendario* y *Asistencia* se la pasan) o, sin elegir, la primera; con varias, `ChoiceToggle` elige otra (sin
+  «Todas»). Se pide al abrir la pestaña y cada vez sale al día.
 - *Biblioteca* (`/agenda/biblioteca`, `MyLibraryView`): sus ejercicios, que puede copiar a la biblioteca de su
   plantilla o traerse los de ella.
 - *Seguimiento* (`/agenda/seguimiento`, el mismo `FollowsView` con `embedded`).
@@ -722,7 +730,8 @@ src/
     │             SquadCompareView, SquadPlayerProfileView y MatchSheetView (el partido); las antiguas direcciones de
     │             la convocatoria y de la agenda redirigen (a su pestaña y a la agenda de cada cuenta), salvo la de
     │             la agenda para el administrador: SquadAgendaView, la agenda de la plantilla en solo lectura
-    ├── personal/ AgendaLayoutView (/agenda) con AgendaView, MyLibraryView y FollowsView; FollowsView (/seguimiento)
+    ├── personal/ AgendaLayoutView (/agenda) con AgendaView, AgendaAttendanceView, MyLibraryView y FollowsView;
+    │             FollowsView (/seguimiento)
     ├── passes/   PassRedeemView (/pase), MyPassesView (/mis-pases)
     ├── referees/ RefereesView, RefereeView
     ├── admin/    JobsView (/jobs)

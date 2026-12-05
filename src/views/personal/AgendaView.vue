@@ -27,8 +27,7 @@ const AgendaCalendar = defineAsyncComponent({
   loadingComponent: { render: () => h('div', { class: 'skeleton h-96 rounded-xl sm:h-[39.5rem]', role: 'status', 'aria-label': 'Cargando el calendario…' }) },
   delay: 0,
 });
-// La asistencia solo sale con una plantilla a la vista, y las ventanas, la primera vez que se abren.
-const TrainingAttendancePanel = defineAsyncComponent(() => import('@/components/trainings/attendance/TrainingAttendancePanel.vue'));
+// Las ventanas, la primera vez que se abren.
 const PlannedSessionModal = defineAsyncComponent(() => import('@/components/personal/PlannedSessionModal.vue'));
 const AgendaPlanChooser = defineAsyncComponent(() => import('@/components/personal/AgendaPlanChooser.vue'));
 const TrainingPlanModal = defineAsyncComponent(() => import('@/components/trainings/TrainingPlanModal.vue'));
@@ -40,10 +39,10 @@ const TrialPlayersModal = defineAsyncComponent(() => import('@/components/traini
  * La Agenda del técnico, la única que tiene: en un calendario, sus sesiones propias (su cuaderno, sin jugadores ni
  * asistencia) y, si forma parte del cuerpo técnico de alguna plantilla, los partidos y los entrenamientos de cada una, con
  * todo lo que antes tenía la pestaña «Agenda» de la plantilla: «Lo próximo» al lado, el entrenamiento que se abre aquí
- * mismo (sus ejercicios y la lista) y, de la plantilla elegida (o la única), su biblioteca de ejercicios, los jugadores a
- * prueba y la asistencia. Con varias plantillas se ven todas juntas o una (`?plantilla=`), y `?sesion=` abre un
- * entrenamiento: así llegan los avisos y las direcciones de la antigua pestaña. Sin plantillas (cuenta sin club), solo
- * lo suyo.
+ * mismo (sus ejercicios y la lista) y, de la plantilla elegida (o la única), su biblioteca de ejercicios y los jugadores a
+ * prueba. La asistencia va en su pestaña (AgendaAttendanceView), con la misma plantilla elegida. Con varias plantillas se
+ * ven todas juntas o una (`?plantilla=`), y `?sesion=` abre un entrenamiento: así llegan los avisos y las direcciones de
+ * la antigua pestaña. Sin plantillas (cuenta sin club), solo lo suyo.
  */
 const auth = useAuthStore();
 const route = useRoute();
@@ -153,11 +152,9 @@ function onRange(next: DayRange) {
 }
 // Tras guardar algo, que puede ser de otro día que el que se ve (una sesión movida a la semana que viene): se vuelve a
 // pedir la ventana de entrada y, si se está fuera de ella, el tramo que se ve; si no, el de fuera se olvida y se volverá a
-// pedir al ir allí. La asistencia se vuelve a contar.
-const attendanceKey = ref(0);
+// pedir al ir allí.
 function refresh() {
   void fetchInto('base', baseWindow);
-  attendanceKey.value++;
   const current = range.value;
   if (current && !contains(baseWindow, current)) return void fetchInto('outside', current);
   calls.outside++;
@@ -213,7 +210,7 @@ const next = computed<AgendaCalendarItem[]>(() => {
   return [...list.filter((i) => i.done).slice(-1), ...list.filter((i) => !i.done).slice(0, tagged.value ? 8 : 6)];
 });
 
-// La plantilla a la vista (la elegida o la única): su biblioteca, los jugadores a prueba y la asistencia.
+// La plantilla a la vista (la elegida o la única): su biblioteca y los jugadores a prueba.
 const focusDesk = computed(() => desks.deskOf(chosen.value?.id));
 const focusCanManage = computed(() => focusDesk.value.detail?.canManage ?? false);
 const activeTrials = computed(() => focusDesk.value.trials.filter((t) => !t.promotedSquadPlayerId).length);
@@ -364,10 +361,10 @@ function onTrialsPromoted() {
   <Alert v-else-if="error" kind="error">{{ error }}</Alert>
 
   <template v-else-if="data">
-    <!-- Con varias plantillas: todas juntas o una, con lo suyo (biblioteca, a prueba y asistencia). -->
+    <!-- Con varias plantillas: todas juntas o una, con lo suyo (biblioteca y a prueba). -->
     <section v-if="several" class="card mb-4 space-y-2">
       <ChoiceToggle :model-value="chosen?.id ?? ''" :options="squadOptions" label="Plantilla" @update:model-value="choose" />
-      <p v-if="!chosen" class="text-xs text-slate-500">Elige una plantilla para ver también su asistencia a los entrenamientos, su biblioteca de ejercicios y los jugadores a prueba.</p>
+      <p v-if="!chosen" class="text-xs text-slate-500">Elige una plantilla para ver también su biblioteca de ejercicios y los jugadores a prueba.</p>
     </section>
 
     <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
@@ -433,18 +430,6 @@ function onTrialsPromoted() {
         <AgendaList v-else :items="next" :squad-id="chosen?.id ?? ''" :team-id="chosen?.teamId ?? ''" can-manage @training="onListTraining" />
       </aside>
     </div>
-
-    <template v-if="chosen && focusDesk.detail?.canSupervise !== false">
-      <p v-if="several" class="eyebrow mt-8 mb-2">{{ chosen.teamName }}</p>
-      <TrainingAttendancePanel
-        :key="chosen.id"
-        :class="several ? '' : 'mt-6'"
-        :squad-id="chosen.id"
-        :photos="focusDesk.photos"
-        :positions="focusDesk.positions"
-        :reload-key="attendanceKey"
-      />
-    </template>
 
     <PlannedSessionModal
       v-if="sessionMounted"

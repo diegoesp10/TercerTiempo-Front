@@ -149,6 +149,21 @@ describe('cada cuenta, a su sitio', () => {
     expect((await go('/agenda/biblioteca')).name).toBe('home');
   });
 
+  it('la asistencia del técnico es una pestaña de su agenda, con la plantilla en la dirección; el jugador y el club, no la tienen ahí', async () => {
+    storeSession({ account: coachAccount() });
+    const route = await go('/agenda/asistencia?plantilla=x');
+    expect(route.name).toBe('agenda-attendance');
+    expect(route.query.plantilla).toBe('x');
+
+    setActivePinia(createPinia());
+    storeSession({ account: playerAccount() });
+    expect((await go('/agenda/asistencia')).name).toBe('home');
+
+    setActivePinia(createPinia());
+    storeSession({ account: clubAccount() });
+    expect((await go('/agenda/asistencia')).name).toBe('home');
+  });
+
   it('la antigua agenda de la plantilla lleva a la agenda de quien entra, con esa plantilla elegida', async () => {
     const squad = squadSummary({ id: GUID });
     storeSession({ account: coachAccount([squad]) });

@@ -163,7 +163,7 @@ const router = createRouter({
     { path: '/mis-pases', name: 'my-passes', component: () => import('@/views/passes/MyPassesView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     // Herramientas propias del jugador y del técnico, con club o sin él. El jugador tiene su seguimiento (y, con plantilla,
     // la agenda de esta, arriba); el técnico, su Agenda: el calendario (sus sesiones y, con plantilla, sus partidos y
-    // entrenamientos), su biblioteca y su seguimiento.
+    // entrenamientos), con plantilla la asistencia, su biblioteca y su seguimiento.
     { path: '/seguimiento', name: 'follows', component: () => import('@/views/personal/FollowsView.vue'), meta: { requiresAuth: true, profileOnly: true, root: true } },
     {
       path: '/agenda',
@@ -171,6 +171,8 @@ const router = createRouter({
       meta: { requiresAuth: true, profileOnly: true, root: true },
       children: [
         { path: '', name: 'agenda', component: () => import('@/views/personal/AgendaView.vue') },
+        // La asistencia a los entrenamientos de sus plantillas, en su pestaña (05-12-2026; antes, debajo del calendario).
+        { path: 'asistencia', name: 'agenda-attendance', component: () => import('@/views/personal/AgendaAttendanceView.vue') },
         { path: 'biblioteca', name: 'my-library', component: () => import('@/views/personal/MyLibraryView.vue') },
         { path: 'seguimiento', name: 'agenda-follows', component: () => import('@/views/personal/FollowsView.vue'), props: { embedded: true } },
       ],
@@ -209,7 +211,7 @@ function lowerCaseIds(params: RouteParamsGeneric): RouteParamsGeneric | null {
   return changed ? result : null;
 }
 
-const AGENDA_ROUTES = new Set(['agenda', 'my-library', 'agenda-follows']);
+const AGENDA_ROUTES = new Set(['agenda', 'agenda-attendance', 'my-library', 'agenda-follows']);
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
