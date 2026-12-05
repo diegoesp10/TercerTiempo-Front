@@ -85,6 +85,8 @@ watch(
     input.value?.focus();
     input.value?.setSelectionRange(query.value.length, query.value.length);
   },
+  // Se monta cuando llega su chunk (AppShell): si para entonces ya se ha pedido abrir, se abre igual.
+  { immediate: true },
 );
 
 // Al cambiar de página (por un resultado o por el historial) el buscador se cierra.
@@ -104,6 +106,7 @@ watch(
       layer.value = null;
     }
   },
+  { immediate: true },
 );
 onBeforeUnmount(() => {
   closeLayer(layer.value);
