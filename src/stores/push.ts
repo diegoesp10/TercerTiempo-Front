@@ -18,9 +18,52 @@ import { useAuthStore } from './auth';
  */
 export type PushStatus = 'unsupported' | 'insecure' | 'ios-install' | 'ios-old' | 'unavailable' | 'denied' | 'off' | 'on';
 
+/**
+ * Lo que se está haciendo al pulsar el interruptor, para enseñarlo mientras tanto:
+ * - permission: esperando a que se acepte el aviso de permiso del navegador.
+ * - connecting: el navegador se da de alta en su servicio de notificaciones (Chrome y Edge tardan unos segundos).
+ * - saving: se apunta este dispositivo en la cuenta.
+ * - disabling: se quitan de este dispositivo.
+ */
+export type PushStep = 'permission' | 'connecting' | 'saving' | 'disabling';
+
 const hasWindow = typeof window !== 'undefined';
 const isIos = hasWindow && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const supported = hasWindow && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// Brave trae apagado el servicio de notificaciones: su fallo tiene un arreglo propio.
+const isBrave = hasWindow && 'brave' in navigator;
+
+// Lo más que se espera al servicio de notificaciones del navegador (lo normal, de 3 a 5 s), al propio navegador (su
+// suscripción de ahora) y a la API al apuntar el dispositivo. Pasado eso se dice y se puede volver a intentar.
+const SUBSCRIBE_WAIT_MS = 30_000;
+const BROWSER_WAIT_MS = 10_000;
+const SAVE_WAIT_MS = 30_000;
+// El servicio de notificaciones a veces falla a la primera: un segundo intento pasado este rato.
+const RETRY_AFTER_MS = 1_500;
+
+const SLOW_BROWSER = 'El navegador está tardando demasiado en preparar las notificaciones. Comprueba la conexión y vuelve a intentarlo.';
+const SLOW_SERVER = 'El servidor no ha contestado a tiempo. Vuelve a intentarlo dentro de un rato.';
+
+class PushTimeout extends Error {}
+
+/** La promesa, o un PushTimeout si tarda más de `ms`; si llega después, se le pasa a `late` lo que traiga. */
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string, late?: (value: T) => void): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let expired = false;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      reject(new PushTimeout(message));
+    }, ms);
+  });
+  const settled = promise.then((value) => {
+    if (expired) late?.(value);
+    return value;
+  });
+  return Promise.race([settled, timeout]).finally(() => clearTimeout(timer));
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
@@ -43,10 +86,13 @@ function sameKey(subscription: PushSubscription, publicKey: string): boolean {
 
 // Lo que falla en el navegador (permiso, servicio push) viene en inglés: se dice en castellano.
 function pushError(error: unknown): string {
+  if (error instanceof PushTimeout) return error.message;
   if (error instanceof DOMException) {
-    return error.name === 'NotAllowedError'
-      ? 'El navegador no ha dejado activar las notificaciones. Revisa el permiso de Atilen en los ajustes del sitio.'
-      : 'El servicio de notificaciones del navegador no responde. Vuelve a intentarlo dentro de un rato.';
+    if (error.name === 'NotAllowedError')
+      return 'El navegador no ha dejado activar las notificaciones. Revisa el permiso de Atilen en los ajustes del sitio.';
+    return isBrave
+      ? 'Brave trae apagado su servicio de notificaciones. Actívalo en sus ajustes de privacidad («servicios de Google para la mensajería push»), reinicia el navegador y vuelve a intentarlo.'
+      : 'El servicio de notificaciones del navegador no ha respondido. Vuelve a intentarlo dentro de un rato; si sigue igual, prueba con otro navegador.';
   }
   return errorMessage(error);
 }
@@ -83,6 +129,8 @@ export const usePushStore = defineStore('push', () => {
   const deviceId = ref<string | null>(null);
   const loading = ref(false);
   const busy = ref(false);
+  /** Qué se está haciendo al activarlas o desactivarlas (null cuando no se está haciendo nada). */
+  const step = ref<PushStep | null>(null);
   const error = ref<string | null>(null);
   let syncedSession: string | null = null;
 
@@ -98,12 +146,42 @@ export const usePushStore = defineStore('push', () => {
   async function currentSubscription(): Promise<PushSubscription | null> {
     if (!supported) return null;
     const registration = await serviceWorkerRegistration();
-    return registration ? await registration.pushManager.getSubscription() : null;
+    return registration ? await withTimeout(registration.pushManager.getSubscription(), BROWSER_WAIT_MS, SLOW_BROWSER) : null;
   }
 
   function forget() {
     subscription.value = null;
     deviceId.value = null;
+  }
+
+  /**
+   * Da de alta este navegador en su servicio de notificaciones, con un segundo intento si falla a la primera. Si contesta
+   * cuando ya se ha dejado de esperar, esa suscripción no la tiene el servidor: se quita (salvo que sea la que está en uso).
+   */
+  async function subscribeHere(registration: ServiceWorkerRegistration, publicKey: string): Promise<PushSubscription> {
+    const options = { userVisibleOnly: true, applicationServerKey: fromBase64Url(publicKey) };
+    const late = (stale: PushSubscription) => {
+      if (stale.endpoint !== subscription.value?.endpoint) void stale.unsubscribe().catch(() => false);
+    };
+    const attempt = async (round: number) => {
+      try {
+        return await withTimeout(registration.pushManager.subscribe(options), SUBSCRIBE_WAIT_MS, SLOW_BROWSER, late);
+      } catch (e) {
+        // Lo que dice el navegador (en inglés) queda en la consola por si hay que mirarlo; en pantalla, en castellano.
+        if (e instanceof DOMException) console.warn(`Notificaciones: el servicio del navegador ha fallado (intento ${round}).`, e.name, e.message);
+        throw e;
+      }
+    };
+    try {
+      return await attempt(1);
+    } catch (e) {
+      // Sin permiso o tras esperarlo entero no se repite: solo los fallos del propio servicio, que suelen ser pasajeros.
+      if (!(e instanceof DOMException) || e.name === 'NotAllowedError') throw e;
+      await wait(RETRY_AFTER_MS);
+      const leftover = await withTimeout(registration.pushManager.getSubscription(), BROWSER_WAIT_MS, SLOW_BROWSER).catch(() => null);
+      if (leftover) await withTimeout(leftover.unsubscribe(), BROWSER_WAIT_MS, SLOW_BROWSER).catch(() => false);
+      return await attempt(2);
+    }
   }
 
   /** Los ajustes de la cuenta y si este navegador está suscrito (al abrir los ajustes). */
@@ -119,6 +197,12 @@ export const usePushStore = defineStore('push', () => {
       if (current && !deviceId.value) {
         const check = await api.push.check({ endpoint: current.endpoint, auth: keysOf(current).auth }).catch(() => null);
         if (check?.state === 'Mine') deviceId.value = check.deviceId;
+        // Suscrito aquí pero no en la cuenta (se cortó al apuntarlo, o el servidor ya la ha quitado): no llegaría nada, así
+        // que se quita y sale como desactivadas. Sin respuesta de la API, se deja como está.
+        else if (check) {
+          forget();
+          await withTimeout(current.unsubscribe(), BROWSER_WAIT_MS, SLOW_BROWSER).catch(() => false);
+        }
       }
     } catch (e) {
       error.value = pushError(e);
@@ -129,26 +213,35 @@ export const usePushStore = defineStore('push', () => {
 
   /**
    * «Activar»: pide el permiso al navegador (tiene que ser lo primero tras el toque: Safari no lo pide de otra forma),
-   * suscribe este navegador con la clave pública del servidor y lo apunta en la cuenta.
+   * suscribe este navegador con la clave pública del servidor y lo apunta en la cuenta. Cada paso dice en `step` lo que
+   * se está haciendo y ninguno espera sin límite: si el navegador o la API no contestan, se dice y se puede reintentar.
    */
   async function enable() {
     const publicKey = settings.value?.available ? settings.value.publicKey : null;
-    if (!supported || !publicKey) return;
+    if (!supported || !publicKey || busy.value) return;
     error.value = null;
     busy.value = true;
+    // Con el permiso ya dado, el navegador no pregunta: se pasa directamente a conectar.
+    step.value = Notification.permission === 'granted' ? 'connecting' : 'permission';
     try {
       permission.value = await Notification.requestPermission();
       if (permission.value !== 'granted') return;
+      step.value = 'connecting';
       const registration = await serviceWorkerRegistration();
       if (!registration) throw new Error('El navegador no ha dejado instalar lo que recibe las notificaciones. Recarga la página y vuelve a intentarlo.');
-      let current = await registration.pushManager.getSubscription();
+      let current = await withTimeout(registration.pushManager.getSubscription(), BROWSER_WAIT_MS, SLOW_BROWSER);
       if (current && !sameKey(current, publicKey)) {
-        await current.unsubscribe();
+        await withTimeout(current.unsubscribe(), BROWSER_WAIT_MS, SLOW_BROWSER);
         current = null;
       }
-      current ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64Url(publicKey) });
+      current ??= await subscribeHere(registration, publicKey);
+      step.value = 'saving';
       const keys = keysOf(current);
-      settings.value = await api.push.subscribe({ endpoint: current.endpoint, p256dh: keys.p256dh, auth: keys.auth, label: deviceLabel() });
+      settings.value = await withTimeout(
+        api.push.subscribe({ endpoint: current.endpoint, p256dh: keys.p256dh, auth: keys.auth, label: deviceLabel() }),
+        SAVE_WAIT_MS,
+        SLOW_SERVER,
+      );
       subscription.value = current;
       const check = await api.push.check({ endpoint: current.endpoint, auth: keys.auth }).catch(() => null);
       deviceId.value = check?.state === 'Mine' ? check.deviceId : null;
@@ -156,6 +249,7 @@ export const usePushStore = defineStore('push', () => {
       error.value = pushError(e);
     } finally {
       busy.value = false;
+      step.value = null;
     }
   }
 
@@ -165,13 +259,15 @@ export const usePushStore = defineStore('push', () => {
     forget();
     if (!current) return;
     const { auth: secret } = keysOf(current);
-    await current.unsubscribe().catch(() => false);
+    await withTimeout(current.unsubscribe(), BROWSER_WAIT_MS, SLOW_BROWSER).catch(() => false);
     await api.push.unsubscribe({ endpoint: current.endpoint, auth: secret }).catch(() => undefined);
   }
 
   async function disable() {
+    if (busy.value) return;
     error.value = null;
     busy.value = true;
+    step.value = 'disabling';
     try {
       await unsubscribeHere();
       if (auth.isAuthenticated) settings.value = await api.push.settings();
@@ -179,6 +275,7 @@ export const usePushStore = defineStore('push', () => {
       error.value = pushError(e);
     } finally {
       busy.value = false;
+      step.value = null;
     }
   }
 
@@ -260,8 +357,8 @@ export const usePushStore = defineStore('push', () => {
       if (!config.available || !config.publicKey || sameKey(current, config.publicKey) || Notification.permission !== 'granted') return;
       const registration = await serviceWorkerRegistration();
       if (!registration) return;
-      await current.unsubscribe();
-      const fresh = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64Url(config.publicKey) });
+      await withTimeout(current.unsubscribe(), BROWSER_WAIT_MS, SLOW_BROWSER);
+      const fresh = await subscribeHere(registration, config.publicKey);
       const freshKeys = keysOf(fresh);
       await api.push.renew({ oldEndpoint: current.endpoint, oldAuth: keys.auth, endpoint: fresh.endpoint, p256dh: freshKeys.p256dh, auth: freshKeys.auth });
       subscription.value = fresh;
@@ -285,6 +382,7 @@ export const usePushStore = defineStore('push', () => {
     deviceId,
     loading,
     busy,
+    step,
     error,
     status,
     isIos,

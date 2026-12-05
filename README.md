@@ -150,12 +150,19 @@ sin que salte: lleva la altura de la anterior a la nueva y termina con un fundid
 - **Notificaciones push**: `stores/push.ts` sabe cómo están en este navegador (sin soporte, sin https, iPhone fuera de
   la pantalla de inicio o con un iOS anterior al 16.4, servidor sin claves, permiso bloqueado, activadas o no), pide el
   permiso al pulsar (Safari solo lo pide así), suscribe con la clave pública de `/api/push/config` y apunta el
-  dispositivo en la cuenta. Al entrar comprueba de quién es la suscripción (si era de otra cuenta, la quita) y, si el
+  dispositivo en la cuenta. Ningún paso espera sin límite: el servicio push del navegador tiene 30 s (Chrome y Edge
+  tardan de 3 a 5), el navegador 10 s y la API 30 s al apuntar el dispositivo; un fallo del servicio push (`AbortError`)
+  se reintenta una vez y, si vuelve a fallar, se dice en castellano (con el arreglo de Brave, que lo trae apagado) y el
+  original queda en la consola. Si la suscripción llega cuando ya no se espera, se quita. Mientras tanto, `step` dice
+  qué se está haciendo (permiso, conectar, guardar o desactivar). Al abrir los ajustes, una suscripción de este
+  navegador que la cuenta no tiene se quita; al entrar comprueba de quién es (si era de otra cuenta, la quita) y, si el
   servidor ha cambiado de clave, suscribe de nuevo; «Salir» la quita (`auth.$onAction`, en `pwa.ts`).
   `components/settings/PushSettingsCard.vue` («Notificaciones», en Ajustes y en «Mi perfil» del jugador) lleva el
-  interruptor, la prueba (si su servicio ya no conoce la suscripción, se desactivan y lo dice), los tipos de aviso, los
-  dispositivos e «Instalar la app». El service worker pinta cada push (título, texto y enlace del aviso; con `tag`, el
-  mismo aviso sustituye al anterior) y, al tocarlo, abre su página: con
+  interruptor (al pulsarlo pasa a la posición pedida con un anillo girando y una línea dice el paso), la prueba (si su
+  servicio ya no conoce la suscripción, se desactivan y lo dice), los tipos de aviso, los dispositivos e «Instalar la
+  app». En las pruebas, `test/fakePush.ts` simula el navegador (permiso, service worker y servicio push). El service
+  worker pinta cada push (título, texto y enlace del aviso; con `tag`, el mismo aviso sustituye al anterior) y, al
+  tocarlo, abre su página: con
   la app abierta se lo pide por `postMessage` y el router navega sin recargar; si no, abre una ventana. `?aviso=` marca
   el aviso como leído y se quita de la dirección. Si el navegador cambia la suscripción por su cuenta
   (`pushsubscriptionchange`), el service worker manda la nueva a `/api/push/renew` sin sesión; en desarrollo, con la API

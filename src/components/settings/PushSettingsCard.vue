@@ -17,6 +17,23 @@ onMounted(() => {
 const status = computed(() => push.status);
 const on = computed(() => status.value === 'on');
 const canToggle = computed(() => status.value === 'on' || status.value === 'off');
+// Mientras se activan o desactivan, el interruptor ya está en la posición pedida (con el anillo girando): se ve que el
+// toque ha llegado aunque el navegador tarde unos segundos. Si falla, vuelve a donde estaba.
+const switchedOn = computed(() => (push.step ? push.step !== 'disabling' : on.value));
+const stepText = computed(() => {
+  switch (push.step) {
+    case 'permission':
+      return 'Permite las notificaciones en el aviso del navegador.';
+    case 'connecting':
+      return 'Activando las notificaciones en este dispositivo… Puede tardar unos segundos.';
+    case 'saving':
+      return 'Guardando este dispositivo en tu cuenta…';
+    case 'disabling':
+      return 'Desactivando las notificaciones en este dispositivo…';
+    default:
+      return '';
+  }
+});
 const kinds = computed(() => push.settings?.kinds ?? []);
 const devices = computed(() => push.settings?.devices ?? []);
 // Los tipos valen para todos los dispositivos de la cuenta: se enseñan si llegan a alguno.
@@ -73,13 +90,19 @@ async function install() {
         type="button"
         role="switch"
         :aria-checked="on"
+        :aria-busy="push.step ? 'true' : undefined"
         aria-label="Notificaciones en este dispositivo"
-        class="relative mt-1 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition disabled:opacity-60"
-        :class="on ? 'bg-action' : 'bg-slate-300'"
+        class="relative mt-1 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition"
+        :class="[switchedOn ? 'bg-action' : 'bg-slate-300', push.step ? 'cursor-progress' : 'disabled:cursor-not-allowed disabled:opacity-60']"
         :disabled="push.busy || push.loading || !push.settings"
         @click="toggle"
       >
-        <span class="inline-block h-5 w-5 rounded-full bg-white shadow transition" :class="on ? 'translate-x-5' : 'translate-x-0.5'" />
+        <span
+          class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white shadow transition"
+          :class="switchedOn ? 'translate-x-5' : 'translate-x-0.5'"
+        >
+          <span v-if="push.step" class="busy-spinner h-3 w-3 text-action" aria-hidden="true" />
+        </span>
       </button>
     </div>
 
@@ -114,6 +137,10 @@ async function install() {
         Has bloqueado las notificaciones de Atilen en este navegador. Para activarlas, permítelas en los ajustes del sitio (el icono
         que hay junto a la dirección) y vuelve a esta página.
       </Alert>
+      <p v-else-if="push.step" class="mt-3 flex items-start gap-2 text-sm font-medium text-slate-700" role="status">
+        <span class="busy-spinner mt-0.5 text-action" aria-hidden="true" />
+        <span class="min-w-0">{{ stepText }}</span>
+      </p>
       <div v-else-if="on" class="mt-4 flex flex-wrap items-center gap-3">
         <p class="flex min-w-0 flex-1 basis-56 items-center gap-2 text-sm font-medium text-success-strong">
           <Icon icon="circle-check" class="h-4 w-4 shrink-0" />Activadas en este dispositivo.
