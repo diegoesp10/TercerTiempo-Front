@@ -40,12 +40,12 @@ La API vive en su propio repositorio: [Atilen-Back](https://github.com/diegoesp1
   (`src/charts/theme.ts`) y en un chunk aparte que solo se descarga en las páginas con gráficos
 - [FullCalendar 7](https://fullcalendar.io) (`@fullcalendar/vue3`, con `temporal-polyfill`) para las agendas (la del
   técnico y la del club), también en su propio chunk
-- [Three.js](https://threejs.org) usado directamente y solo para mover con el viento el césped del fondo (`GrassField`)
 - [Plyr](https://plyr.io) para el reproductor de vídeo, jsPDF para el acta en papel y `qrcode` para el QR del segundo
   factor del administrador
 - MediaPipe Tasks Vision (`@mediapipe/tasks-vision`) para recortar en el navegador la foto de la ficha: modelo en
   `public/models` y motor WASM en `public/vendor/mediapipe`, servidos desde la propia web
-- Font Awesome 7 (`src/icons.ts` registra solo los que se usan; `<Icon icon="chevron-down" />`) y la tipografía
+- Los iconos de Font Awesome 7 (`@fortawesome/free-solid-svg-icons`): `src/icons.ts` lista solo los que se usan y los
+  pinta su propio `<Icon icon="chevron-down" />`, sin el núcleo de Font Awesome ni su componente de Vue; y la tipografía
   **Archivo**, también servida desde la propia web (`@fontsource-variable/archivo`)
 
 Solo dependencias con licencia libre para publicar y vender el servicio: MIT o Apache 2.0 (la fuente, OFL 1.1; los
@@ -96,7 +96,7 @@ seguir el enlace.
 
 Fondo fijo: `components/backgrounds/GrassField.vue`, una imagen de césped (`public/textures/grass`, generada con IA para
 la app; ver su `LICENSE.txt`) que aparece cuando el navegador está ocioso y, en escritorio, se mueve con el viento con
-un shader de Three.js; se queda quieta con «reducir movimiento», en pantallas pequeñas o táctiles, con poca memoria o
+un shader de WebGL 2 escrito a mano (`grassWind.ts`, sin librerías); se queda quieta con «reducir movimiento», en pantallas pequeñas o táctiles, con poca memoria o
 sin WebGL 2, se para con una ventana abierta o tras 20 s sin actividad, y con «ahorro de datos» no se carga. Las
 pantallas de acceso (`AuthPanel`) llevan la pizarra táctica de `AuthPitchPlay`, una jugada que se dibuja sola en bucle;
 lo que ofrece la app está en «Qué incluye» (`AppFeaturesInfo`), en *Darme de alta*. El logotipo (`BrandMark`, el mismo dibujo
@@ -467,7 +467,7 @@ administrador: el sitio para probar estos flujos sin tocar datos de nadie.
 | Script | Qué hace |
 |---|---|
 | `pnpm dev` | Servidor de desarrollo con HMR |
-| `pnpm build` | Comprobación de la paleta (`scripts/check-palette.mjs`), type-check (`vue-tsc -b`) y build de producción en `dist/`, con un `.gz` de cada archivo de texto. Las librerías pesadas van en chunks propios y estables (`vite.config.ts` → `codeSplitting.groups`): `vue` (con `vue-router` y `pinia`), `echarts` (solo en las páginas con gráficos), `three` (el césped del fondo) y `fullcalendar` (la agenda) |
+| `pnpm build` | Comprobación de la paleta (`scripts/check-palette.mjs`), type-check (`vue-tsc -b`) y build de producción en `dist/`, con un `.gz` de cada archivo de texto. Las librerías pesadas van en chunks propios y estables (`vite.config.ts` → `codeSplitting.groups`): `vue` (con `vue-router` y `pinia`), `echarts` (solo en las páginas con gráficos) y `fullcalendar` (la agenda) |
 | `pnpm preview` | Sirve el build de producción |
 | `pnpm typecheck` | Solo type-check |
 | `pnpm lint:colors` | Solo la comprobación de la paleta: falla con un tono de Tailwind sin token ni justificación |

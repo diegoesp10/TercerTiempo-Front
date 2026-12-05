@@ -22,7 +22,6 @@
     "plyr": "^3.8.5",
     "qrcode": "^1.5.4",
     "temporal-polyfill": "1.0.8",
-    "three": "^0.186.1",
     "vue": "^3.5.44",
     "vue-echarts": "^8.3.2",
     "vue-router": "^5.4.0"
@@ -31,7 +30,6 @@
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.5",
     "@types/qrcode": "^1.5.5",
-    "@types/three": "^0.186.0",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/tsconfig": "^0.9.1",
     "tailwindcss": "^4.3.3",
