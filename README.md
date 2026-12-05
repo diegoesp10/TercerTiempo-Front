@@ -183,12 +183,13 @@ exige aceptar las dos primeras. Los datos del titular (razón social, NIF, domic
 pago, envío de correos), la fecha de versión (`legalVersion`) y las fuentes de datos con su atribución están en `src/legal/entity.ts`: los
 valores entre corchetes son marcadores que hay que rellenar antes de abrir el servicio al público. El catálogo de
 cookies sale de la base de datos (se edita en `/jobs`, *Cookies*; publicar una versión nueva vuelve a pedir el
-consentimiento) y la política explica cada dato por lo que hace, sin su nombre técnico. `CookieBanner` es una tarjeta
-flotante con dos caras: el aviso al entrar (personalizar, rechazar todo o aceptar todo, que pesan lo mismo) y las
-preferencias por categorías, con un interruptor cada una (necesarias y preferencias fijas, analítica apagada de salida).
-Se abre en cualquier momento desde «Preferencias de cookies» del pie, con el icono del interruptor
-(`PrivacyChoicesIcon`). La elección vale un año o hasta que cambie la política, se comparte entre pestañas y, si el
-navegador manda la señal GPC, el panel lo avisa. Lo que depende del permiso arranca y se para con `whenAllowed`
+consentimiento) y la política explica cada dato por lo que hace, sin su nombre técnico. `CookieBanner` tiene dos piezas:
+el aviso al entrar, una tarjeta flotante sin velo (personalizar, rechazar todo o aceptar todo, que pesan lo mismo; el pie
+y la subida de vídeo le dejan sitio con `--cookie-panel-h` mientras está a la vista), y las preferencias, una ventana
+(`Modal`) con una fila por categoría y su interruptor (necesarias y preferencias fijas, analítica apagada de salida); lo
+que guarda cada categoría va tras su «i». Cerrar la ventana sin elegir vuelve al aviso. Se abre en cualquier momento
+desde «Preferencias de cookies» del pie, con el icono del interruptor (`PrivacyChoicesIcon`). La elección vale un año o
+hasta que cambie la política, se comparte entre pestañas y, si el navegador manda la señal GPC, la ventana lo avisa. Lo que depende del permiso arranca y se para con `whenAllowed`
 (`utils/consentScripts.ts`): la analítica propia (`utils/analytics.ts`) no escucha, no crea ni envía nada sin
 consentimiento y nada sale a terceros; un script de terceros se deja en `index.html` como
 `<script type="text/plain" data-cookie-category="Analytics" src="…">` y solo se carga con permiso (al retirarlo, se

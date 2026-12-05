@@ -24,7 +24,7 @@ describe('consentimiento de cookies', () => {
     await consent.load();
 
     expect(consent.needsBanner).toBe(true);
-    expect(consent.panelVisible).toBe(true);
+    expect(consent.bannerVisible).toBe(true);
     expect(consent.analyticsAllowed).toBe(false);
   });
 
@@ -34,7 +34,7 @@ describe('consentimiento de cookies', () => {
     const current = useConsentStore();
     await current.load();
     expect(current.needsBanner).toBe(false);
-    expect(current.panelVisible).toBe(false);
+    expect(current.bannerVisible).toBe(false);
     expect(current.analyticsAllowed).toBe(true);
 
     const { createPinia, setActivePinia } = await import('pinia');
@@ -95,13 +95,15 @@ describe('consentimiento de cookies', () => {
 
     consent.openPreferences();
     expect(consent.preferencesOpen).toBe(true);
-    expect(consent.panelVisible).toBe(true);
+    // Las preferencias van en una ventana: el aviso flotante se aparta y el pie no le guarda sitio.
+    expect(consent.bannerVisible).toBe(false);
     expect(cookies).toHaveBeenCalledOnce();
 
     consent.closePreferences();
     await vi.waitFor(() => expect(consent.policy).not.toBeNull());
     expect(consent.preferencesOpen).toBe(false);
     expect(consent.saved).toBeNull();
+    expect(consent.bannerVisible).toBe(true);
   });
 
   it('aceptar guarda la elección con el mismo visitante y cierra las preferencias', async () => {

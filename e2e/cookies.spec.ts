@@ -68,6 +68,8 @@ test.describe('cookies', () => {
 
     const panel = page.getByRole('dialog', { name: 'Preferencias de cookies' });
     await expect(panel).toBeVisible();
+    // Las preferencias son una ventana: el pie no les guarda sitio debajo.
+    expect(await footer.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))).toBeLessThan(100);
     await expect(panel.getByRole('switch', { name: 'Necesarias' })).toBeChecked();
     await expect(panel.getByRole('switch', { name: 'Necesarias' })).toBeDisabled();
     await expect(panel.getByRole('switch', { name: 'Preferencias' })).toBeDisabled();
@@ -113,7 +115,12 @@ test.describe('cookies', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Política de cookies' })).toBeVisible();
     // Sin elección aún, el aviso está a la vista; desde la página se va directo a las preferencias.
     await page.getByRole('main').getByRole('button', { name: 'Preferencias de cookies' }).click();
-    await expect(page.getByRole('dialog', { name: 'Preferencias de cookies' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Volver al aviso' })).toBeVisible();
+    const preferences = page.getByRole('dialog', { name: 'Preferencias de cookies' });
+    await expect(preferences).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Cookies en Atilen' })).toBeHidden();
+    // Cerrar sin elegir devuelve al aviso.
+    await preferences.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(preferences).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Cookies en Atilen' })).toBeVisible();
   });
 });

@@ -64,8 +64,8 @@ export const useConsentStore = defineStore('consent', () => {
   const needsBanner = computed(() => !!policy.value && !valid.value);
   const analyticsAllowed = computed(() => valid.value && !!saved.value?.analytics);
   const consentId = computed(() => saved.value?.visitorId ?? null);
-  /** El aviso o el panel están en pantalla. */
-  const panelVisible = computed(() => needsBanner.value || preferencesOpen.value);
+  /** El aviso flota abajo: el pie y lo que flota (la subida de vídeo) le dejan sitio. Las preferencias son una ventana. */
+  const bannerVisible = computed(() => needsBanner.value && !preferencesOpen.value);
 
   /** Si una categoría se puede usar ahora: las exentas siempre; las opcionales, con permiso vigente. */
   function allows(category: CookieCategory): boolean {
@@ -117,7 +117,7 @@ export const useConsentStore = defineStore('consent', () => {
     needsBanner,
     analyticsAllowed,
     consentId,
-    panelVisible,
+    bannerVisible,
     allows,
     load,
     openPreferences,

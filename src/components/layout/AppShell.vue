@@ -353,10 +353,11 @@ async function logoutAdmin() {
       <slot />
     </main>
 
-    <!-- Con la tarjeta de cookies a la vista, el pie deja debajo su alto para que no tape el final de la página. -->
+    <!-- Con el aviso de cookies a la vista, el pie deja debajo su alto para que no tape el final de la página (las
+         preferencias son una ventana con velo y no piden sitio). -->
     <footer
       class="border-t border-line bg-surface px-4 py-5 text-center text-xs leading-relaxed text-slate-600"
-      :class="consent.panelVisible ? 'pb-[calc(var(--cookie-panel-h,0px)+1.5rem)]' : ''"
+      :class="consent.bannerVisible ? 'pb-[calc(var(--cookie-panel-h,0px)+1.5rem)]' : ''"
     >
       <p>
         <span class="font-display text-sm font-semibold uppercase tracking-wide text-slate-600">Atilen</span> · la gestión de tu club, del vestuario a la taquilla

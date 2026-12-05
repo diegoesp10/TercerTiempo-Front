@@ -26,19 +26,21 @@ function setup(saved: { analytics: boolean } | null = null) {
   const consent = useConsentStore();
   consent.policy = policy;
   consent.saved = saved && { visitorId: 'v', version: '2026-11', analytics: saved.analytics, at: new Date().toISOString() };
-  const wrapper = mount(CookieBanner, { attachTo: document.body, global: { stubs: { RouterLink } } });
+  const wrapper = mount(CookieBanner, { attachTo: document.body, global: { stubs: { RouterLink, teleport: true } } });
   return { consent, wrapper };
 }
 
 type Wrapper = ReturnType<typeof setup>['wrapper'];
 const button = (wrapper: Wrapper, text: string) => wrapper.findAll('button').find((b) => b.text() === text || b.attributes('aria-label') === text);
 const switches = (wrapper: Wrapper) => wrapper.findAll('[role="switch"]');
+const banner = (wrapper: Wrapper) => wrapper.find('[data-testid="cookie-panel"]');
+const preferences = (wrapper: Wrapper) => wrapper.find('[data-testid="cookie-preferences"]');
 
-describe('tarjeta de cookies', () => {
+describe('aviso y preferencias de cookies', () => {
   it('sin elección enseña el aviso con personalizar, rechazar todo y aceptar todo', () => {
     const { wrapper } = setup();
 
-    expect(wrapper.get('[role="dialog"]').text()).toContain('Cookies en Atilen');
+    expect(banner(wrapper).text()).toContain('Cookies en Atilen');
     expect(wrapper.find('a[href="/cookies"]').exists()).toBe(true);
     expect(button(wrapper, 'Personalizar')).toBeDefined();
     expect(button(wrapper, 'Rechazar todo')).toBeDefined();
@@ -48,10 +50,11 @@ describe('tarjeta de cookies', () => {
 
   it('con una elección vigente no se ve', () => {
     const { wrapper } = setup({ analytics: false });
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(banner(wrapper).exists()).toBe(false);
+    expect(preferences(wrapper).exists()).toBe(false);
   });
 
-  it('rechazar todo desde el aviso lo registra y la tarjeta se va', async () => {
+  it('rechazar todo desde el aviso lo registra y el aviso se va', async () => {
     const consent = vi.spyOn(api.privacy, 'consent').mockResolvedValue(answer('RejectAll', false));
     const { wrapper } = setup();
 
@@ -59,15 +62,17 @@ describe('tarjeta de cookies', () => {
     await flushPromises();
 
     expect(consent).toHaveBeenCalledWith(expect.any(String), 'RejectAll', false);
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(banner(wrapper).exists()).toBe(false);
   });
 
-  it('personalizar: un interruptor por categoría, las necesarias fijas y la analítica apagada', async () => {
+  it('personalizar abre la ventana: un interruptor por categoría, las necesarias fijas y la analítica apagada', async () => {
     const { wrapper } = setup();
 
     await button(wrapper, 'Personalizar')!.trigger('click');
 
-    expect(wrapper.text()).toContain('Preferencias de cookies');
+    // El aviso flotante se aparta mientras está abierta la ventana.
+    expect(banner(wrapper).exists()).toBe(false);
+    expect(wrapper.get('[role="dialog"][aria-modal="true"]').attributes('aria-label')).toBe('Preferencias de cookies');
     const [necessary, preferences, analytics] = switches(wrapper);
     expect(necessary!.attributes('aria-checked')).toBe('true');
     expect(necessary!.attributes('disabled')).toBeDefined();
@@ -76,10 +81,18 @@ describe('tarjeta de cookies', () => {
     expect(analytics!.attributes('aria-checked')).toBe('false');
     expect(analytics!.attributes('disabled')).toBeUndefined();
     expect(wrapper.text()).toContain('Siempre activas');
-    expect(wrapper.text()).toContain('Qué guarda (1)');
-    // Desde el aviso se puede volver a él.
-    expect(button(wrapper, 'Volver al aviso')).toBeDefined();
     expect(document.activeElement?.textContent).toBe('Preferencias de cookies');
+  });
+
+  it('lo que guarda cada categoría va tras su «i», no a la vista', async () => {
+    const { wrapper } = setup();
+    await button(wrapper, 'Personalizar')!.trigger('click');
+
+    expect(preferences(wrapper).text()).not.toContain('Identificador anónimo de la analítica');
+    await button(wrapper, 'Qué guarda «Analítica propia»')!.trigger('click');
+
+    expect(wrapper.text()).toContain('Identificador anónimo de la analítica');
+    expect(wrapper.text()).toContain('13 meses');
   });
 
   it('guardar preferencias manda lo elegido en los interruptores', async () => {
@@ -95,17 +108,20 @@ describe('tarjeta de cookies', () => {
     await flushPromises();
 
     expect(consent).toHaveBeenCalledWith(expect.any(String), 'Custom', true);
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(preferences(wrapper).exists()).toBe(false);
+    expect(banner(wrapper).exists()).toBe(false);
   });
 
-  it('volver al aviso no elige nada', async () => {
+  it('cerrar la ventana sin elegir vuelve al aviso y no elige nada', async () => {
     const consent = vi.spyOn(api.privacy, 'consent');
     const { wrapper } = setup();
     await button(wrapper, 'Personalizar')!.trigger('click');
 
-    await button(wrapper, 'Volver al aviso')!.trigger('click');
+    await button(wrapper, 'Cerrar')!.trigger('click');
+    await flushPromises();
 
-    expect(wrapper.text()).toContain('Cookies en Atilen');
+    expect(preferences(wrapper).exists()).toBe(false);
+    expect(banner(wrapper).text()).toContain('Cookies en Atilen');
     expect(consent).not.toHaveBeenCalled();
     expect(document.activeElement?.textContent).toBe('Personalizar');
   });
@@ -121,17 +137,17 @@ describe('tarjeta de cookies', () => {
     await flushPromises();
 
     expect(switches(wrapper)[2]!.attributes('aria-checked')).toBe('true');
-    expect(button(wrapper, 'Cerrar')).toBeDefined();
-    expect(button(wrapper, 'Volver al aviso')).toBeUndefined();
+    expect(banner(wrapper).exists()).toBe(false);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await flushPromises();
 
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+    expect(preferences(wrapper).exists()).toBe(false);
+    expect(banner(wrapper).exists()).toBe(false);
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('si no se puede registrar, lo dice y deja la tarjeta abierta', async () => {
+  it('si no se puede registrar, lo dice y deja el aviso abierto', async () => {
     vi.spyOn(api.privacy, 'consent').mockRejectedValue(new ApiError(0, {}));
     const { wrapper } = setup();
 
@@ -139,7 +155,7 @@ describe('tarjeta de cookies', () => {
     await flushPromises();
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+    expect(banner(wrapper).exists()).toBe(true);
   });
 
   it('con la señal de Control Global de Privacidad lo avisa y deja la analítica apagada', async () => {
