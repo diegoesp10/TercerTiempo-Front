@@ -1,6 +1,35 @@
 @import "tailwindcss";
-/* En la capa base para que las utilidades (h-*, w-*) manden sobre el tamaño por defecto de los iconos. */
-@import "@fortawesome/fontawesome-svg-core/styles.css" layer(base);
+
+/*
+  Iconos (<Icon>, src/icons.ts): lo que usaban de la hoja de Font Awesome, que eran 33 kB para estas reglas. En la capa
+  base para que las utilidades (h-*, w-*, animate-spin) manden sobre el tamaño y el giro por defecto.
+*/
+@layer base {
+  .svg-inline--fa {
+    box-sizing: content-box;
+    display: inline-block;
+    height: 1em;
+    overflow: visible;
+    vertical-align: -0.125em;
+    width: 1.25em;
+  }
+  .fa-spin {
+    animation: fa-spin 2s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fa-spin {
+      animation: none;
+    }
+  }
+}
+@keyframes fa-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* El tema lo decide el atributo data-theme de <html> (stores/settings.ts): claro u oscuro. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
