@@ -230,7 +230,7 @@ import { dataSources, legalEntity } from '@/legal/entity';
         <li><strong>Alojamiento</strong>: {{ legalEntity.hosting }}.</li>
         <li><strong>Almacenamiento de los vídeos de partido</strong>: {{ legalEntity.videoStorage }}. Guarda los archivos y los sirve directamente al reproductor de quien tiene acceso, con enlaces firmados que caducan; no los analiza ni los usa para nada más.</li>
         <li><strong>Pagos</strong>: {{ legalEntity.payments }}, que trata los datos de pago, y los datos fiscales y bancarios con los que cada club da de alta su cuenta de cobro, como responsable propio conforme a su política.</li>
-        <li><strong>Envío de correos</strong>: {{ legalEntity.mailer }}, que recibe tu correo electrónico y cada mensaje que te mandamos sobre tu cuenta solo para entregarlo.</li>
+        <li><strong>Correo electrónico</strong>: {{ legalEntity.mailer }}, que recibe tu dirección de correo y cada mensaje que te mandamos sobre tu cuenta solo para entregarlo, y guarda los que nos escribes a nuestras direcciones de contacto.</li>
       </ul>
       <p>
         Cuando los dos clubes de un partido acuerdan un cambio de horario, la plataforma manda el acuerdo, en su nombre, a la

@@ -19,8 +19,11 @@ export const legalEntity = {
   payments: '[Pasarela de pago, p. ej. Stripe Payments Europe, Ltd.]',
   /** Almacenamiento de los archivos de vídeo (encargado del tratamiento), con el bucket en la jurisdicción de la UE. */
   videoStorage: 'Cloudflare, Inc. (servicio R2), con los archivos guardados en la Unión Europea',
-  /** Envío de los correos de la cuenta, como el enlace para poner una contraseña nueva (encargado del tratamiento). */
-  mailer: '[Proveedor de envío de correo, p. ej. Brevo (Sendinblue SAS, Francia)]',
+  /**
+   * Envío de los correos de la cuenta, como el enlace para poner una contraseña nueva, y buzón de los correos de contacto
+   * (encargado del tratamiento): Zoho Mail, en su centro de datos de la UE (zoho.eu).
+   */
+  mailer: 'Zoho Corporation B.V. (Países Bajos, servicio Zoho Mail), con los correos guardados en la Unión Europea',
 };
 
 /** Fecha de la última versión de los textos legales. */

@@ -18,6 +18,8 @@ import type {
   SaveBodySiteRequest,
   AdminClubDto,
   VerificationEmailDto,
+  EmailSetupDto,
+  EmailTestDto,
   ClubInvitationDto,
   FootballSyncSettingsDto,
   InvitationClubDto,
@@ -152,4 +154,7 @@ export const adminApi = {
   /** Sin correo (vacío) se quita: los clubes de ese ámbito imprimen el acuerdo y lo presentan ellos. Devuelve la lista entera. */
   setFederationContact: (token: string, territoryId: string, email: string | null, name: string | null) =>
     http<FederationContactDto[]>(`/api/admin/federation-contacts/${territoryId}`, { method: 'PUT', token, body: { email, name } }),
+  emailSetup: (token: string) => http<EmailSetupDto>('/api/admin/email', { token }),
+  /** Manda en el momento un ejemplo de cada correo de la app a esa dirección y dice qué ha pasado con cada uno. */
+  sendTestEmails: (token: string, to: string) => http<EmailTestDto>('/api/admin/email/test', { method: 'POST', token, body: { to } }),
 };

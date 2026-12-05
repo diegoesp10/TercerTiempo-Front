@@ -445,8 +445,14 @@ aviso (`PassReceived`) que lleva a «Por canjear».
 (ver el README del backend) y, en Pilot y Production, con el código de 6 cifras de una app de autenticación (la primera
 vez, con su QR). Pestañas: Trabajos y scrapeos, Descargas en directo, Gente en sesión, Licencias y cobros, Histórico de
 pases, Vídeos, Clubes e invitaciones (las invitaciones de la beta y «Clubes verificados», `ClubVerificationsPanel`,
-desde cuándo está verificado cada club y, al que no lo está, «Reenviar el correo» para que lo acepte), Moderación, Uso de la web, Cookies y Lesiones (tipos y sitios del cuerpo). Junto
+desde cuándo está verificado cada club y, al que no lo está, «Reenviar el correo» para que lo acepte), Moderación, Uso de la web, Cookies, Lesiones (tipos y sitios del cuerpo), Federación y Correo. Junto
 a «Actualizar» y «Salir», «Ajustes» lleva a `/ajustes`, donde el administrador elige el tema.
+«Correo» (`EmailAdminPanel`, 05-12-2026) enseña cómo está el envío en ese entorno (`GET /api/admin/email`: «Salen
+todos», «Pruebas» con la lista de direcciones a las que sí salen, «No sale ninguno» o «Sin configurar» con el porqué;
+servidor, remitente, a dónde van las respuestas y si el buzón está puesto, nunca su contraseña) y «Probar el envío»
+(`POST /api/admin/email/test`), que manda en el momento un ejemplo de cada correo de la app a la dirección elegida
+(«Prueba ·» en el asunto, enlaces que no valen) y dice de cada uno si el servidor lo aceptó, si se quedó en la carpeta
+o por qué no salió.
 «Vídeos» (`VideosAdminPanel`, 02-12-2026) habla con el servicio de vídeo (`/media/admin/videos`): dónde se guardan
 (siempre Cloudflare R2: el bucket y la carpeta del entorno), totales (vídeos, lo que ocupan y las subidas a medias), la tabla de todos los vídeos con club, quién lo subió, estado, tamaño, vistas y
 archivo (filtros por club y estado, ordenable, apilada en móvil con `FitBox`), «Ver» en una ventana con el reproductor
@@ -456,8 +462,9 @@ lo que la pestaña y nunca convive con la de una cuenta; sin cuenta abierta, con
 lectura (banda «Modo administrador»).
 
 **Contraseña olvidada**: «Entrar» → «¿Has olvidado tu contraseña?» → el email de la cuenta. En desarrollo y en
-FakeDatos el correo no se manda: queda como `.eml` en la carpeta que dice el README del backend (*Correo*); su enlace
-abre «Contraseña nueva» (`/contrasena-nueva#…`) y, tras guardarla, «Entrar» con el aviso. Lo mismo el correo para
+FakeDatos solo salen de verdad (por el SMTP de Zoho, con el buzón puesto en el `.env`) los correos a `@atilen.com`;
+los demás, como los de las cuentas inventadas, quedan como `.eml` en la carpeta que dice el README del backend
+(*Correo*). Su enlace abre «Contraseña nueva» (`/contrasena-nueva#…`) y, tras guardarla, «Entrar» con el aviso. Lo mismo el correo para
 verificar la cuenta que llega al darse de alta (o con «Mandarme otro correo»): su enlace abre `/verificar-cuenta#…`. Las
 cuentas inventadas de FakeDatos ya están verificadas.
 
