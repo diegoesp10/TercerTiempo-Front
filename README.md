@@ -552,7 +552,6 @@ public/           theme-init.js (tema antes de pintar), favicon, textures/grass 
                   vendor/mediapipe (recorte de fotos), vendor/plyr (iconos y vídeo vacío del reproductor);
                   manifest.webmanifest, sw.js, offline.html e icons/ (la app instalable y las notificaciones)
 scripts/          check-palette.mjs: ningún tono de Tailwind sin token o sin justificar
-e2e/              tests de punta a punta (Playwright) y support/mockApi.ts (la API simulada de cada test)
 src/
 ├── pwa.ts        la app instalable: registra el service worker, abre lo que se toca en una notificación y la
 │                 suscripción de cada sesión
@@ -652,6 +651,8 @@ Convenciones:
 - Al usuario nunca se le enseña el nombre técnico de una cookie o de un dato guardado en el navegador: solo qué hace.
 - Cada función nueva tiene su línea en «Qué incluye» (`components/auth/AppFeaturesInfo.vue`) y su sitio en las
   condiciones, la privacidad o la política de cookies, subiendo `legalVersion` (`src/legal/entity.ts`).
+- Los tests van junto al código, en la carpeta `__tests__/` de cada sitio (`src/test/` tiene el arranque y las
+  fábricas de datos); los recorridos por la web, en `e2e/`. Ver «Tests».
 
 ## Siguientes pasos sugeridos
 
