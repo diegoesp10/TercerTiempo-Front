@@ -10,3 +10,5 @@ dist
 *.ps1
 compose*.yaml
 package-lock.json
+.github
+deploy

@@ -1,0 +1,103 @@
+# Integración continua del frontal: en cada pull request a develop o main, en cada push a develop y, antes de
+# desplegar, desde deploy.yml (workflow_call). Dos trabajos en paralelo:
+#   - checks: instalación con el lockfile, paleta, lint (si existe), type-check, tests (si existen) y build, con el
+#     informe del tamaño del build en el resumen de la ejecución.
+#   - docker: construye la imagen de producción (sin publicarla) para que un cambio que rompe el Dockerfile o el
+#     Nginx se vea en la pull request y no al desplegar.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      skip-docker:
+        description: 'El que llama ya construye la imagen (deploy.yml): no hace falta repetirla aquí.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  # En una pull request solo importa el último push; en develop y main se termina cada ejecución.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Las mismas versiones que la imagen de Docker (Dockerfile): Node 24 y pnpm 10.33.0.
+  NODE_VERSION: '24'
+  PNPM_VERSION: '10.33.0'
+
+jobs:
+  checks:
+    name: Paleta, type-check, tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          cache: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Paleta de colores
+        run: pnpm lint:colors
+
+      # Todavía no hay ESLint: cuando se añada un script "lint", este paso lo ejecuta sin tocar el workflow.
+      - name: Lint
+        run: pnpm run --if-present lint
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      # Con CI=true (lo pone GitHub) Vitest se ejecuta una vez, sin modo watch. Sin script "test", el paso no hace nada.
+      - name: Tests
+        run: pnpm run --if-present test
+
+      # Solo Vite: la paleta y el type-check de "pnpm build" ya se han comprobado arriba, cada uno en su paso.
+      - name: Build
+        run: pnpm exec vite build
+
+      - name: Tamaño del build
+        run: node scripts/bundle-report.mjs dist 15 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar la cobertura
+        if: ${{ !cancelled() && hashFiles('coverage/**') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  docker:
+    name: Imagen de Docker
+    if: ${{ !inputs.skip-docker }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Las dos arquitecturas que puede tener el servidor (aún sin decidir). El build de Vue corre siempre en la del
+      # runner (FROM --platform=$BUILDPLATFORM) y la etapa de Nginx solo copia archivos, así que arm64 apenas cuesta.
+      - name: Construir la imagen (sin publicarla)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha,scope=atilen-web
+          cache-to: type=gha,scope=atilen-web,mode=max
